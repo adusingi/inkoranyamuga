@@ -2,7 +2,7 @@
 type: TaskList
 title: TASKS — Inkoranyamuga Online Dictionary
 description: Delivery slices, done work and open follow-ups for Inkoranyamuga.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T12:42:54+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T14:53:08+09:00" }
 ---
 
 # TASKS.md — Inkoranyamuga Online Dictionary
@@ -128,5 +128,5 @@ See [HANDOFF.md](HANDOFF.md).
 ## 🔜 Next — Cloudflare move (decided 2026-12-21, not started)
 - [ ] Add a clean MCP + REST API, modelled on the `world-time` project
 - [ ] Replace WorkOS with Better Auth (magic link via ZeptoMail HTTP API; Google OAuth env-gated). This also removes `src/proxy.ts`, which OpenNext on Cloudflare cannot run (Node.js middleware)
-- [ ] Move hosting from Dokploy/Hetzner to Cloudflare Workers; choose the database (D1 vs Postgres + Hyperdrive)
+- [ ] Move hosting from Dokploy (DigitalOcean droplet) to Cloudflare Workers; choose the database (D1 vs Postgres + Hyperdrive)
 - [ ] Deploy to a workers.dev URL first; switch `inkoranyamuga.mobayilo.com` only after the owner checks it

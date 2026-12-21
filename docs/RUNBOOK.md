@@ -2,7 +2,7 @@
 type: Runbook
 title: RUNBOOK — Inkoranyamuga Online Dictionary
 description: How to set up, run, seed, deploy and troubleshoot Inkoranyamuga.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T12:42:54+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T14:53:08+09:00" }
 ---
 
 # RUNBOOK — Inkoranyamuga Online Dictionary
@@ -170,7 +170,7 @@ pnpm db:seed
 
 ---
 
-## Production (Dokploy on Hetzner Johannesburg)
+## Production (Dokploy on a DigitalOcean droplet, behind the Cloudflare proxy)
 
 See `docs/HANDOFF.md` for the full deployment walkthrough.
 

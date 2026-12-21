@@ -2,7 +2,7 @@
 type: Handoff
 title: HANDOFF — Production Deployment on Dokploy
 description: Step-by-step deployment of Inkoranyamuga on Dokploy, with environment variables, webhook and checks.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T12:42:54+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T14:53:08+09:00" }
 ---
 
 # HANDOFF — Production Deployment on Dokploy
@@ -40,7 +40,7 @@ Recent production fixes:
 
 You need:
 
-1. **Hetzner VPS** with Dokploy installed and Traefik running with a `letsencrypt` cert resolver
+1. **DigitalOcean droplet** with Dokploy installed and Traefik running with a `letsencrypt` cert resolver
 2. **DNS** — `inkoranyamuga.mobayilo.com` A record pointing at the server IP
 3. **All env var values** ready (listed in step 3 below)
 4. A regenerated **Zeptomail token** — the one used in dev should be rotated before production

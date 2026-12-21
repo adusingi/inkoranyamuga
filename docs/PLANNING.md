@@ -2,7 +2,7 @@
 type: Plan
 title: PLANNING — Inkoranyamuga Online Dictionary
 description: Architecture, stack and strategic decisions for Inkoranyamuga.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T12:42:54+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T14:53:16+09:00" }
 ---
 
 # PLANNING.md — Inkoranyamuga Online Dictionary
@@ -53,7 +53,7 @@ Single-service deployment — one Next.js container, one PostgreSQL container.
 | Database | PostgreSQL 16 + `pg_trgm` | Fuzzy trilingual search across diacritics |
 | Email | ZeptoMail HTTP API | Contact form submission → maintainers' inbox (`CONTACT_EMAIL`) |
 | Deployment | Docker Compose + Dokploy | VPS-native, container portability |
-| Hosting | Hetzner Johannesburg VPS | Closest Africa-region VPS (~25ms from Kigali) |
+| Hosting | DigitalOcean droplet running Dokploy, behind the Cloudflare proxy | The first plan was a Hetzner Johannesburg VPS; production runs on DigitalOcean |
 
 ---
 
@@ -107,8 +107,8 @@ Future versions will allow community submissions, requiring writes. `pg_trgm` pr
 ### Why a single Next.js container?
 The app is simple enough that separating frontend from API adds operational complexity for no benefit. Next.js Route Handlers serve the REST API; Server Actions handle the contact form. One container = one deployment unit.
 
-### Why Hetzner Johannesburg?
-Closest publicly available Africa-region VPS to Rwanda (~25ms). Rwanda-based VPS hosting is not available at the commercial VPS level. Cloudflare Workers (which has a Kigali PoP) is ruled out because Dokploy requires a persistent container runtime.
+### Hosting
+Production runs as a Dokploy app on a DigitalOcean droplet. Cloudflare proxies `inkoranyamuga.mobayilo.com` (DNS record proxied, origin on the droplet). The first plan was a Hetzner Johannesburg VPS, for the lowest latency to Kigali; it was not used. A move to Cloudflare Workers is planned (see TASKS.md).
 
 ### Search module boundary
 All `pg_trgm` query logic lives in `lib/search.ts` behind a single interface:
