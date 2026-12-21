@@ -1,0 +1,220 @@
+---
+type: Runbook
+title: RUNBOOK — Inkoranyamuga Online Dictionary
+description: How to set up, run, seed, deploy and troubleshoot Inkoranyamuga.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T12:42:54+09:00" }
+---
+
+# RUNBOOK — Inkoranyamuga Online Dictionary
+*Last updated: 2026-06-06*
+
+---
+
+## Ports at a Glance
+
+| Service | Port | URL |
+|---|---|---|
+| Next.js app | 3100 | http://localhost:3100 |
+| PostgreSQL | 5436 | localhost:5436 |
+
+---
+
+## First-Time Setup
+
+```bash
+# 1. Clone the repo
+git clone https://github.com/adusingi/inkoranyamuga
+cd inkoranyamuga
+
+# 2. Install dependencies
+pnpm install
+
+# 3. Copy environment file
+cp .env.example .env.local
+# Only required variable: DATABASE_URL (default works if using Docker Compose)
+
+# 4. Build the dictionary data file (not committed to git — RCHA content)
+#    Download the RCHA PDF first; see pipeline/README.md
+PDF_PATH=/path/to/Inkoranyamuga_y_ikoranabuhanga.pdf ./pipeline/run.sh
+
+# 5. Start PostgreSQL
+docker compose up -d db
+
+# 6. Run database migrations
+pnpm db:migrate
+
+# 7. Seed the database (one-time, idempotent)
+pnpm db:seed
+
+# 8. Start the dev server
+pnpm dev
+```
+
+Visit http://localhost:3100
+
+---
+
+## Daily Development
+
+```bash
+# Start PostgreSQL (if not running)
+docker compose up -d db
+
+# Start Next.js dev server
+pnpm dev
+```
+
+---
+
+## Environment Variables
+
+| Variable | Required | Description |
+|---|---|---|
+| `DATABASE_URL` | Yes | PostgreSQL connection string |
+| `WORKOS_API_KEY` | API key signup | WorkOS server API key |
+| `WORKOS_CLIENT_ID` | API key signup | WorkOS AuthKit client ID |
+| `WORKOS_COOKIE_PASSWORD` | API key signup | Secret used to encrypt WorkOS session cookies |
+| `WORKOS_REDIRECT_URI` | API key signup | Callback URL for WorkOS AuthKit |
+| `NEXT_PUBLIC_WORKOS_REDIRECT_URI` | API key signup | Same callback URL exposed for the current AuthKit package version |
+| `ZEPTOMAIL_TOKEN` | Production | ZeptoMail API token for API key and contact emails |
+| `ZEPTOMAIL_FROM` | Production | Verified sender address for ZeptoMail |
+| `CONTACT_EMAIL` | Production | Recipient for `/contact` submissions |
+| `ADMIN_SECRET` | Production | Protects admin-only key-management operations |
+
+The production app uses ZeptoMail for API key delivery and contact-form forwarding.
+API keys are no longer issued from a free email form alone — users must sign in or register with WorkOS first.
+
+---
+
+## Database
+
+### Run migrations
+```bash
+pnpm db:migrate
+```
+
+### Seed from dictionary.json (one-time, idempotent)
+```bash
+pnpm db:seed
+```
+> Requires `data/dictionary.json` (gitignored — build it with `pipeline/run.sh`), or set `DICTIONARY_PATH`.
+
+### Open Drizzle Studio (local DB GUI)
+```bash
+pnpm db:studio
+```
+
+### Verify seed
+```bash
+docker exec -it inkoranyamuga-db-1 psql -U postgres -d inkoranyamuga \
+  -c "SELECT count(*) FROM entries;"
+# Expected: 1356
+```
+
+### Connect directly to PostgreSQL
+```bash
+docker exec -it inkoranyamuga-db-1 psql -U postgres -d inkoranyamuga
+```
+
+---
+
+## API Smoke Tests
+
+```bash
+# Fuzzy search
+curl "http://localhost:3100/api/terms?q=database"
+
+# Alphabetical letter browse
+curl "http://localhost:3100/api/terms?letter=A&limit=5"
+
+# Single entry
+curl "http://localhost:3100/api/terms/rcha-it-000001"
+
+# All domains
+curl "http://localhost:3100/api/domains"
+
+# Filter by domain
+curl "http://localhost:3100/api/terms?domain=Computer+Science&limit=5"
+```
+
+---
+
+## Theme System
+
+The site ships with 9 themes (default: **vesper**). Users switch via the footer ThemeSwitcher.
+Theme preference is persisted to `localStorage` under the key `inkoranyamuga-theme`.
+
+Available themes: vesper · catppuccin · tokyo-night · gruvbox · nord · osaka-jade ·
+catppuccin-latte · solarized-light · rose-pine-dawn
+
+---
+
+## Docker Compose (local)
+
+```bash
+# Start all services
+docker compose up -d
+
+# Stop all services
+docker compose down
+
+# View logs
+docker compose logs -f
+
+# Reset database (destructive)
+docker compose down -v
+docker compose up -d db
+pnpm db:migrate
+pnpm db:seed
+```
+
+---
+
+## Production (Dokploy on Hetzner Johannesburg)
+
+See `docs/HANDOFF.md` for the full deployment walkthrough.
+
+### Deploy
+Push `main` — Dokploy webhook triggers automatic rebuild and deploy.
+
+Set production env vars before deploy. At minimum, `POSTGRES_PASSWORD` must be present or
+`docker compose -f docker-compose.prod.yml` will fail fast instead of starting with a blank password.
+The production entrypoint now builds `DATABASE_URL` from `POSTGRES_*` parts so special characters
+in the password do not break Postgres URL parsing.
+For WorkOS AuthKit, set both `WORKOS_REDIRECT_URI` and `NEXT_PUBLIC_WORKOS_REDIRECT_URI`.
+The production Docker build also reads `NEXT_PUBLIC_WORKOS_REDIRECT_URI`, so changing that value
+requires rebuilding the app image, not only restarting the container.
+
+### Seed on first deploy
+```bash
+# The image does not contain the data. On an empty database the app logs
+# "no dictionary file" and starts without entries. To seed:
+# 1. Copy the file you built with pipeline/run.sh into the app container
+docker cp data/dictionary.json <app-container>:/tmp/dictionary.json
+
+# 2. Run the seed inside the container
+docker exec -e DICTIONARY_PATH=/tmp/dictionary.json <app-container> tsx /app/scripts/seed.ts
+```
+
+### View production logs
+Via Dokploy UI → Services → inkoranyamuga → Logs
+
+---
+
+## Common Issues
+
+### `pg_trgm` extension missing
+```
+ERROR: function similarity(text, text) does not exist
+```
+Fix: re-run `pnpm db:migrate` — the seed script calls `CREATE EXTENSION IF NOT EXISTS pg_trgm`.
+
+### Port 5436 already in use
+Stop the conflicting process or change the host port in `docker-compose.yml`.
+
+### Seed runs but 0 entries
+Check that `data/dictionary.json` exists. Build it with `pipeline/run.sh` (see `pipeline/README.md`).
+
+### Theme flashes on first load
+This is expected — the `beforeInteractive` script reads `localStorage` and sets `data-theme`
+before hydration. A one-frame flash is normal on cold cache; it disappears after the first visit.

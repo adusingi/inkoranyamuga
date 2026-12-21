@@ -1,0 +1,17 @@
+import { NextResponse } from "next/server";
+import postgres from "postgres";
+
+const client = postgres(
+  process.env.DATABASE_URL ||
+    "postgresql://postgres:postgres@localhost:5436/inkoranyamuga"
+);
+
+export async function GET() {
+  try {
+    const rows = await client`SELECT id, name FROM domains ORDER BY name`;
+    return NextResponse.json({ data: rows });
+  } catch (err) {
+    console.error("Domains fetch error:", err);
+    return NextResponse.json({ error: "Failed to fetch domains" }, { status: 500 });
+  }
+}

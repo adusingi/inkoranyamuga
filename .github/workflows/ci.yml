@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [development]   # main is always a ff from development — no need to re-run CI
+  pull_request:
+    branches: [main, development]
+
+# Cancel any in-progress run for the same branch/PR when a new commit is pushed.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ── Detect which areas of the repo changed ────────────────────────────────
+  #
+  # Skip the expensive build when only docs or unrelated files changed.
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.paths.outputs.app }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Determine changed areas
+        id: paths
+        env:
+          GH_EVENT:    ${{ github.event_name }}
+          BASE_SHA:    ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA:    ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER:  ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          if [ "$GH_EVENT" = "pull_request" ]; then
+            DIFF=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
+          elif [ "$PUSH_BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            # First push to a new branch — run all jobs.
+            echo "app=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          else
+            DIFF=$(git diff --name-only "$PUSH_BEFORE" "$PUSH_AFTER")
+          fi
+
+          echo "--- changed files ---"
+          echo "$DIFF"
+          echo "---------------------"
+
+          app=false
+
+          # App code: src/, config files, deps — anything that affects the build.
+          if echo "$DIFF" | grep -qE \
+            '^(src/|package\.json|pnpm-lock\.yaml|next\.config\.ts|tsconfig\.json|drizzle\.config\.ts|drizzle/)'; then
+            app=true
+          fi
+
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+
+  # ── Typecheck, lint, build ────────────────────────────────────────────────
+  check:
+    name: Typecheck, lint, build
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "11"
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "20"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm tsc --noEmit
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Build
+        # Skip the expensive Next.js build for Dependabot PRs — typecheck is sufficient.
+        if: github.actor != 'dependabot[bot]'
+        run: pnpm build
+        env:
+          NEXT_PUBLIC_SITE_URL: https://inkoranyamuga.mobayilo.com
+          # postgres only opens the connection on first query — build succeeds without a live DB
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/inkoranyamuga

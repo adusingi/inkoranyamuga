@@ -1,0 +1,154 @@
+---
+type: Spec
+title: PRD — Inkoranyamuga Online Dictionary
+description: Product requirements for the searchable Kinyarwanda IT terminology dictionary and its REST API.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T12:42:54+09:00" }
+---
+
+# PRD.md — Inkoranyamuga Online Dictionary
+*Product Requirements Document*
+*Last updated: 2026-06-05*
+
+---
+
+## 1. Product Vision
+
+**Inkoranyamuga** is the online, searchable version of Rwanda Cultural Heritage Academy's *Inkoranyamuga y'ikoranabuhanga* (2026) — the official Kinyarwanda IT terminology dictionary. It gives Rwandan tech professionals, students, and developers instant access to authoritative Kinyarwanda IT terms via a clean search interface and a public REST API.
+
+> "Find the official Kinyarwanda IT term — instantly."
+
+---
+
+## 2. Target Users
+
+| Persona | Who | Key Need |
+|---|---|---|
+| **Tech professional** | Rwandan software engineer or IT manager | Look up the canonical Kinyarwanda term for an English/French concept |
+| **Student** | Rwandan tech student | Study Kinyarwanda IT vocabulary alongside familiar English/French concepts |
+| **Developer** | Building a local application | Programmatically query canonical terms via API to label UI or generate specs |
+| **Government analyst** | Writing technical requirements in Kinyarwanda | Authoritative reference for official terminology |
+
+---
+
+## 3. Problem Statement
+
+Rwanda's official IT terminology dictionary exists only as a PDF. There is no way to search it, link to a specific entry, or query it programmatically. Tech professionals copy-paste from a PDF; developers have no way to look up canonical terms at build time; government writers have no searchable reference.
+
+---
+
+## 4. Solution
+
+A publicly accessible trilingual search interface backed by a REST API. Users type in any language and get the authoritative Kinyarwanda term, pronunciation, and definition. Developers call the API at build time to embed correct terminology. A contact form lets community members submit corrections to RCHA.
+
+---
+
+## 5. User Stories
+
+### Search & Discovery
+
+1. As a tech professional, I want to type an English term (e.g. "database") and immediately see the canonical Kinyarwanda equivalent, so that I use the correct official term in my work.
+2. As a student, I want to search in French (e.g. "base de données") and find the Kinyarwanda term, so that I study through familiar concepts.
+3. As a Kinyarwanda speaker, I want to search for a partial Kinyarwanda headword and get results even with minor spelling variations, so that I can find terms without exact spelling.
+4. As a user, I want results to appear as I type, so I don't have to press Enter.
+5. As a user, I want to filter results by domain (e.g. "Computer Science"), so I can narrow results in a specific field.
+6. As a user, I want to see how many results my search returns, so I can judge the breadth of matches.
+7. As a user, I want to paginate through search results beyond the first page.
+8. As a user, I want to click a result and see the full entry detail.
+9. As a user, I want to browse all entries without a search query.
+10. As a mobile user, I want the search to work well on a small screen.
+
+### Entry Detail
+
+11. As a user, I want the Kinyarwanda headword displayed prominently, so the authoritative term is immediately clear.
+12. As a user, I want to see the pronunciation of the Kinyarwanda headword.
+13. As a user, I want to see the Kinyarwanda definition.
+14. As a user, I want to see all English equivalents.
+15. As a user, I want to see all French equivalents.
+16. As a user, I want to see the domain an entry belongs to.
+17. As a user, I want to see the source page from the original publication.
+18. As a user, I want to see a Kinyarwanda synonym if one exists.
+19. As a user, I want a shareable URL for a specific entry.
+
+### REST API
+
+20. As a developer, I want to query `GET /api/terms?q=database` and receive a ranked JSON list, so I can look up canonical terms programmatically.
+21. As a developer, I want to fetch a single entry at `GET /api/terms/rcha-it-000001`.
+22. As a developer, I want to filter by domain via `GET /api/terms?domain=...`.
+23. As a developer, I want consistent, documented JSON fields I can rely on across versions.
+24. As a developer, I want pagination support (`page`, `limit` params).
+25. As a developer, I want to list all domains at `GET /api/domains`.
+
+### Submission Form
+
+26. As a community member, I want to submit a correction to an existing entry via a form.
+27. As a researcher, I want to suggest a new IT term missing from the dictionary.
+28. As a submitter, I want a confirmation message after submitting.
+
+### Attribution & About
+
+29. As a user, I want an `/about` page explaining the source of the data.
+30. As a user, I want footer attribution on every page: *"Data published by Rwanda Cultural Heritage Academy (2026). Independent project, not affiliated with RCHA. Built by Mobayilo Academy."*
+31. As a government user, I want a link to the original RCHA publication.
+
+---
+
+## 6. Functional Requirements
+
+### Search
+- Single search box on the homepage
+- Searches `headword_kin`, `english_terms`, and `french_terms` simultaneously using `pg_trgm`
+- `headword_kin` weighted highest in ranking
+- Minimum similarity threshold to filter noise
+- Domain dropdown filter (normalized domain names)
+- Paginated results (default 20 per page)
+
+### Entry Page
+- Route: `/entry/[entry_id]` (e.g. `/entry/rcha-it-000001`)
+- Server-side rendered
+- Kinyarwanda-first layout (see `PLANNING.md`)
+
+### REST API
+- `GET /api/terms` — search with `q`, `domain`, `page`, `limit`
+- `GET /api/terms/[id]` — single entry by `entry_id`
+- `GET /api/domains` — list of normalized domain objects
+- JSON responses, no auth required
+
+### Contact Form
+- Fields: entry ID (optional), suggestion, submitter name, submitter email, message
+- Server Action sends formatted email
+- No DB persistence in V1
+
+---
+
+## 7. Non-Functional Requirements
+
+| Requirement | Target |
+|---|---|
+| Search response time | < 300ms for typical query |
+| Mobile usability | Fully functional at 375px width |
+| No auth required | All search and API endpoints are public |
+| Accessibility | Semantic HTML, keyboard-navigable |
+| Design | Notion.so aesthetic — white, typographic, no logos |
+
+---
+
+## 8. Out of Scope (V1)
+
+| Feature | Future phase |
+|---|---|
+| Admin review queue for submissions | V2 |
+| User accounts / authentication | V2 |
+| Kinyarwanda UI language | V2 |
+| Edit workflow / versioning | V2 |
+| Download / export of full dictionary | V2 |
+| Rwanda-local hosting | If/when available commercially |
+
+---
+
+## 9. Data Notes
+
+- 1,356 entries, all with non-empty `definition_kin`
+- 33 entries have a `synonym_kin`
+- 40 raw domain strings in source data → normalized to ~15 logical domains at seed time
+- All entries are `review_status: auto_parsed` — not manually verified; noted on `/about`
+- Source: *Inkoranyamuga y'ikoranabuhanga*, RCHA, 2026
