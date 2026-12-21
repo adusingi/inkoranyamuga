@@ -2,7 +2,7 @@
 type: Readme
 title: Inkoranyamuga
 description: Unofficial, searchable web edition and REST API of RCHA's Kinyarwanda IT terminology dictionary.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T12:43:52+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T12:49:43+09:00" }
 ---
 
 # Inkoranyamuga
@@ -36,7 +36,7 @@ ZeptoMail (email) · Docker and Dokploy (deployment).
 
 ## Quick start
 
-Requirements: Node.js 20+, pnpm, Docker, Python 3 and `pdftotext` (Poppler).
+Requirements: Node.js 22.13+, pnpm 11, Docker, Python 3 and `pdftotext` (Poppler).
 
 ```bash
 pnpm install
