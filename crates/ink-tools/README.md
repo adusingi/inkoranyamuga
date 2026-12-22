@@ -2,7 +2,7 @@
 type: Readme
 title: ink-tools
 description: The four agent tools of Inkoranyamuga (search_terms, get_term, list_domains, translate_term), defined once on the kit crate agent-surface, with the limits per caller and the drift check of every interface.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T13:35:08+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T14:19:20+09:00" }
 ---
 
 # ink-tools
@@ -43,6 +43,12 @@ definitions are in Kinyarwanda, when to call `translate_term` and when
 such term. The source is named plainly: the book "Inkoranyamuga
 y'ikoranabuhanga" (2026), published by the Rwanda Cultural Heritage
 Academy (RCHA); the service is an independent project.
+
+The texts write the limits as words (a `&'static str` cannot hold a
+constant). `crates/ink-worker/tests/limit_texts.rs` fails when they, or
+the schema maximum of `limit`, differ from the levels of
+`ink_worker::caller` and from `Limits`. The default and the largest page
+come from `ink_core::DEFAULT_LIMIT` and `ink_core::MAX_LIMIT`.
 
 ## Tests
 

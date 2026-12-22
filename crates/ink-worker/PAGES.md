@@ -2,7 +2,7 @@
 type: Reference
 title: ink-worker web pages
 description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, themes, fonts, security headers) and every place where they differ from the Next.js pages, with the reason.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T13:27:40+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T14:18:59+09:00" }
 ---
 
 # ink-worker web pages
@@ -19,10 +19,23 @@ The Worker draws the pages of the Next.js app with the same look:
 | `/sitemap.xml`, `/robots.txt` | Every page and entry; `/results` is disallowed | `public, max-age=300` |
 | Other paths outside `/api` | The 404 page | `no-store` |
 
+The agent paths (`/mcp`, `/utcp`, `/.well-known/agent-card.json`,
+`/llms.txt`, `/api/v1/…`) are never pages, for every method: the agent
+surface answers them (`tests/routing.rs`).
+
 If the dictionary does not load, a page that needs it is the 500 page
 (`no-store`, with a "Try again" link); `/get-api-key`, `/robots.txt` and
 the 404 page still work. A method other than GET or HEAD gets 405 with
 `allow: GET, HEAD`.
+
+**Limit (decision N2).** One client (`CF-Connecting-IP`) may make 300
+requests a minute to the pages and the APIs together (binding
+`RATE_LIMIT_SITE`, the outer level of the agent surface). The check
+comes before the dictionary load. Over the limit, a page is the HTML 429
+page with the same security headers, `no-store` and `Retry-After`;
+`/results` keeps the status 429, so the search script shows its message.
+Static files are served before the Worker and do not count
+(`tests/page_limit.rs`; `scripts/e2e_agent.py` against `wrangler dev`).
 
 ## Code
 
@@ -30,6 +43,15 @@ the 404 page still work. A method other than GET or HEAD gets 405 with
   `doc_render.rs` give its template, status and headers.
 - `src/pages/view.rs` is the only page module that reads `ink_core`
   types; the templates get plain views.
+- The API pages take every fact from the code that enforces it:
+  `facts.rs` reads the rate-limit levels (`caller.rs`), `ink_tools::Limits`
+  and the page sizes of `ink_core`; `endpoints.rs` and `prose.rs` take
+  paths, parameters, descriptions, tool names and the MCP name from
+  `ink_tools::REGISTRY`; `answers.rs` makes every `/api/v1` example
+  answer (successes, errors, 429 with `Retry-After`) with
+  `Registry::handle`; `legacy_prose.rs` takes the legacy bodies from
+  `auth.rs`. `tests/docs_registry.rs` fails when a page names a `/api/v1`
+  path or a parameter that the registry does not have.
 - `templates/` are askama templates. Data is escaped by askama; no
   template uses `|safe`. `tests/pages.rs` loads an index with `<script>`
   and quotes in every field and checks the output.
@@ -148,6 +170,17 @@ fails.
   "MCP and UTCP"), the legacy routes (new page "Legacy Routes") and
   `GET /api/v1/translate` (new page "Translate Term"). The numbers come
   from `src/pages/facts.rs`. The old addresses stay.
+- After the merge with ticket 03, the API pages were checked against the
+  real answers and corrected: the path parameter is `{id}`, not
+  `{entry_id}`; a list is `results` with `max_limit`, not `data`; a
+  translation is `{term, matches, note}` and the domains are
+  `{domains: […]}`, not arrays; `q` is optional; only List Terms takes
+  `page` and `limit`; `X-API-Key` and `bearer` in any case work on
+  `/api/v1`; a missing key is never a 401 there, a key that is not valid
+  is (with `WWW-Authenticate`); each endpoint lists only the statuses
+  that it can give (400, 404, 405, 413, 503 were missing or wrong); the
+  site limit of 300 and `Retry-After` are named; the MCP client
+  configuration shows the key header.
 - The Errors page shows the real error bodies; the old "schema" box
   named fields (`docs`, `retry_after` on every error) that not every body
   has.

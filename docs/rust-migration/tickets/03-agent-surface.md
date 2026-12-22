@@ -5,7 +5,7 @@ description: The four tools in one registry, served as REST, OpenAPI, MCP, UTCP,
 x-wayfinder-type: task
 x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["02", "kit v0.2.0"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T13:35:08+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T14:18:59+09:00" }
 ---
 
 # 03 — Key check, REST /api/v1 and the agent surface
@@ -98,12 +98,56 @@ median 5.35 (ticket 09: median 4.71). First `/api/v1/terms` request, 5
 rounds: 7.15–8.52 ms, median 7.80. First `translate`: 2.05–2.24 ms.
 `/api/v1/openapi.json`: 2.84–3.10 ms. Start-up 4.8–6.7 ms (one 15.2).
 
+### After the merge with ticket 04 (CTO review)
+
+- One merge of `development`. The agent paths reach the surface for
+  every method, never a page (`tests/routing.rs`, and 36 e2e checks:
+  six paths, six methods). The pages have the site limit of 300 a minute
+  per client before the dictionary load; over it a page is the HTML 429
+  page (security headers, `no-store`, `Retry-After`), `/results` too;
+  static files do not count.
+- One source: `facts.rs` reads the levels, `Limits` and the page sizes;
+  the endpoint pages take paths, parameters and descriptions from the
+  registry, and every `/api/v1` example answer comes from
+  `Registry::handle` (`pages/answers.rs`). The legacy 429 body comes from
+  `auth.rs`. `tests/docs_registry.rs` fails on a path or parameter that
+  the registry does not have; `tests/limit_texts.rs` fails when the
+  texts for agents (30, 20, 120, 100) or the schema maximum differ from
+  `caller.rs` and `Limits`.
+- Statements of the API pages that were wrong: `{entry_id}` (it is
+  `{id}`); the list answer `data` (it is `results` and `max_limit`); the
+  translate and domains answers as arrays (they are `{term, matches,
+  note}` and `{domains}`); `q` "required"; "list endpoints take page and
+  limit"; a 401 for a missing key; 404 on every endpoint; 400, 405, 413
+  and 503 missing; `X-API-Key` "legacy routes only"; nothing on `bearer`
+  in any case, the site limit, `Retry-After`, the envelope, or the key in
+  the MCP client configuration.
+- `tests/surface.rs` is split into limits, keys and tools.
+- Checks: fmt; clippy native and wasm32; 150 tests; `cargo doc`;
+  audit (only the allowed `chrono` warning); `pnpm lint` (two warnings
+  of ticket 04's scripts fixed) and `tsc`; `e2e.sh` 74/74;
+  `e2e-agent.sh` 77 + 2 + 1; MCP and UTCP conformance; browser tests
+  17/17; screenshots of six API pages at 1440 and 390 px, no overflow.
+- CPU (6 new isolates each, first `/api/v1/terms`): after the merge
+  median 8.0 ms (7.67–12.04), Wasm 1,332,194 B. `opt-level "s"`: 8.25,
+  not kept. `wasm-opt -Oz`: 7.77 (7.52–9.50), Wasm 1,124,474 B (410,602
+  gzip), kept. `-Oz` with `opt-level "z"` for the kit and serde crates:
+  7.73, not kept. `cpu.sh 10`: first request API 4.81–5.35 ms, page
+  5.40–5.68 ms. An API reference page as the first request: 6.93–7.33
+  ms. **The target of 6.5 ms is not reached.** The time: dictionary load
+  about 2.3 ms; the first use of the surface code 2.5 ms more than its
+  second use (warm: 0.66 ms), most likely lazy compilation of Wasm
+  functions (not proven); no schema or regular expression on a call
+  path. A kit change is not shown to help, so none is proposed.
+- The pages take their origin from the request URL (ticket 04), the
+  surface from `PUBLIC_ORIGIN`.
+
 ### Not verified, and choices for the CTO
 
-- **CPU:** the first request on the agent surface is near the 10 ms
-  limit locally, and the median of the internal first request is now
-  above the 5 ms goal of ticket 09. The kit crates double the Wasm. Not
-  tried: `opt-level = "s"`, `wasm-opt`, or caching the documents.
+- **CPU:** the first request on the agent surface is 7.5–9.5 ms
+  locally (median 7.77), below the 10 ms limit but not with much margin.
+  Not tried: caching the documents, or moving the term order of
+  `translate` (1.7 ms at its first call) into the load.
 - A deployed Worker, real rate-limit bindings on Cloudflare, and a key
   lookup on remote D1 are not tested.
 - `OnFailure`: outer allows, the other levels refuse (as in the kit
