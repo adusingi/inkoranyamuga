@@ -11,7 +11,7 @@ hash=$(printf '%s' "$imported" | openssl dgst -sha256 -r | cut -d' ' -f1)
   echo "$hash,${imported:0:16},\"Old key, laptop\", Owner.Import@Example.ORG ,2026-03-01 12:00:00.123456,"
   echo "$(printf 'x%.0s' {1..64}),ink_live_aaaaaaa,gone,owner.import@example.org,2026-03-01 12:00:00,2026-04-01 00:00:00"
 } > "$OUTSIDE/export.csv"
-report=$(cargo xtask import-keys "$OUTSIDE/export.csv" "$OUTSIDE/import.sql" 2>&1 | tail -2)
+report=$(cargo xtask import-keys "$OUTSIDE/export.csv" "$OUTSIDE/import.sql" 2>/dev/null | head -2)
 check "the import reports counts only" "2 rows read, 1 statements written (0 with the default name)|refused, revoked: 1" \
   "$(echo "$report" | sed '1s/^[^:]*: //' | paste -sd'|' -)"
 inside=$(cargo xtask import-keys "$OUTSIDE/export.csv" "$WORK/import.sql" 2>&1 || true)
@@ -27,6 +27,7 @@ check "its owner sees it after sign-in" "yes yes" "$(body_has "${imported:0:13}â
 check "its creation date is the old one, in UTC" yes "$(body_has '2026-03-01 12:00 UTC')"
 r=$(request b 198.51.100.3 GET /get-api-key)
 check "another address does not see it" no "$(body_has "${imported:0:13}")"
+source scripts/e2e_accounts/import_check.sh
 
 # --- 6. contact form ----------------------------------------------------------
 contact() { # IP field=value...
