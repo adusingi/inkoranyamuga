@@ -25,7 +25,9 @@ skipped=$(new_key_text); fine=$(new_key_text)
   export_row "$fine" fine@example.org
 } > "$OUTSIDE/second.csv"
 cargo xtask import-keys "$OUTSIDE/second.csv" "$OUTSIDE/second.sql" > /dev/null 2>&1
-check "the check file is a new file of mode 0600" 600 "$(stat -f '%Lp' "$OUTSIDE/second.check.sql" 2>/dev/null || stat -c '%a' "$OUTSIDE/second.check.sql")"
+# The mode through Python: `stat` takes other options on macOS and Linux.
+check "the check file is a new file of mode 0600" 600 \
+  "$(python3 -I -c 'import os, sys; print(format(os.stat(sys.argv[1]).st_mode & 0o777, "o"))' "$OUTSIDE/second.check.sql")"
 before=$(sql "SELECT count(*) FROM api_tokens WHERE app = 'inkoranyamuga'")
 check "the count before the import is not 0 here, so the runbook stops" yes "$([ "$before" -gt 0 ] && echo yes || echo no)"
 grep -v "$(key_hash "$skipped")" "$OUTSIDE/second.sql" > "$OUTSIDE/second-partial.sql"
