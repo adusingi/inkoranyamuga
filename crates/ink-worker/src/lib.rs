@@ -22,6 +22,7 @@ pub mod body;
 pub mod cache;
 pub mod caller;
 pub mod chunks;
+pub mod mail_limits;
 pub mod pages;
 pub mod params;
 pub mod routes;

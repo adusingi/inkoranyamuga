@@ -59,7 +59,7 @@ pub(crate) async fn post(call: &Call<'_>) -> worker::Result<Answer> {
         return page(call, form, ContactOutcome::NotConfigured).await;
     };
     let counter = crate::kit_glue::counter(call.env);
-    if crate::caller::contact(&counter, call.address.as_deref())
+    if crate::mail_limits::contact(&counter, call.address.as_deref())
         .await
         .is_err()
     {

@@ -9,11 +9,10 @@
 //! | [`ANONYMOUS`] | `RATE_LIMIT_ANONYMOUS` | 30 a minute | client |
 //! | [`KEY`] | `RATE_LIMIT_KEY` | 120 a minute | key row id |
 //! | [`LEGACY`] | `RATE_LIMIT_LEGACY` | 30 a minute | key row id |
-//! | [`CONTACT`] | `RATE_LIMIT_CONTACT` | 5 a minute | client (contact messages) |
-//! | [`SIGN_IN`] | `RATE_LIMIT_SIGN_IN` | 10 a minute | client (sign-in emails) |
 //!
 //! Each level is a binding of its own in `wrangler.jsonc`, with the same
-//! name, limit and period. The client is `CF-Connecting-IP`.
+//! name, limit and period. The client is `CF-Connecting-IP`. The limits
+//! of the routes that send mail are in `crate::mail_limits`.
 
 use agent_surface::Admission;
 use api_tokens::sql::{self, ActiveToken, FoundRow, Statement, TouchInterval};
@@ -43,14 +42,6 @@ pub const ANONYMOUS: Level =
 pub const KEY: Level = Level::new("RATE_LIMIT_KEY", 120, Period::Sixty, OnFailure::Refuse);
 /// A key on the legacy routes (map decision D8).
 pub const LEGACY: Level = Level::new("RATE_LIMIT_LEGACY", 30, Period::Sixty, OnFailure::Refuse);
-
-/// Messages of the contact form from one client (ticket 05, decision
-/// 11). A counter failure refuses: no mail without a count.
-pub const CONTACT: Level = Level::new("RATE_LIMIT_CONTACT", 5, Period::Sixty, OnFailure::Refuse);
-
-/// Sign-in emails asked by one client, in front of the limits of
-/// `passwordless-auth` (its README, risk 4). A counter failure refuses.
-pub const SIGN_IN: Level = Level::new("RATE_LIMIT_SIGN_IN", 10, Period::Sixty, OnFailure::Refuse);
 
 /// The levels of the agent surface.
 const SURFACE_LEVELS: Levels = Levels {
@@ -195,39 +186,6 @@ pub async fn surface(
 pub async fn page(counter: &impl Counter, address: Option<&str>) -> Result<(), u32> {
     let client = ClientKey::from_address(address);
     check_client(counter, &SITE, &client)
-        .await
-        .map_err(|refusal| refusal.retry_after_secs())
-}
-
-/// The send limit of the contact form: the client at [`CONTACT`].
-///
-/// # Errors
-///
-/// The seconds of `Retry-After` when the client sent its five messages
-/// of this minute, or the counter failed.
-pub async fn contact(counter: &impl Counter, address: Option<&str>) -> Result<(), u32> {
-    client_at(counter, &CONTACT, address).await
-}
-
-/// The limit of `POST /sign-in`: the client at [`SIGN_IN`], before any
-/// storage write (`passwordless-auth` README, risk 4). It never depends on
-/// the typed address.
-///
-/// # Errors
-///
-/// The seconds of `Retry-After` when the client asked ten times in this
-/// minute, or the counter failed.
-pub async fn sign_in(counter: &impl Counter, address: Option<&str>) -> Result<(), u32> {
-    client_at(counter, &SIGN_IN, address).await
-}
-
-async fn client_at(
-    counter: &impl Counter,
-    level: &Level,
-    address: Option<&str>,
-) -> Result<(), u32> {
-    let client = ClientKey::from_address(address);
-    check_client(counter, level, &client)
         .await
         .map_err(|refusal| refusal.retry_after_secs())
 }

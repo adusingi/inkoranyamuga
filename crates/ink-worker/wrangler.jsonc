@@ -21,16 +21,17 @@
     }
   ],
 
-  // One binding per level of src/caller.rs (tests/schema.rs checks the
-  // names, limits and periods). Namespace ids 1001 to 1005 belong to other
-  // Workers of the account.
+  // One binding per level of src/caller.rs and src/mail_limits.rs
+  // (tests/schema.rs checks the names, limits and periods). Namespace ids
+  // 1001 to 1005 belong to other Workers of the account.
   "ratelimits": [
     { "name": "RATE_LIMIT_SITE", "namespace_id": "2031", "simple": { "limit": 300, "period": 60 } },
     { "name": "RATE_LIMIT_ANONYMOUS", "namespace_id": "2032", "simple": { "limit": 30, "period": 60 } },
     { "name": "RATE_LIMIT_KEY", "namespace_id": "2033", "simple": { "limit": 120, "period": 60 } },
     { "name": "RATE_LIMIT_LEGACY", "namespace_id": "2034", "simple": { "limit": 30, "period": 60 } },
     { "name": "RATE_LIMIT_CONTACT", "namespace_id": "2035", "simple": { "limit": 5, "period": 60 } },
-    { "name": "RATE_LIMIT_SIGN_IN", "namespace_id": "2036", "simple": { "limit": 10, "period": 60 } }
+    { "name": "RATE_LIMIT_SIGN_IN", "namespace_id": "2036", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RATE_LIMIT_MAIL_NETWORK", "namespace_id": "2037", "simple": { "limit": 30, "period": 60 } }
   ],
 
   // Settings that are not secret (src/account/settings.rs). The sender is

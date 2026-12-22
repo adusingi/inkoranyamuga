@@ -50,7 +50,7 @@ pub(crate) async fn issue(call: &Call<'_>) -> worker::Result<Answer> {
     // The client limit first: before any read of the form or write to D1,
     // so the answer never depends on the typed address.
     let counter = crate::kit_glue::counter(call.env);
-    if crate::caller::sign_in(&counter, call.address.as_deref())
+    if crate::mail_limits::sign_in(&counter, call.address.as_deref())
         .await
         .is_err()
     {

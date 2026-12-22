@@ -80,6 +80,19 @@ check "the refusal does not depend on the typed address" "429 same" \
   "$(status "$r") $(cmp -s "$WORK/body" "$WORK/limit-a" && echo same || echo different)"
 check "and stores nothing" "$before" "$(sql "SELECT count(*) FROM passwordless_challenges")"
 
+# --- 6c. the network limit: one IPv6 /48 -----------------------------------------
+fresh_window
+for n in $(seq 1 30); do
+  r=$(post net 2001:db8:77:$(printf '%x' "$n")::1 /sign-in "email=net$n@example.org")
+  [ "$(status "$r")" = 303 ] || check "sign-in $n of one /48 is taken" 303 "$(status "$r")"
+done
+r=$(post net 2001:db8:77:ff::1 /sign-in email=net31@example.org)
+check "the 31st sign-in of 31 /64s of one /48 in a minute is refused" "429 60" "$(status "$r") $(header retry-after)"
+r=$(contact 2001:db8:77:fe::1 name=Uwase email=a@example.org "$MESSAGE")
+check "the contact form shares that limit" 429 "$(status "$r")"
+r=$(post net 2001:db8:78:1::1 /sign-in email=net32@example.org)
+check "a client of another /48 still passes" 303 "$(status "$r")"
+
 # --- 7. no mail provider ------------------------------------------------------
 stop_worker
 write_vars "$WORK/vars-nomail" no
