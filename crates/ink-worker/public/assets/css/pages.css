@@ -56,6 +56,30 @@
 .fact dd.fact-source { font-size: 12px; color: var(--muted-soft); }
 .fact dd.fact-chip { font-size: 14px; }
 
+/* The Entry ID: readable text and a copy button of 44 px (WCAG 2.5.5).
+ * The label stands on the baseline of the id, which is centred on the
+ * button; on a narrow phone the button goes below the id.
+ * user-select: all selects the id with one click. */
+.fact-id { align-items: baseline; }
+.fact-id dt { padding-top: 0; }
+.fact dd.fact-id-value { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.entry-id { font-family: var(--font-mono); font-size: 15px; color: var(--foreground); overflow-wrap: anywhere; user-select: all; }
+
+.fact-id .entry-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.fact-id .entry-copy[data-copied] { border-color: var(--accent); color: var(--accent); }
+.copy-icon { flex: none; }
+
 /* ── About and API key ──────────────────────────────────────────────── */
 
 .page-title-gap { margin-bottom: 24px; }

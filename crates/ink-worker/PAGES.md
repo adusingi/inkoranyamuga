@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: ink-worker web pages
-description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, themes, fonts, security headers) and every place where they differ from the Next.js pages, with the reason.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T15:46:38+09:00" }
+description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, the Entry ID and its copy button, themes, fonts, security headers) and every place where they differ from the Next.js pages, with the reason.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T00:28:24+09:00" }
 ---
 
 # ink-worker web pages
@@ -110,6 +110,35 @@ pause set to 0 or without the abort and the newest check, its tests fail.
 silent failure of an older search and the retry by keyboard; three of its
 four tests fail with the old script (the silent one passed already, as
 the old script was always silent).
+
+## Entry ID
+
+Each `/entry/{id}` page shows the Entry ID (`rcha-it-000001`) as the
+first fact row, "Entry ID", in the main text colour, because the contact
+form asks for it. The id is a plain text span with `user-select: all`, so
+one click selects all of it. Next to it is a copy button (icon and
+"Copy", accessible name "Copy Entry ID", 44 by 44 px). The label stands
+on the baseline of the id; below 376 px of width the button goes under the
+id. The hint of the contact field says "You find it on the page of the
+entry." (`aria-describedby`).
+
+**Copy buttons** (`public/assets/js/ui.js`, the same code for the key
+page, the endpoint URL and the code tabs): a click writes
+`data-copy-text` to the clipboard. On success the label
+(`[data-copy-label]`, else the whole button) shows `data-copy-done`
+("Copied"; "✓" when not set) for 1.8 s, and the live region named by
+`data-copy-status` (`role="status"`) says it. When there is no clipboard
+or the write fails, the element named by `data-copy-select` is selected,
+so that the visitor can copy it by hand, and the live region says "Not
+copied. The text is selected: copy it by hand." A second click during
+the 1.8 s restarts the time and keeps the first label. Without
+JavaScript every `.code-copy` is hidden, so there is no dead button.
+
+`tests/entry_page.rs` checks the row, the exact id, the button and the
+escaping; `tests/browser/entry-id.test.mjs` checks copy by Enter and
+Space, "Copied" and the live region, the fallback (refused write and no
+clipboard), no button without script, the layout at 320, 390 and
+1440 px, and no horizontal scroll at 320 px.
 
 ## Themes and text size
 
