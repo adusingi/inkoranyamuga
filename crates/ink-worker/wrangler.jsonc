@@ -85,7 +85,7 @@
           "binding": "DB",
           "database_name": "inkoranyamuga-preview",
           // Placeholder until the database is made (docs/RUNBOOK-CLOUDFLARE.md).
-          "database_id": "REPLACE-WITH-THE-PREVIEW-D1-ID",
+          "database_id": "eed90097-383b-47b9-a1d5-d9488cde571d",
           "migrations_dir": "migrations"
         }
       ],

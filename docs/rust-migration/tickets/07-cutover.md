@@ -5,7 +5,7 @@ description: Move the domain to the Worker with a route, and keep the old site r
 x-wayfinder-type: task
 x-wayfinder-status: open
 x-wayfinder-blocked-by: ["06"]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T17:38:11+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T18:06:47+09:00" }
 ---
 
 # 07 — Cutover with a way back
@@ -27,6 +27,8 @@ The commands, with their checks and the machine of each one, are in
 6. Directly after the route: the second export, its new keys and its revokes (`import-keys --revokes`), each with its check, then delete the files (C7–C10). Until C9 is done, a key that a user revoked on the old site after the first export still works on the Worker; doing C7–C9 at once keeps this to a few minutes.
 7. Run `scripts/smoke.sh https://inkoranyamuga.mobayilo.com` and one real sign-in on the domain. The comparison with the old site (`scripts/compare.py`) is part of ticket 06: it runs against the preview before step 5 (RUNBOOK-CLOUDFLARE A11), because after the switch the domain no longer reaches the old site.
 
+8. Monitor the CPU time from the first day (decision of the owner, ticket 06). The site starts on the Workers Free plan, where the first request of an isolate is above the limit of 10 ms. Each day for seven days, read from the analytics of the Worker: the number of requests, the CPU time at the median and at the 99th percentile, and the requests that Cloudflare stopped for their CPU time. Tell the owner the numbers. **Any stopped request of a visitor is a reason to ask the owner for the paid plan at once.**
+
 **Way back:** delete the route. Traffic returns to Dokploy. A key made after the switch does not exist on the old site, and a key revoked in the Worker after the switch still works on the old site.
 
 - A change of the stored form needs care after the cutover: a new isolate of the old code refuses the new form, so the seed and the deploy of the new code go together. The RUNBOOK describes a safe order (for example a second current row for the new form, which the old code does not read).
@@ -35,3 +37,4 @@ The commands, with their checks and the machine of each one, are in
 
 - [ ] The domain serves the Worker and all checks pass
 - [ ] The way back was tested once
+- [ ] The CPU numbers of the first seven days are with the owner
