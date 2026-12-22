@@ -1,0 +1,109 @@
+/* The pages of sign-in, the API keys and the messages of the contact
+ * form. Only colours of themes.css: --bad and --ok reach 4.5:1 on
+ * background, panel and panel-soft of every theme (contrast.rs). */
+
+/* ── Messages ───────────────────────────────────────────────────────── */
+
+.notice {
+  font-size: 13px;
+  line-height: 1.6;
+  padding: 12px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.notice:focus-visible { outline-offset: 2px; }
+.notice-bad { border-left-color: var(--bad); color: var(--bad); }
+.notice-warn { border-left-color: var(--accent-strong); color: var(--muted); }
+.form-card .notice { margin-bottom: 20px; }
+
+/* ── Sign-in ────────────────────────────────────────────────────────── */
+
+.code-input {
+  font-size: 20px;
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+
+.confirm-address {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 6vw, 2rem);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  color: var(--foreground);
+}
+
+.confirm-button { overflow-wrap: anywhere; padding-inline: 12px; }
+.button-block:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* ── Keys ───────────────────────────────────────────────────────────── */
+
+.account-address { color: var(--foreground); overflow-wrap: anywhere; }
+
+.optional-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  color: var(--muted-soft);
+}
+
+.key-new { border-color: var(--accent); }
+.key-text { font-family: var(--font-mono); overflow-wrap: anywhere; }
+input.key-text { font-size: 13px; color: var(--accent-strong); }
+
+.key-list { display: grid; gap: 12px; }
+
+.key-row {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--background);
+  border: 1px solid var(--line);
+}
+
+.key-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.key-name { font-size: 14px; font-weight: 600; color: var(--foreground); overflow-wrap: anywhere; min-width: 0; }
+
+.key-state {
+  flex-shrink: 0;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--accent-wash);
+  color: var(--accent-strong);
+}
+
+.key-state-off { background: transparent; border: 1px solid var(--line); color: var(--muted-soft); }
+
+.key-facts { display: grid; gap: 6px; font-size: 12px; }
+.key-facts > div { display: flex; gap: 12px; }
+
+.key-facts dt {
+  flex: 0 0 76px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  padding-top: 2px;
+  color: var(--muted-soft);
+}
+
+.key-facts dd { min-width: 0; color: var(--muted); }
+.key-revoke .button-outline, .sign-out .button-outline { cursor: pointer; background: transparent; }
+.key-revoke .button-outline:hover, .sign-out .button-outline:hover { border-color: var(--bad); color: var(--bad); }
+
+.submit-another {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+/* A sign-in page without a lead paragraph keeps the gap of .page-lead. */
+.page-title-key + .panel-card { margin-top: 32px; }

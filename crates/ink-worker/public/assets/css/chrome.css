@@ -75,9 +75,12 @@
 .header-version { font-size: 10px; margin-left: 4px; color: var(--muted-soft); }
 
 .header-end { display: flex; align-items: center; gap: 16px; }
-.header-nav { display: none; align-items: center; gap: 24px; }
+/* On a phone the header keeps only "Get API Key"; the footer links to
+   the other pages (fix: a phone had no link to /get-api-key). */
+.header-nav { display: flex; align-items: center; gap: 24px; }
 
 .nav-link {
+  display: none;
   font-size: 13px;
   color: var(--muted);
   transition: color 140ms ease;
@@ -102,7 +105,7 @@
 }
 
 @media (min-width: 48rem) {
-  .header-nav { display: flex; }
+  .nav-link { display: inline; }
 }
 
 @media (min-width: 64rem) {
