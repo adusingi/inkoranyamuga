@@ -142,3 +142,17 @@ fn a_failed_lookup_is_a_500() {
         Err((500, r#"{"error":"Internal error"}"#.to_owned(), None))
     );
 }
+
+#[test]
+fn a_malformed_key_is_counted_at_the_outer_level() {
+    let (counter, keys) = (Limiter::default(), Keys::default());
+    let refused = gate(
+        &counter,
+        &keys,
+        "203.0.113.8",
+        Some("Bearer ink_live_short"),
+        None,
+    );
+    assert_eq!(refused.unwrap_err().1, INVALID);
+    assert_eq!(counter.count_of("RATE_LIMIT_SITE", "client:203.0.113.8"), 1);
+}

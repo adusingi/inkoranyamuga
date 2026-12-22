@@ -295,3 +295,14 @@ fn a_failed_key_lookup_is_a_503() {
     );
     assert_eq!(res.status, 503);
 }
+
+#[test]
+fn a_malformed_key_is_counted_at_the_outer_level() {
+    let host = Host::new();
+    let req = get("/api/v1/domains").with_header("X-API-Key", "ink_live_short");
+    assert_eq!(host.send("203.0.113.91", req).status, 401);
+    let count = host
+        .counter
+        .count_of("RATE_LIMIT_SITE", "client:203.0.113.91");
+    assert_eq!(count, 1);
+}

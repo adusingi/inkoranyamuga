@@ -129,7 +129,7 @@ bytes (D1 Worker API, "Type conversion"), so the pieces stay TEXT.
 ```bash
 cargo test -p ink-worker          # native: routes, recorded answers, cache, pieces
 bash scripts/e2e.sh               # from crates/ink-worker; wrangler dev on port 8791 (E2E_PORT)
-bash scripts/e2e-agent.sh         # then: keys, limits and the agent surface (38 checks)
+bash scripts/e2e-agent.sh         # then: keys, limits and the agent surface (39 checks)
 bash scripts/conformance.sh       # then: the official MCP client and python-utcp (needs uv)
 ```
 
