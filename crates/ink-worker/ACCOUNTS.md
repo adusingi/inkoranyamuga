@@ -2,7 +2,7 @@
 type: Reference
 title: ink-worker accounts
 description: Sign-in by email (6-digit code or link), the API key page, the contact form and the key import of the Worker, with the order of the checks, the settings, what is logged, and every place where it differs from the Next.js app or from the kit README.
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T16:46:26+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T17:50:00+09:00" }
 ---
 
 # ink-worker accounts
@@ -11,7 +11,8 @@ Ticket 05 (`docs/rust-migration/tickets/05-accounts.md`). The rules come
 from the kit crates `passwordless-auth`, `passwordless-email`,
 `mail-delivery` and `api-tokens` (tag `v0.2.0`); this Worker only wires
 them. Local set-up, settings, the import and the logs:
-`docs/RUNBOOK-ACCOUNTS.md`.
+`docs/RUNBOOK-ACCOUNTS.md`; the import on Cloudflare, step by step:
+`docs/RUNBOOK-CLOUDFLARE.md`, Part C.
 
 ## Routes
 
@@ -184,8 +185,9 @@ stay off in `wrangler.jsonc`, because they record the full URL; the same
 holds for `wrangler tail` and a Logpush job with the URL or the referrer
 (`docs/RUNBOOK-ACCOUNTS.md`). The e2e script searches the Worker log for
 each of these. No `Debug` of a new type shows an address, a cookie, a
-body or a query: `ContactForm` and the import's `Import` print lengths
-and counts only.
+body or a query: `ContactForm`, `PageRequest`, `PageReply` and `Page`
+print lengths, names and kinds; the import's `Import` and `Revokes`
+print counts only.
 
 ## Clean-up
 
@@ -199,7 +201,7 @@ A cron (`17 3 * * *`) runs the kit's `sql::prune` statements.
 | `tests/account_pages.rs`, `tests/account_outcomes.rs`, `tests/account_session.rs` | Headers, focus, escaping and texts of the pages; the 429, maybe-sent and no-count pages; `finish` on every answer; sign out everywhere; the copy button. |
 | `tests/legacy.rs`, `tests/surface_keys.rs`, `tests/touch.rs` | A key is marked used only after a 2xx answer. |
 | `tests/mail_limits.rs`, `tests/schema.rs` | The mail limits (31 /64s of one /48, a shared budget, no count after a client refusal); bindings, migration, logs off. |
-| `scripts/e2e-accounts.sh` | 100 checks with a real Mailpit (needs `scripts/e2e.sh` first); also a send with an unknown outcome (the mail URL is Mailpit's SMTP port), two creates at the same time, one /48, sign out everywhere and the answer rules. |
+| `scripts/e2e-accounts.sh` | 114 checks with a real Mailpit (needs `scripts/e2e.sh` first); also a send with an unknown outcome (the mail URL is Mailpit's SMTP port), two creates at the same time, one /48, sign out everywhere, the answer rules, and the import's check file and `--revokes` on the local D1. |
 | `tests/browser/account.test.mjs` | Keyboard, focus, the confirm button with and without JavaScript, no `Referer` with the link token, phone links, overflow and CSP at 390, 768 and 1440 px in two themes. |
 | `tests/browser/account-keys.test.mjs`, `account-referrer.test.mjs` | The copy button with and without JavaScript; sign out everywhere with two browsers and an open code; the 429 page of a link address. |
 
@@ -214,8 +216,8 @@ noise; the Wasm is larger, mostly from the three new kit crates.
 
 | What | Before (ticket 04 merge, CTO) | After (second review) | After (review fixes, under load) |
 | --- | --- | --- | --- |
-| `build/index_bg.wasm` | 1,124,474 B, 410,602 B gzip -9 | 1,355,619 B, 500,857 B gzip -9 | 1,360,266 B, 503,014 B gzip -9 |
-| Upload (`wrangler deploy --dry-run`) | — | 1,370.69 KiB, gzip 508.09 KiB | 1,375.23 KiB, gzip 510.12 KiB |
+| `build/index_bg.wasm` | 1,124,474 B, 410,602 B gzip -9 | 1,355,619 B, 500,857 B gzip -9 | 1,360,266 B, 503,014 B gzip -9; with ticket 06: 1,361,027 B, 503,348 B gzip -9 |
+| Upload (`wrangler deploy --dry-run`) | — | 1,370.69 KiB, gzip 508.09 KiB | 1,375.23 KiB, gzip 510.12 KiB; with ticket 06: 1,375.97 KiB, gzip 510.44 KiB |
 | First `/api/internal/terms?q=computer` (`cpu.sh 10`) | 4.81–5.15 ms | 4.91–5.46 ms, median 5.07 | 5.40–7.44 ms, median 5.53; again 5.35–5.81 ms, median 5.66 |
 | First `/?q=computer` (`cpu.sh 10`) | 5.41–5.54 ms | 5.15–6.12 ms, median 5.30 | 5.81–7.17 ms, median 6.57; again 5.79–6.40 ms, median 5.87 |
 | First `/api/v1/terms?q=computer` (`cpu.sh 6`, command in the README) | 7.36–8.91 ms, median 7.80 | 7.39–7.88 ms, median 7.68 | 8.38–9.31 ms, median 8.72; again 7.93–9.97 ms, median 9.34 |

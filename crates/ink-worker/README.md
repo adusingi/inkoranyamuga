@@ -2,7 +2,7 @@
 type: Readme
 title: ink-worker
 description: The Cloudflare Worker of Inkoranyamuga in Rust; it loads the dictionary from D1 once per isolate, answers the dictionary routes of the Next.js app with the same JSON behind the same key rules, draws the web pages, serves the agent surface (REST /api/v1, MCP, UTCP, A2A card, llms.txt) with rate limits and API keys, and the account pages (sign-in by email, API keys, contact); with its tests and its CPU and size measurements.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T16:30:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T17:45:00+09:00" }
 ---
 
 # ink-worker
@@ -36,7 +36,7 @@ SQL or data.
 | `src/surface.rs` | The agent surface: configured origin, caller, dictionary only for a tool call, `Registry::handle`. |
 | `src/chunks.rs` | The D1 query and the check of the pieces. |
 | `src/cache.rs` | The index of one isolate. |
-| `src/glue.rs` | wasm32: `fetch` event, D1 (each piece copied with `TextEncoder`), response. |
+| `src/glue.rs`, `src/robots.rs` | wasm32: `fetch` event, D1 (each piece copied with `TextEncoder`), response; `X-Robots-Tag` on the preview only. |
 | `src/kit_glue.rs` | wasm32: the rate-limit bindings, the key lookup in D1, the request and response of the agent surface. |
 | `src/account/`, `src/account_glue/` | Sign-in, keys and contact: the rules (native) and the Workers glue (D1, mail, cookies) ([ACCOUNTS.md](ACCOUNTS.md)). |
 | `src/pages/`, `templates/`, `public/` | The web pages: routes and views, askama templates, CSS, JavaScript and fonts ([PAGES.md](PAGES.md)). |
@@ -53,6 +53,7 @@ SQL or data.
 | `scripts/e2e-agent.sh`, `scripts/e2e_agent.py` | Keys, limits and the agent surface under `wrangler dev`. |
 | `scripts/conformance.sh`, `scripts/conformance/` | The official MCP TypeScript client and python-utcp call the four tools. |
 | `scripts/cpu-profile.mjs`, `scripts/profile-top.mjs` | CPU time of each request from the V8 profiler; the time of each function in a kept profile. |
+| `scripts/preflight.sh`, `scripts/smoke.sh`, `scripts/compare.py`, `scripts/cpu-remote.mjs`, `scripts/deploy/` | Before and after a deploy to the `preview` or `production` environment ([RUNBOOK-CLOUDFLARE](../../docs/RUNBOOK-CLOUDFLARE.md)); tested by `npm run test:config` and `npm run test:scripts`. |
 
 ## Keys, limits and the origin
 
@@ -145,6 +146,7 @@ bash scripts/e2e.sh               # from crates/ink-worker; wrangler dev on port
 bash scripts/e2e-agent.sh         # then: keys, limits and the agent surface
 bash scripts/conformance.sh       # then: the official MCP client and python-utcp (needs uv)
 bash scripts/e2e-accounts.sh      # then: sign-in, keys, import, contact (https on 8793, Mailpit on 18026)
+npm run test:config && npm run test:scripts   # environments; compare, preflight, cpu-remote with fakes
 npm run test:browser              # needs a seeded wrangler dev on BASE_URL (default http://127.0.0.1:8792)
 ```
 
@@ -157,11 +159,9 @@ request. `tests/schema.rs` keeps the key migration equal to the schema of
 `api-tokens` and each level equal to its binding. `e2e-agent.sh` also
 sends six methods to each agent path (never an HTML page), 300 page
 requests of one client (then the HTML 429 page on `/` and `/results`),
-and 310 static files (not counted): 77 checks, then 2 without
-`PUBLIC_ORIGIN` and 1 on the log.
-
-`npm run test:browser` needs Chromium for Playwright once:
-`npx playwright install chromium`.
+and 310 static files (not counted): 77 checks, 2 without `PUBLIC_ORIGIN`,
+1 on the log, then `smoke.sh` in both modes. `npm run test:browser` needs
+Chromium for Playwright once: `npx playwright install chromium`.
 
 `tests/recorded.rs` compares 33 recorded answers by status and body text;
 in each run of rows with an equal headword and score, the rows are sorted
