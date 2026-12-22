@@ -8,10 +8,12 @@
 # python3. Every file it writes is under .wrangler/e2e (git-ignored).
 #
 # Usage: bash scripts/e2e.sh        (from crates/ink-worker)
+#        E2E_PORT and E2E_INSPECTOR_PORT change the ports (8791, 9229).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 PORT="${E2E_PORT:-8791}"
+INSPECTOR_PORT="${E2E_INSPECTOR_PORT:-9229}"
 ORIGIN="http://127.0.0.1:${PORT}"
 WORK=".wrangler/e2e"
 STATE="$WORK/state"
@@ -31,8 +33,8 @@ check() { # $1 = name, $2 = expected, $3 = actual
 d1() { CI=true npx wrangler d1 "$@" --local --persist-to "$STATE"; }
 
 start_worker() { # $1 = log name
-  npx wrangler dev --port "$PORT" --ip 127.0.0.1 --inspector-port "${INSPECTOR_PORT:-9229}" \
-    --persist-to "$STATE" --var "PUBLIC_ORIGIN:$ORIGIN" --show-interactive-dev-session=false > "$WORK/wrangler-$1.log" 2>&1 &
+  npx wrangler dev --port "$PORT" --inspector-port "$INSPECTOR_PORT" --ip 127.0.0.1 --persist-to "$STATE" \
+    --var "PUBLIC_ORIGIN:$ORIGIN" --show-interactive-dev-session=false > "$WORK/wrangler-$1.log" 2>&1 &
   PIDS+=("$!")
   for _ in $(seq 1 180); do
     curl -s -o /dev/null "$ORIGIN/nowhere" && return 0

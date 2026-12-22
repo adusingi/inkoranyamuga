@@ -1,0 +1,48 @@
+{% extends "docs/frame.html" %}
+{% import "partials/macros.html" as m %}
+{% block doc %}
+<div class="doc">
+  <p class="eyebrow">Getting Started</p>
+  <h1 class="doc-title">Authentication</h1>
+  <p class="doc-lead">A key is optional for <code class="inline-code">/api/v1</code>, MCP and UTCP: it raises your limits from {{ docs.anonymous.per_minute }} to {{ docs.with_key.per_minute }} requests per minute and from {{ docs.anonymous.max_results }} to {{ docs.with_key.max_results }} results per request. The legacy routes need a key.</p>
+
+  <section class="doc-section">
+    <h2 class="doc-h2">API key format</h2>
+    <div class="doc-body">
+      <p>Keys are prefixed strings. You make one at <a href="/get-api-key" class="text-link">/get-api-key</a> after you sign in with your email address:</p>
+      <pre class="key-sample">ink_live_a1b2c3d4e5f6...</pre>
+      <p>The key is shown once, on that page; it is not sent by email. Treat it as a secret: never put it in client-side code, public repositories, or apps that you give to end users.</p>
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <h2 class="doc-h2">Passing the key</h2>
+    <div class="doc-body">
+      <p>Send the key as a Bearer token. The legacy routes also accept the <code class="inline-code">X-API-Key</code> header.</p>
+      <p class="eyebrow eyebrow-step">1. Bearer token</p>
+      {% call m::code_tabs(bearer, "bearer", "plain") %}{% endcall %}
+      <p class="eyebrow eyebrow-step">2. X-API-Key header (legacy routes only)</p>
+      {% call m::code_tabs(x_api_key, "xkey", "plain") %}{% endcall %}
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <h2 class="doc-h2">Verifying your key</h2>
+    <div class="doc-body">
+      <p>The fastest check is <code class="inline-code">/api/domains</code>, a small legacy route that needs a key:</p>
+      {% call m::code_tabs(verify, "verify", "plain") %}{% endcall %}
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <h2 class="doc-h2">Replacing &amp; revoking keys</h2>
+    <div class="doc-body">
+      <ul class="doc-list">
+        <li>Sign in at <a href="/get-api-key" class="text-link">/get-api-key</a> to see the first characters of your keys, make a new key or revoke one.</li>
+        <li>A new key replaces your active key: the old key stops working.</li>
+        <li>A revoked key gets <code class="inline-code">401 Unauthorized</code> at once.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+{% endblock %}

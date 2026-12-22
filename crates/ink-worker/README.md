@@ -1,7 +1,7 @@
 ---
 type: Readme
 title: ink-worker
-description: The Cloudflare Worker of Inkoranyamuga in Rust; it loads the dictionary from D1 once per isolate, answers the dictionary routes of the Next.js app with the same JSON behind the same key rules, and serves the agent surface (REST /api/v1, MCP, UTCP, A2A card, llms.txt) with rate limits and API keys; with its tests and its CPU and size measurements.
+description: The Cloudflare Worker of Inkoranyamuga in Rust; it loads the dictionary from D1 once per isolate, answers the dictionary routes of the Next.js app with the same JSON behind the same key rules, draws the web pages, and serves the agent surface (REST /api/v1, MCP, UTCP, A2A card, llms.txt) with rate limits and API keys; with its tests and its CPU and size measurements.
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T13:35:08+09:00" }
 ---
 
@@ -15,8 +15,9 @@ answers:
 | --- | --- |
 | `GET /api/internal/terms`, `/api/internal/domains` | The JSON of the Next.js routes, field order and number format included. |
 | `GET /api/terms`, `/api/terms/{id}`, `/api/domains` | The same JSON behind the key gate of `requireApiKey`: its header rules and its 401 and 429 bodies, 30 requests a minute for each key. |
-| `/api/v1/…`, `/api/v1/openapi.json`, `/mcp`, `/utcp`, `/.well-known/agent-card.json`, `/llms.txt` | The agent surface of `crates/ink-tools` (kit crate `agent-surface`): 30 requests a minute and 20 results without a key, 120 and 100 with one. |
-| Other paths; methods other than GET and HEAD | 404 or 405, `{"error": …}`. |
+| `/api/v1/…`, `/api/v1/openapi.json`, `/mcp`, `/utcp`, `/.well-known/agent-card.json`, `/llms.txt` | The agent surface of `crates/ink-tools` (kit crate `agent-surface`): 30 requests a minute and 20 results without a key, 120 and 100 with one. Every method of these paths goes there. |
+| `GET /`, `/results`, `/entry/{id}`, `/about`, `/contact`, `/get-api-key`, `/api-docs/…`, `/sitemap.xml`, `/robots.txt` | The web pages, drawn with askama, 300 requests a minute for each client; see [PAGES.md](PAGES.md). |
+| Other paths under `/api`; methods other than GET and HEAD | 404 or 405, `{"error": …}`. Other paths outside `/api` get the 404 page. |
 
 One change to today: a `page` or `limit` that is not a number gives the
 default (today: error 500). A failed load gives the generic 500 body of the
@@ -36,8 +37,10 @@ SQL or data.
 | `src/cache.rs` | The index of one isolate. |
 | `src/glue.rs` | wasm32: `fetch` event, D1 (each piece copied with `TextEncoder`), response. |
 | `src/kit_glue.rs` | wasm32: the rate-limit bindings, the key lookup in D1, the request and response of the agent surface. |
+| `src/pages/`, `templates/`, `public/` | The web pages: routes and views, askama templates, CSS, JavaScript and fonts ([PAGES.md](PAGES.md)). |
 | `migrations/0001_dictionary.sql` | Tables `domains`, `entries` (ids of production), `dictionary_chunks`, `dictionary_current`. |
 | `migrations/0002_api_tokens.sql` | Table `api_tokens` of `api-tokens` (only the SHA-256 digest of a key). |
+| `tests/pages.rs`, `tests/browser/` | The pages: headers, escaping, numbers (Rust); search, keyboard, theme and CSP in Chromium (Node.js). |
 | `tests/recorded/production.json` | 35 answers of the live site (`scripts/recorded/record.py`). |
 | `scripts/e2e.sh`, `scripts/cpu.sh` | End-to-end test and CPU measurement under `wrangler dev`. |
 | `scripts/e2e-agent.sh`, `scripts/e2e_agent.py` | Keys, limits and the agent surface under `wrangler dev`. |
@@ -128,9 +131,10 @@ bytes (D1 Worker API, "Type conversion"), so the pieces stay TEXT.
 
 ```bash
 cargo test -p ink-worker          # native: routes, recorded answers, cache, pieces
-bash scripts/e2e.sh               # from crates/ink-worker; wrangler dev on port 8791 (E2E_PORT)
-bash scripts/e2e-agent.sh         # then: keys, limits and the agent surface (39 checks)
+bash scripts/e2e.sh               # from crates/ink-worker; wrangler dev on port 8791 (E2E_PORT, E2E_INSPECTOR_PORT)
+bash scripts/e2e-agent.sh         # then: keys, limits and the agent surface
 bash scripts/conformance.sh       # then: the official MCP client and python-utcp (needs uv)
+npm run test:browser              # needs a seeded wrangler dev on BASE_URL (default http://127.0.0.1:8792)
 ```
 
 Natively, `tests/surface.rs` and `tests/legacy.rs` run the agent surface
@@ -140,6 +144,9 @@ unknown, malformed and foreign key, `bearer` in any case and `X-API-Key`,
 the outer limit before the lookup, the origin, and no load for a refused
 request. `tests/schema.rs` keeps the key migration equal to the schema of
 `api-tokens` and each level equal to its binding.
+
+`npm run test:browser` needs Chromium for Playwright once:
+`npx playwright install chromium`.
 
 `tests/recorded.rs` compares 33 recorded answers by status and body text;
 in each run of rows with an equal headword and score, the rows are sorted
@@ -158,25 +165,33 @@ Cloudflare machine is slower, so they cannot prove that a request stays
 under the 10 ms CPU limit of the free plan; a measurement of a deployed
 Worker (Workers Logs `cpuTime`) is still open.**
 
-**CPU time per request** (`E2E_PORT=8793 INSPECTOR_PORT=9233 bash
-scripts/cpu.sh 10`): the V8 CPU profiler of the devtools inspector that
+**CPU time per request** (`E2E_PORT=8792 INSPECTOR_PORT=9232 bash
+scripts/cpu.sh`, 10 rounds, about one minute): the V8 CPU profiler of the devtools inspector that
 `wrangler dev` opens samples the Worker isolate during one request; CPU
 time = the samples that are not `(idle)` × the median sample gap (about
 78 µs). A request with fewer than 20 gaps uses the gap of the last longer
 request (before this rule, a short request with long idle gaps could show
 more CPU than wall time). The profiler itself adds a little time. Ten new
-isolates, stored form 2:
+isolates, stored form 2, with the web pages in the module: odd rounds make
+the first request on the API, even rounds on a page; every round then
+measures the same warm requests.
 
 | Request | CPU time |
 | --- | --- |
-| First request of an isolate (`q=computer`: D1 query, copy, read the stored index, search) | 4.45–5.30 ms, median 4.71 ms |
-| Then `q=computer` | 0.47–0.78 ms |
-| `q=ikoranabuhanga&limit=100` (50 KB body) | 0.78–1.19 ms |
-| `page=14&limit=100` (browse) | 0.16–0.31 ms |
-| `/api/internal/domains` | 0.08–0.24 ms |
+| First request of an isolate, API (`/api/internal/terms?q=computer`: D1 query, copy, read the stored index, search) | 5.13–5.35 ms, median 5.35 ms (5 rounds) |
+| First request of an isolate, page (`/?q=computer`: the same, and the HTML page) | 5.20–5.74 ms, median 5.40 ms (5 rounds) |
+| Then `/api/internal/terms?q=computer` | 0.53–0.92 ms |
+| `q=ikoranabuhanga&limit=100` (50 KB body) | 0.78–0.86 ms (9 rounds; one profile had 1 sample in 39.6 ms of wall time and is left out) |
+| `page=14&limit=100` (browse) | 0.20–0.26 ms |
+| `/api/internal/domains` | 0.13–0.33 ms |
+| `/` (26 KB HTML) | 0.20–0.59 ms |
+| `/entry/rcha-it-000988` | 0.20–0.40 ms |
+| `/api-docs/reference/get-term` | 0.52–0.66 ms |
+| `/sitemap.xml` (89 KB, 1,356 entries) | 0.59–1.88 ms (9 of 10 at most 1.06 ms) |
 
-A second run of ten rounds gave 4.39–5.54 ms, median 4.53 ms, for the
-first request. With stored form 1 (JSON) it was 7.6–10.9 ms.
+Before the web pages (ticket 09, 519 KB module), the API first request was
+4.45–5.30 ms, median 4.71 ms, and 4.39–5.54 ms in a second run. With stored
+form 1 (JSON) it was 7.6–10.9 ms.
 
 Where the first request goes (`CPU_PROFILE_DIR=… bash scripts/cpu.sh`,
 then `node scripts/profile-top.mjs <profile>`), by the source of each
@@ -198,16 +213,21 @@ When the list was built at the first call, it added 2.3–4.5 ms.
 The Workers documentation allows an isolate to go over the limit now and
 then; this is not proven on Cloudflare.
 
-**Start-up** (`npx wrangler check startup`): 4.5 ms active CPU (Wasm
-compile and instantiation; the limit for start-up is 1 s).
+**Start-up** (`npx wrangler check startup`): 3.8 ms active CPU (Wasm
+compile and instantiation; the limit for start-up is 1 s). Before the web
+pages: 4.5 ms; one run each, so the two are within noise.
 
 **Wall time** under `wrangler dev`, with local D1 and the local proxy (not
 a CPU time; for comparison only): first request of an isolate 16–21 ms,
 others 1.1–2.0 ms.
 
-**Size:** `build/index_bg.wasm` 519,007 B raw, 195,328 B gzip -9;
-`wrangler deploy --dry-run` reports a total upload of 544.82 KiB, gzip
-204.14 KiB (the free plan accepts 3 MB compressed). The stored index is
+**Size:** `build/index_bg.wasm` 801,554 B raw, 272,442 B gzip -9, with
+the web pages (askama templates are compiled into the module; before:
+519,007 B, 195,328 B gzip); `wrangler deploy --dry-run` reports a total
+upload of 820.74 KiB, gzip 280.89 KiB. The Workers limits page (read on
+2026-12-22) gives 64 MiB uncompressed on the free plan and no compressed
+limit; the files of `public/` are static assets, with their own limits
+(20,000 files, 25 MiB each), not part of this size. The stored index is
 721,369 B in D1 (8 pieces); the seed file is about 2.5 MB.
 
 ### With the agent surface (ticket 03)

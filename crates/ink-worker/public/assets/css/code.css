@@ -1,0 +1,169 @@
+/* The endpoint pages and the code boxes with tabs. */
+
+.endpoint {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+  padding: 32px 20px 96px;
+  max-width: 1280px;
+  margin-inline: auto;
+}
+
+@media (min-width: 40rem) {
+  .endpoint { padding-inline: 40px; }
+}
+
+@media (min-width: 80rem) {
+  .endpoint { grid-template-columns: minmax(0, 1fr) 440px; }
+
+  .endpoint-aside {
+    position: sticky;
+    top: 80px;
+    align-self: start;
+    max-height: calc(100vh - 90px);
+    overflow-y: auto;
+  }
+}
+
+.endpoint-body { min-width: 0; }
+.endpoint-title { margin-bottom: 12px; font-size: clamp(1.8rem, 4vw, 2.4rem); }
+.endpoint-path { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+.endpoint-path code { font-size: 12px; color: var(--muted); }
+.endpoint-intro { font-size: 13px; line-height: 1.625; margin-bottom: 32px; color: var(--muted); }
+:where(.endpoint-intro > :not(:last-child)) { margin-block-end: 12px; }
+:where(.endpoint-aside > :not(:last-child)) { margin-block-end: 16px; }
+
+.param-section { margin-bottom: 40px; }
+
+.param-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  font-size: 1.1rem;
+  color: var(--foreground);
+  border-bottom: 1px solid var(--line);
+}
+
+:where(.params > :not(:last-child)) { margin-block-end: 16px; }
+.param { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+
+@media (min-width: 40rem) {
+  .param { grid-template-columns: 200px 1fr; gap: 24px; }
+}
+
+.param-name { font-size: 12.5px; font-weight: 600; color: var(--accent-strong); }
+.param-meta { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.param-kind { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted-soft); }
+
+.param-required {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bad) 15%, transparent);
+  color: var(--bad);
+}
+
+.param-default { font-size: 10px; color: var(--muted-soft); }
+.param-text { font-size: 12.5px; line-height: 1.625; color: var(--muted); }
+
+.url-box { border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: var(--background); }
+
+.url-bar {
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-soft);
+}
+
+.url-text { font-size: 12px; flex: 1; overflow-x: auto; white-space: nowrap; color: var(--foreground); }
+
+.try-it {
+  display: block;
+  width: 100%;
+  text-align: center;
+  padding-block: 10px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+  background: var(--accent-wash);
+  color: var(--accent-strong);
+}
+
+/* ── Code boxes ─────────────────────────────────────────────────────── */
+
+.code-box {
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: 12px;
+  background: var(--background);
+  border: 1px solid var(--line);
+}
+
+.code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-soft);
+}
+
+.code-box-panel .code-bar, .code-box-response .code-bar { padding-inline: 12px; }
+.code-tabs { display: flex; }
+.code-box-panel .code-tabs { overflow-x: auto; }
+
+.code-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  margin-bottom: -1px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  color: var(--muted-soft);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  transition: color 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+
+.code-tab[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--foreground); }
+.code-tab:focus-visible { outline-offset: -2px; }
+.code-box-response .code-tab { text-transform: none; letter-spacing: 0.06em; }
+
+/* Tabs and copy buttons inherit the size of their box, as in the Next.js
+ * app (see search.css). */
+.code-copy {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 4px 8px;
+  color: var(--muted-soft);
+  cursor: pointer;
+  font-family: var(--font-mono);
+}
+
+.code-copy[data-copied] { color: var(--accent); }
+html:not(.js) .code-copy, .code-box-response .code-copy { display: none; }
+
+.code-panel {
+  padding: 20px;
+  overflow-x: auto;
+  line-height: 1.625;
+  white-space: pre;
+  color: var(--muted);
+}
+
+.code-box-panel .code-panel { padding: 16px; max-height: 340px; }
+.code-box-response .code-panel { padding: 16px; max-height: 320px; }
+
+/* Without script every tab is shown, one under the other. */
+html:not(.js) .code-panel[hidden] { display: block !important; border-top: 1px solid var(--line); }

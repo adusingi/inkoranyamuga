@@ -1,0 +1,10 @@
+{% for group in docs.nav -%}
+<div class="docs-nav-group">
+  <p class="sidebar-label">{{ group.title }}</p>
+  <ul class="docs-nav-list">
+    {% for item in group.items -%}
+    <li><a href="{{ item.href }}" class="docs-nav-link{% if item.active %} is-active{% endif %}"{% if item.active %} aria-current="page"{% endif %}>{% if let Some(method) = item.method %}<span class="docs-nav-method">{{ method }}</span>{% endif %}<span>{{ item.label }}</span></a></li>
+    {% endfor -%}
+  </ul>
+</div>
+{% endfor -%}

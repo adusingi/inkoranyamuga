@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="with-sidebar">
+  <aside class="sidebar sidebar-search">
+    <div class="sidebar-inner">
+      <div class="sidebar-nav">
+        <nav aria-labelledby="contact-nav-label">
+          <p class="sidebar-label" id="contact-nav-label">Navigation</p>
+          <ul class="sidebar-list">
+            <li><a href="/" class="docs-sidebar-link sidebar-link">Dictionary</a></li>
+            <li><a href="/api-docs" class="docs-sidebar-link sidebar-link">API Reference</a></li>
+            <li><a href="/about" class="docs-sidebar-link sidebar-link">About</a></li>
+          </ul>
+        </nav>
+        <div class="sidebar-section">
+          <p class="sidebar-label">About the data</p>
+          <p class="sidebar-note">{{ count }} terms published by <a href="https://www.rwandaheritage.gov.rw/" target="_blank" rel="noopener noreferrer" class="docs-sidebar-link">RCHA</a> (2026). Entries were auto-extracted from PDF — corrections welcome.</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <main class="content content-search">
+    {% let back = ("/", "Back", " lg-hidden") %}{% include "partials/back.html" %}
+    <div class="hero">
+      <h1 class="hero-title">{% if rotation %}Request API key rotation{% else %}Submit a correction{% endif %}</h1>
+      <p class="hero-text">{% if rotation %}Already have a key but need it rotated? Use this form and we will review the request tied to your registered account.{% else %}Found an error or want to suggest a new term? This independent project reviews each submission. It is not affiliated with RCHA, so it cannot change the official publication.{% endif %}</p>
+    </div>
+    <div class="form-card">
+      <form method="post" action="/contact" class="contact-form">
+        <input type="hidden" name="purpose" value="{% if rotation %}api_key_rotation{% else %}dictionary_feedback{% endif %}">
+        {% if !rotation -%}
+        <div class="field-row">
+          <div class="field"><label class="field-label" for="entry-id">Entry ID</label><input id="entry-id" name="entryId" type="text" placeholder="rcha-it-000001" class="input" aria-describedby="entry-id-hint"><p class="field-hint" id="entry-id-hint">e.g. rcha-it-000001</p></div>
+          <div class="field"><label class="field-label" for="suggested-term">Suggested term</label><input id="suggested-term" name="suggestedTerm" type="text" placeholder="Kinyarwanda term" class="input" aria-describedby="suggested-term-hint"><p class="field-hint" id="suggested-term-hint">Kinyarwanda correction or new term</p></div>
+        </div>
+        {% endif -%}
+        <div class="field-row">
+          <div class="field"><label class="field-label" for="contact-name">Your name<span class="required-tag">required</span></label><input id="contact-name" name="name" type="text" placeholder="Name" required minlength="2" autocomplete="name" class="input"></div>
+          <div class="field"><label class="field-label" for="contact-email">Your email<span class="required-tag">required</span></label><input id="contact-email" name="email" type="email" placeholder="you@example.com" required autocomplete="email" class="input" value="{{ email }}"></div>
+        </div>
+        <div class="field"><label class="field-label" for="contact-message">Message<span class="required-tag">required</span></label><textarea id="contact-message" name="message" rows="5" required minlength="10" class="input textarea" aria-describedby="contact-message-hint" placeholder="{% if rotation %}Explain why you need your API key rotated...{% else %}Describe the correction or new term in as much detail as possible...{% endif %}">{% if rotation %}I need to rotate my API key for this account. Please revoke the current key and send instructions for issuing a new one.{% endif %}</textarea><p class="field-hint" id="contact-message-hint">{% if rotation %}Tell us why you need a new key. We will review the request before rotating it.{% else %}Describe the correction or new term you'd like to suggest{% endif %}</p></div>
+        <div class="form-actions">
+          <button type="submit" class="button-submit">Send message</button>
+          <p class="form-note">{% if rotation %}Forwarded to the API key support inbox{% else %}Sent to the maintainers for review{% endif %}</p>
+        </div>
+      </form>
+    </div>
+  </main>
+</div>
+{% endblock %}

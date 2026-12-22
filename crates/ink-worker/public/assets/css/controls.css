@@ -1,0 +1,182 @@
+/* The theme switcher (a native <dialog>, see ui.js) and the text-size
+ * buttons. Loaded after chrome.css, whose --ease it uses. */
+
+/* ── Theme switcher ─────────────────────────────────────────────────── */
+
+.theme-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  background: color-mix(in srgb, var(--background) 92%, transparent);
+  color: var(--foreground);
+  cursor: pointer;
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  transition: border-color 140ms ease;
+}
+
+html:not(.js) .theme-trigger { display: none; }
+.theme-trigger:hover { border-color: var(--line-strong); }
+
+.theme-trigger-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-wash);
+  flex-shrink: 0;
+}
+
+.theme-trigger-hint { color: var(--muted-soft); font-size: 11px; }
+
+.theme-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 18px;
+  border: 0;
+  color: var(--foreground);
+  background: rgb(var(--background-rgb) / 0.72);
+  backdrop-filter: blur(10px);
+  place-items: center;
+}
+
+.theme-overlay[open] { display: grid; }
+.theme-overlay::backdrop { background: transparent; }
+
+.theme-panel {
+  width: min(580px, 100%);
+  border: 1px solid var(--line-strong);
+  background: var(--background);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+}
+
+.theme-panel-header {
+  padding: 18px 22px 14px;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
+}
+
+.theme-panel-title {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted-soft);
+}
+
+.theme-panel-tab {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.theme-group { padding: 18px 16px; }
+.theme-group-block + .theme-group-block { margin-top: 18px; }
+
+.theme-separator {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted-soft);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.theme-separator::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+
+.theme-options { display: grid; gap: 4px; margin-top: 12px; }
+
+.theme-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+  text-align: left;
+  font-size: 13px;
+  transition: background 100ms ease;
+}
+
+.theme-option[data-highlighted="true"] { border-color: var(--line); background: var(--accent-wash); }
+.theme-option:focus-visible { outline-offset: -2px; }
+.theme-option[aria-selected="false"] .theme-check { display: none; }
+
+.theme-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--line);
+  color: var(--muted-soft);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.theme-close {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted-soft);
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-family: var(--font-mono);
+  transition: border-color 120ms ease;
+}
+
+.theme-close:hover { border-color: var(--line-strong); }
+
+/* ── Text size ──────────────────────────────────────────────────────── */
+
+.font-size { display: flex; align-items: center; gap: 4px; }
+
+.font-size-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
+  border-radius: 3px;
+}
+
+.font-size-btn:hover { border-color: var(--line-strong); color: var(--foreground); }
+
+/* The pressed level follows html[data-font-size], which start.js sets
+ * before the page is drawn. */
+html:not([data-font-size]) .font-size-btn[data-font-size-level="normal"],
+html[data-font-size="large"] .font-size-btn[data-font-size-level="large"],
+html[data-font-size="larger"] .font-size-btn[data-font-size-level="larger"] {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+  color: var(--accent-strong);
+}

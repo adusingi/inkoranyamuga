@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block main %}
+<main class="narrow narrow-xl">
+  {% let back = ("/api-docs", "API Docs", "") %}{% include "partials/back.html" %}
+  <h1 class="page-title page-title-key">Get an API Key</h1>
+  <p class="page-lead">Free access to the Kinyarwanda IT dictionary. With a key: {{ with_key.per_minute }} requests/minute and up to {{ with_key.max_results }} results per request. Sign-in required.</p>
+  <div class="panel-card stack-5">
+    <div class="stack-2">
+      <p class="card-heading">Sign in to get a key</p>
+      <p class="card-text">Enter your email address. We send you a 6-digit code and a sign-in link. There is no password.</p>
+    </div>
+    <form method="post" action="/sign-in" class="stack-5">
+      <input type="hidden" name="next" value="/get-api-key">
+      <div>
+        <label for="key-email" class="field-label">Email address</label>
+        <input id="key-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com" class="input input-square">
+      </div>
+      <button type="submit" class="button-block">Send sign-in email</button>
+    </form>
+    <div class="inset-box">
+      <p class="inset-label">How keys work</p>
+      <p class="inset-text">A new key is shown once, on this page; it is not sent by email. A new key replaces your active key. Without a key you can still make {{ anonymous.per_minute }} requests per minute with up to {{ anonymous.max_results }} results.</p>
+    </div>
+  </div>
+</main>
+{% endblock %}

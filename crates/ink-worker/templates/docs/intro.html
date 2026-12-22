@@ -1,0 +1,59 @@
+{% extends "docs/frame.html" %}
+{% import "partials/macros.html" as m %}
+{% block doc %}
+<div class="doc">
+  <p class="eyebrow">Getting Started</p>
+  <div class="intro-title-row"><h1 class="doc-title doc-title-intro">Introduction</h1><span class="count-pill">v1</span></div>
+  <p class="doc-lead">Welcome to the <strong>Inkoranyamuga API</strong>. Programmatic access to {{ docs.count }} Kinyarwanda IT terms with English and French translations, published by the <a href="https://www.rwandaheritage.gov.rw/" target="_blank" rel="noopener noreferrer" class="text-link">Rwanda Cultural Heritage Academy (RCHA)</a>. This site is independent and not affiliated with RCHA.</p>
+
+  <section class="doc-section">
+    <h2 class="doc-h2 doc-h2-intro">Overview</h2>
+    <div class="doc-body">
+      <p>The API is a JSON REST API under <code class="inline-code">/api/v1</code>. You can start without a key: {{ docs.anonymous.per_minute }} requests per minute and at most {{ docs.anonymous.max_results }} results per request. A free key raises this to {{ docs.with_key.per_minute }} requests per minute and {{ docs.with_key.max_results }} results; pass it as a Bearer token in the <code class="inline-code">Authorization</code> header. Agents can use the same tools through <a href="/api-docs/reference/agents" class="text-link">MCP and UTCP</a>.</p>
+      <div class="info-box"><p class="eyebrow eyebrow-info">Base URL</p><code class="info-url">{{ docs.origin }}</code></div>
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <h2 class="doc-h2 doc-h2-intro">Quick start</h2>
+    <div class="doc-body">
+      <p>A complete example: the first results for the query <code class="inline-code">database</code>. No key is needed for this request.</p>
+      {% call m::code_tabs(quick, "quick", "plain") %}{% endcall %}
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <h2 class="doc-h2 doc-h2-intro">Conventions</h2>
+    <div class="doc-body">
+      <ul class="doc-list">
+        <li>Responses use <code class="inline-code">application/json</code>.</li>
+        <li>List endpoints take <code class="inline-code">page</code> and <code class="inline-code">limit</code>. The largest <code class="inline-code">limit</code> is <strong>{{ docs.anonymous.max_results }}</strong> without a key and <strong>{{ docs.with_key.max_results }}</strong> with a key; a larger value is reduced to it.</li>
+        <li>Successful responses use status <code class="inline-code">200</code>. See <a href="/api-docs/reference/errors" class="text-link">Errors</a> for the others.</li>
+        <li>The machine-readable description is <a href="/api/v1/openapi.json" class="text-link">/api/v1/openapi.json</a> (OpenAPI 3.1).</li>
+        <li>The routes of the first version, <code class="inline-code">/api/terms</code> and <code class="inline-code">/api/domains</code>, still work with a key. See <a href="/api-docs/reference/legacy" class="text-link">Legacy Routes</a>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <h2 class="doc-h2 doc-h2-intro">Endpoint summary</h2>
+    <div class="doc-body">
+      <div class="table-wrap">
+        <table class="table table-wide">
+          <thead><tr><th>Method</th><th>Path</th><th>Description</th></tr></thead>
+          <tbody>
+            {% for (method, path, text, href) in summary -%}
+            <tr><td>{% call m::method(method) %}{% endcall %}</td><td><a href="{{ href }}" class="text-link mono">{{ path }}</a></td><td>{{ text }}</td></tr>
+            {% endfor -%}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <div class="cta-card">
+    <div><p class="card-heading card-heading-sm">Ready to build?</p><p class="card-text">Get your free API key in 30 seconds.</p></div>
+    <a href="/get-api-key" class="button-cta">Get API Key →</a>
+  </div>
+</div>
+{% endblock %}

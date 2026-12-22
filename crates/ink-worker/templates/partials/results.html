@@ -1,0 +1,21 @@
+{% if !results.cards.is_empty() -%}
+<div class="cards">
+{% for c in results.cards -%}
+<div class="card">
+<a href="/entry/{{ c.entry.entry_id }}" class="card-title">{{ c.entry.headword }}</a>
+<div class="card-meta">{% if !c.english.is_empty() %}<span class="card-english">{{ c.english }}</span>{% endif %}{% if let Some(d) = c.domain %}<span class="chip">{{ d }}</span>{% endif %}</div>
+<div class="card-rule"></div>
+</div>
+{% endfor -%}
+</div>
+{% endif -%}
+{% if let Some(text) = results.empty -%}
+<p class="empty">{{ text }}</p>
+{% endif -%}
+{% if let Some(p) = results.pager -%}
+<nav class="pager" aria-label="Pages">
+{% if let Some(href) = p.prev %}<a class="pager-link" href="{{ href }}" rel="prev" data-page-link>← prev</a>{% else %}<span class="pager-link is-disabled" aria-disabled="true">← prev</span>{% endif %}
+<span class="pager-label">{{ p.label }}</span>
+{% if let Some(href) = p.next %}<a class="pager-link" href="{{ href }}" rel="next" data-page-link>next →</a>{% else %}<span class="pager-link is-disabled" aria-disabled="true">next →</span>{% endif %}
+</nav>
+{% endif -%}

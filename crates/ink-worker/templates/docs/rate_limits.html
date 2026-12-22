@@ -1,0 +1,41 @@
+{% extends "docs/frame.html" %}
+{% import "partials/macros.html" as m %}
+{% block doc %}
+<div class="doc">
+  <p class="eyebrow">Getting Started</p>
+  <h1 class="doc-title">Rate Limits</h1>
+  <p class="doc-lead">Rate limits protect the service from abuse and keep response times low for everyone. Counts are per minute and per client (your key, or your address without a key).</p>
+
+  <section class="doc-section">
+    <h2 class="doc-h2">Limits</h2>
+    <div class="doc-body">
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Caller</th><th>Requests per minute</th><th>Results per request</th></tr></thead>
+          <tbody>
+            <tr><td>Without a key</td><td><strong class="strong">{{ docs.anonymous.per_minute }}</strong></td><td>{{ docs.anonymous.max_results }}</td></tr>
+            <tr><td>With a free key</td><td><strong class="strong">{{ docs.with_key.per_minute }}</strong></td><td>{{ docs.with_key.max_results }}</td></tr>
+            <tr><td>Legacy routes (key needed)</td><td><strong class="strong">{{ legacy_per_minute }}</strong></td><td>{{ legacy_max_results }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The limits of <code class="inline-code">/api/v1</code> apply to MCP and UTCP too: they call the same tools. A <code class="inline-code">limit</code> above your maximum is reduced to it.</p>
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <h2 class="doc-h2">Handling 429 Too Many Requests</h2>
+    <div class="doc-body">
+      <p>Over the limit, the API answers <code class="inline-code">429 Too Many Requests</code>. Wait for the number of seconds in the <code class="inline-code">Retry-After</code> header, or in the <code class="inline-code">retry_after</code> field of a legacy answer, then try again.</p>
+      {% call m::code_tabs(too_many, "retry", "plain") %}{% endcall %}
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <h2 class="doc-h2">Need higher limits?</h2>
+    <div class="doc-body">
+      <p>We accommodate research, education, and production use cases — get in touch via the <a href="/contact" class="text-link">contact page</a> with a brief description of your project.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

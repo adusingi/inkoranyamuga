@@ -20,6 +20,7 @@ pub mod body;
 pub mod cache;
 pub mod caller;
 pub mod chunks;
+pub mod pages;
 pub mod params;
 pub mod routes;
 pub mod surface;
