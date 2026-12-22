@@ -2,7 +2,7 @@
 type: Readme
 title: ink-worker
 description: The Cloudflare Worker of Inkoranyamuga in Rust; it loads the dictionary from D1 once per isolate, answers the dictionary routes of the Next.js app with the same JSON behind the same key rules, draws the web pages, serves the agent surface (REST /api/v1, MCP, UTCP, A2A card, llms.txt) with rate limits and API keys, and the account pages (sign-in by email, API keys, contact); with its tests and its CPU and size measurements.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T15:46:38+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T16:30:00+09:00" }
 ---
 
 # ink-worker
@@ -32,7 +32,7 @@ SQL or data.
 | `src/routes.rs` | The routes as plain functions: request in, status and body out. |
 | `src/params.rs`, `src/body.rs` | Query string (`URLSearchParams`, `parseInt`), JSON bodies. |
 | `src/auth.rs` | The header rule and the 401, 429 bodies of the legacy key gate, with the differences to `api-tokens`. |
-| `src/caller.rs` | The rate-limit levels and the key lookup (kit crates `rate-limit`, `api-tokens`), for the agent surface and the legacy routes. |
+| `src/caller.rs`, `src/mail_limits.rs` | The rate-limit levels and the key lookup (kit crates `rate-limit`, `api-tokens`), for the agent surface and the legacy routes; the limits of the two routes that send mail. |
 | `src/surface.rs` | The agent surface: configured origin, caller, dictionary only for a tool call, `Registry::handle`. |
 | `src/chunks.rs` | The D1 query and the check of the pieces. |
 | `src/cache.rs` | The index of one isolate. |
@@ -88,7 +88,7 @@ header). Differences that remain, by design:
 - A failed key lookup is `{"error":"Internal error"}` with 500 (today the
   error page of Next.js).
 - "Last used" is written at most once an hour (`api_tokens::sql::touch`,
-  after the answer); the request count is not kept (today: both on each
+  after an answer with a 2xx status); the request count is not kept (today: both on each
   request).
 
 **Origin.** The agent surface needs the Worker variable `PUBLIC_ORIGIN`

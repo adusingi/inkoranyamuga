@@ -2,7 +2,7 @@
 type: Runbook
 title: RUNBOOK — Inkoranyamuga Online Dictionary
 description: How to set up, run, seed, deploy and troubleshoot Inkoranyamuga.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T15:46:38+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T16:30:00+09:00" }
 ---
 
 # RUNBOOK — Inkoranyamuga Online Dictionary
@@ -200,8 +200,8 @@ curl -sk 'https://localhost:8791/llms.txt'
   sign-in use it too. Without it, these paths answer 500 and the log
   says `PUBLIC_ORIGIN: Missing`. `npm run dev` passes
   `https://localhost:8791`. It is never taken from the `Host` header.
-- Rate limits are the six `ratelimits` bindings of `wrangler.jsonc`
-  (namespace ids 2031 to 2036); they work in local mode too.
+- Rate limits are the seven `ratelimits` bindings of `wrangler.jsonc`
+  (namespace ids 2031 to 2037); they work in local mode too.
 
 - The seed is idempotent: run it again after a change of
   `data/dictionary.json`; an unchanged file changes no row.
@@ -218,34 +218,9 @@ curl -sk 'https://localhost:8791/llms.txt'
 
 ### Accounts in the Worker (sign-in, keys, contact)
 
-Behaviour: `crates/ink-worker/ACCOUNTS.md`. No real inbox or secret in the repository:
-
-| Name | Kind | Value |
-|---|---|---|
-| `PUBLIC_ORIGIN` | variable | The public `https://` origin; sign-in refuses `http://`. |
-| `AUTH_MASTER_KEY` | secret | 64 hexadecimal digits (`openssl rand -hex 32`); a new value ends every sign-in in progress. |
-| `ZEPTOMAIL_SEND_MAIL_TOKEN` | secret | The ZeptoMail send token. Without a provider, sign-in and contact answer 503. |
-| `CONTACT_EMAIL` | secret | The inbox of the contact form. |
-| `EMAIL_FROM`, `EMAIL_FROM_NAME` | variable | In `wrangler.jsonc`: `noreply@mobayilo.com`, `Inkoranyamuga`. |
-| `APP_DEPLOYMENT`, `MAILPIT_ENABLED`, `MAILPIT_URL` | variable | Local only: `development`, `true`, `http://127.0.0.1:8025`. Never in production: a missing `APP_DEPLOYMENT` is production, which refuses Mailpit. |
-
-Set a secret with `npx wrangler secret put <NAME>`. Locally: the local
-values, a new `AUTH_MASTER_KEY` and a test `CONTACT_EMAIL` go in
-`crates/ink-worker/.dev.vars` (git-ignored); then `mailpit`, `npm run dev`.
-
-**Import of the old keys** (once; stop key changes in the old app first;
-`SHOW timezone;` in the old database must say `UTC`, as the old times
-have no zone). Both files stay outside the repository; the SQL is a new
-file (mode 0600), revoked keys are not imported, a second run changes
-nothing, the report holds counts only. Delete both files after it:
-
-```bash
-docker exec -i -e PGOPTIONS='-c datestyle=ISO' <db-container> psql -U postgres -d inkoranyamuga \
-  -c "\copy (SELECT key_hash, key_prefix, name, email, created_at, revoked_at FROM api_keys ORDER BY id) TO STDOUT WITH (FORMAT csv, HEADER true)" \
-  > ~/import/api_keys.csv
-cargo xtask import-keys ~/import/api_keys.csv ~/import/api_keys.sql
-npx wrangler d1 execute DB --remote --file ~/import/api_keys.sql   # from crates/ink-worker
-```
+Settings, secrets, local set-up with Mailpit, the import of the old keys
+with its check, the logs that must stay off, and the rate limiting rule
+of the zone: `docs/RUNBOOK-ACCOUNTS.md`.
 
 ---
 
