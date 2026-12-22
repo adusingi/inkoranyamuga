@@ -3,9 +3,9 @@ type: Ticket
 title: "01 — ink-core: dictionary types and search"
 description: Cargo workspace, the committed dictionary data, and trigram search that gives the same results as PostgreSQL pg_trgm.
 x-wayfinder-type: task
-x-wayfinder-status: claimed
+x-wayfinder-status: resolved
 x-wayfinder-blocked-by: []
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T10:15:54+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T10:17:09+09:00" }
 ---
 
 # 01 — ink-core: dictionary types and search
