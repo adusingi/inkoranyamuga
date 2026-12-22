@@ -7,16 +7,21 @@
 //! - [`routes`]: the routes as plain functions, request in, reply out.
 //! - [`params`]: the query string, read as `URLSearchParams` and `parseInt`.
 //! - [`body`]: the JSON bodies, in the field order of today.
-//! - [`auth`]: the key gate of the legacy routes (401 until ticket 03).
+//! - [`auth`]: the header rule and the replies of the legacy key gate.
+//! - [`caller`]: rate limits and API keys, for the legacy routes and the
+//!   agent surface.
+//! - [`surface`]: the agent surface of `ink-tools` behind [`caller`].
 //! - [`chunks`]: the stored index from its D1 pieces.
 //! - [`cache`]: the index of one isolate; a failed load is not stored.
 
 pub mod auth;
 pub mod body;
 pub mod cache;
+pub mod caller;
 pub mod chunks;
 pub mod params;
 pub mod routes;
+pub mod surface;
 
 #[cfg(target_arch = "wasm32")]
 mod glue;
