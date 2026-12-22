@@ -3,9 +3,9 @@ type: Ticket
 title: "07 — Cutover with a way back"
 description: Move the domain to the Worker with a route, and keep the old site ready for seven days.
 x-wayfinder-type: task
-x-wayfinder-status: open
+x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["06"]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T18:06:47+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T23:14:20+09:00" }
 ---
 
 # 07 — Cutover with a way back
@@ -38,3 +38,44 @@ The commands, with their checks and the machine of each one, are in
 - [ ] The domain serves the Worker and all checks pass
 - [ ] The way back was tested once
 - [ ] The CPU numbers of the first seven days are with the owner
+
+## Outcome of step 3
+
+Branch `feat/daily-limits` (2026-12-22). Done in the code and on the
+local D1; **not yet tested on the preview** (that needs the owner's yes
+and a login: migrate, then deploy, as in `docs/RUNBOOK-CLOUDFLARE.md`,
+"A new migration").
+
+- **Kit 0.3.0** for every kit crate. Migration
+  `0004_passwordless_auth_0_3.sql` is `sql::MIGRATION_0_3` after a
+  comment; `tests/schema.rs` keeps it equal to the crate and checks that
+  `0003` and `0004` together give `sql::SCHEMA`. `0001` to `0003` did not
+  change.
+- **Sign-in:** the network digest comes from `rate_limit::NetworkKey`, so
+  one network causes at most 200 sign-in emails a day.
+  `LimiterUnavailable` logs `send limit: storage failed` and answers 503
+  "Email unavailable"; `LimitReached` keeps the neutral answer. The
+  minute limit `RATE_LIMIT_MAIL_NETWORK` now takes its network from
+  `NetworkKey` and counts the same keys as before (a test pins them).
+- **Keys:** `CreateMode::Replace { newest_seen }`, `Create::stored_id`,
+  and `find_new` after an unknown outcome. On the local D1, two parallel
+  creates of one page: one stores and shows a working key, the other
+  answers 409 "Your keys changed …"; one key is active.
+- **Contact:** a daily limit in D1 (`0005_contact_sends.sql`,
+  `src/account/contact_limit.rs`): 10 a client, 30 a network, 200 the
+  site, in one guarded insert before the send; keyed digests only. A
+  reached limit is a 429 page that says so; a failed limiter sends
+  nothing and answers 503 "Email is unavailable". A refused send counts.
+  The cron deletes rows older than a day. Each count uses its own index
+  without statistics, on SQLite (`scripts/contact_limit_test.py`) and on
+  the local D1 (`e2e_accounts/daily.sh`).
+- **Wrong order seen on the local D1:** without `0004` every sign-in is
+  503 and nothing is sent; without `0005` every contact message is 503
+  and nothing is sent. Applying the migrations fixes it without a deploy.
+- **CPU:** the first `/api/v1/terms?q=computer` is not worse (median 7.96
+  ms before, 7.85 ms after, 24 isolates each in four turns); the Wasm is
+  1,373,172 B (508,911 B gzip -9), 12,145 B more (`ACCOUNTS.md`,
+  "Measurements").
+
+Still open in step 3: the test of both limits on the preview.
+

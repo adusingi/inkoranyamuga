@@ -2,7 +2,7 @@
 type: Runbook
 title: RUNBOOK — production Worker and import of the old keys
 description: The steps in order to put the production Worker on Cloudflare without a route, and to import the old API keys with two exports, one before and one after the switch, each with the machine, the command, the check and the way back.
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T17:38:11+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T23:14:20+09:00" }
 ---
 
 # RUNBOOK — production Worker and import of the old keys
@@ -63,9 +63,23 @@ Production takes `PUBLIC_ORIGIN` from `wrangler.jsonc`; do not give
 
 ### B4. Daily limits [computer]
 
-The two daily limits of `docs/RUNBOOK-ACCOUNTS.md` ("Daily limits") are in
-the deployed version. They must be there before the route (ticket 07,
-step 3).
+The daily limits of `docs/RUNBOOK-ACCOUNTS.md` ("Daily limits") must be
+in the deployed version before the route (ticket 07, step 3). They need
+the migrations `0004_passwordless_auth_0_3.sql` and
+`0005_contact_sends.sql`. A new production D1 gets them in B2, before the
+first deploy. A production D1 made before them: "A new migration" of
+`docs/RUNBOOK-CLOUDFLARE.md` (migrate first, then deploy).
+
+- **Check:** preflight names `0004` and `0005` as applied; one real
+  sign-in email and one contact message arrive. A 503 "Email
+  unavailable" on sign-in or contact means the wrong order: apply the
+  migrations (no new deploy).
+- **Way back:** `npx wrangler rollback --env production`; the Worker of
+  before works on the migrated D1.
+
+After the route is live, the same order holds for each new migration:
+the old version keeps serving until the deploy, so it must work on the
+migrated D1.
 
 ## Part C — Import of the old keys (ticket 07)
 
