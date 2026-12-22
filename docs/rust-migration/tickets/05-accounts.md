@@ -3,9 +3,9 @@ type: Ticket
 title: "05 — Accounts, API keys and contact form"
 description: Sign-in with the kit, self-service API keys, import of the old keys with their owners, and the contact form.
 x-wayfinder-type: task
-x-wayfinder-status: open
+x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["03", "04"]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T10:41:59+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T15:46:57+09:00" }
 ---
 
 # 05 — Accounts, API keys and contact form
@@ -24,6 +24,60 @@ Part of [the map](../map.md).
 
 ## Done when
 
-- [ ] An end-to-end script with Mailpit covers sign-in by code and by link, make, use, replace and revoke a key, sign-out and the contact form
-- [ ] An imported key works on `/api/terms`; its owner signs in and sees it; another address does not see it
+- [x] An end-to-end script with Mailpit covers sign-in by code and by link, make, use, replace and revoke a key, sign-out and the contact form
+- [x] An imported key works on `/api/terms`; its owner signs in and sees it; another address does not see it
 - [ ] A fresh agent reviewed the product part of sign-in and keys, and the fixes
+
+## Outcome
+
+Branch `feat/accounts`. Details: `crates/ink-worker/ACCOUNTS.md`; set-up,
+settings, secrets and the import command: `docs/RUNBOOK.md`.
+
+- **Sign-in** with `passwordless-auth`, `passwordless-email` and
+  `mail-delivery` (tag `v0.2.0`): 6-digit code and link, `/sign-in`,
+  `/sign-in/code`, `/sign-in/link` (confirm page and `POST`),
+  `/sign-out`. Order: site limit, `PUBLIC_ORIGIN`, same-origin check,
+  body limit, CSRF where there is a session. `RATE_LIMIT_SIGN_IN`
+  (10 a minute, namespace 2036) before any D1 write. An unknown send
+  outcome keeps the pending cookie and says that the email may not arrive.
+- **Keys** on `/get-api-key`: list (name, hint, created, last used,
+  revoked), create with `CreateMode::Replace` and a `seen` guard against
+  a form loaded again, revoke of the account's keys only; `last_used_at`
+  with `sql::touch` in `wait_until` on the legacy routes and the agent
+  surface. A key is shown only while the list after the create has it
+  active.
+- **Contact** as today (fields, checks, subjects, success text, purpose
+  `api_key_rotation`), HTML and text parts, reply-to in lower case, a
+  cleaned name in the subject, `RATE_LIMIT_CONTACT` (5 a minute, 2035);
+  "maybe sent" after an unknown outcome.
+- **`cargo xtask import-keys`**: CSV of psql `\copy`, rules of the
+  ticket, `sql::import`, counts only, a new output file of mode 0600
+  outside the repository.
+- Phone header: "Get API Key" stays on a phone; the footer links to
+  Contact. Cron for `sql::prune`; Workers Logs off.
+
+Checks (2026-12-22, this computer): `cargo test --workspace` all pass;
+clippy (native and wasm32) and `cargo fmt --check` clean;
+`scripts/e2e-accounts.sh` 86/86 (real Mailpit); `e2e.sh` 74/74;
+`e2e-agent.sh` 77 + 2; `conformance.sh` MCP OK and UTCP OK;
+`npm run test:browser` over https 23/23 (twice). First request of an
+isolate: `/api/internal/terms` 4.91–5.46 ms, `/` 5.15–6.12 ms,
+`/api/v1/terms` 7.39–7.88 ms (median 7.68; before 7.80): not slower.
+Wasm 1,355,619 B (+231,145 B, the three kit crates).
+
+Differences from the kit, for the CTO session:
+
+- The `passwordless-auth` README ("The confirm page") and the
+  `worker-starter` ask for `Referrer-Policy: no-referrer`. Chromium then
+  sends `Origin: null` on the form `POST`, and `request_is_same_origin`
+  refuses every confirm and code `POST`; the starter's e2e uses curl and
+  does not see it. This site sends `strict-origin` (the browser test
+  proves that the `POST` works and that no `Referer` has a query string).
+- `mail-delivery` does not export its display-text rule; the subject
+  cleaner tries each character with `Message::new`.
+- `api-tokens` has no guarded replace, so two creates at the same time
+  can both pass the guard (ACCOUNTS.md, "Known limits"; the kit needs
+  for example `CreateMode::ReplaceIf { newest_active }`).
+
+Not verified: a deployed Worker, a real ZeptoMail send and how ZeptoMail
+treats reply-to, the CPU time of a sign-in or a key creation.
