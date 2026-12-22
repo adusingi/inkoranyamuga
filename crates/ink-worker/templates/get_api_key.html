@@ -7,13 +7,16 @@
   <div class="panel-card stack-5">
     <div class="stack-2">
       <p class="card-heading">Sign in to get a key</p>
-      <p class="card-text">Enter your email address. We send you a 6-digit code and a sign-in link. There is no password.</p>
+      <p class="card-text">Sign in with your email address. We send you a 6-digit code and a sign-in link. There is no password.</p>
     </div>
+    {% if let Some(text) = error -%}
+    <p class="notice notice-bad" id="key-email-error" role="alert">{{ text }}</p>
+    {% endif -%}
     <form method="post" action="/sign-in" class="stack-5">
-      <input type="hidden" name="next" value="/get-api-key">
+      <input type="hidden" name="next" value="{{ next }}">
       <div>
         <label for="key-email" class="field-label">Email address</label>
-        <input id="key-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com" class="input input-square">
+        <input id="key-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com" class="input input-square" value="{{ email }}"{% if error.is_some() %} aria-invalid="true" aria-describedby="key-email-error" autofocus{% endif %}>
       </div>
       <button type="submit" class="button-block">Send sign-in email</button>
     </form>

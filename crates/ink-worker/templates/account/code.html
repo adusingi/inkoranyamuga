@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block main %}
+<main class="narrow narrow-xl">
+  {% let back = ("/get-api-key", "Get API Key", "") %}{% include "partials/back.html" %}
+  <h1 class="page-title page-title-key">Check your email</h1>
+  <div class="panel-card stack-5">
+    <p class="notice{% if refused %} notice-bad{% else if unsure %} notice-warn{% endif %}" id="code-message" role="{% if refused || unsure %}alert{% else %}status{% endif %}">{{ message }}</p>
+    <form method="post" action="/sign-in/code" class="stack-5">
+      <input type="hidden" name="next" value="{{ next }}">
+      <div>
+        <label for="code" class="field-label">6-digit code</label>
+        <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required class="input input-square code-input" aria-describedby="code-message"{% if refused %} aria-invalid="true"{% endif %} autofocus>
+      </div>
+      <button type="submit" class="button-block">Sign in</button>
+    </form>
+    <p class="card-text"><a href="/get-api-key" class="text-link">Ask for a new email</a></p>
+  </div>
+</main>
+{% endblock %}

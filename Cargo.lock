@@ -160,6 +160,7 @@ checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
 dependencies = [
  "block-buffer",
  "crypto-common",
+ "subtle",
 ]
 
 [[package]]
@@ -276,6 +277,24 @@ name = "heck"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
+
+[[package]]
+name = "hkdf"
+version = "0.12.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7b5f8eb2ad728638ea2c7d47a21db23b7b58a72ed6a38256b8a1849f15fbbdf7"
+dependencies = [
+ "hmac",
+]
+
+[[package]]
+name = "hmac"
+version = "0.12.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6c49c37c09c17a53d937dfbb742eb3a961d65a994e6bcdcf37e7399d0cc8ab5e"
+dependencies = [
+ "digest",
+]
 
 [[package]]
 name = "http"
@@ -428,9 +447,13 @@ dependencies = [
  "api-tokens",
  "askama",
  "form_urlencoded",
+ "getrandom",
  "ink-core",
  "ink-tools",
  "js-sys",
+ "mail-delivery",
+ "passwordless-auth",
+ "passwordless-email",
  "percent-encoding",
  "rate-limit",
  "serde",
@@ -469,6 +492,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
+name = "mail-delivery"
+version = "0.2.0"
+source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.2.0#961ba2c364507b7bf37b716d3989d542c807bafa"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "matchit"
 version = "0.7.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -487,6 +520,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
 dependencies = [
  "autocfg",
+]
+
+[[package]]
+name = "passwordless-auth"
+version = "0.2.0"
+source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.2.0#961ba2c364507b7bf37b716d3989d542c807bafa"
+dependencies = [
+ "getrandom",
+ "hkdf",
+ "hmac",
+ "sha2",
+ "subtle",
+]
+
+[[package]]
+name = "passwordless-email"
+version = "0.2.0"
+source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.2.0#961ba2c364507b7bf37b716d3989d542c807bafa"
+dependencies = [
+ "url",
 ]
 
 [[package]]
@@ -1008,7 +1061,9 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 name = "xtask"
 version = "0.1.0"
 dependencies = [
+ "api-tokens",
  "ink-core",
+ "ink-worker",
  "serde_json",
 ]
 

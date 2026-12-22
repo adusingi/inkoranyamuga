@@ -19,3 +19,8 @@ description: Map, tickets and log for the move of Inkoranyamuga to Rust on Cloud
 * [07 — Cutover with a way back](tickets/07-cutover.md) - Move the domain to the Worker with a route, and keep the old site ready for seven days.
 * [08 — Remove the old stack](tickets/08-clean-up.md) - Remove Next.js, PostgreSQL, Drizzle, WorkOS and Docker after seven quiet days, and update the documents.
 * [09 — A cheaper first request](tickets/09-first-load.md) - Read the stored dictionary in place, so that the first request of a new isolate stays well below the 10 ms CPU limit of the free plan.
+
+## Reviews
+
+* [Security review of ticket 05 — accounts, API keys, key import, contact form](reviews/05-accounts.md) - Adversarial review of the branch feat/accounts of ink-worker (sign-in by code and link, sessions, self-service API keys, the import of old keys, the contact form), with probes run against a local Worker, Mailpit and real SQLite, the host duties of the kit v0.2.0 checked one by one, and a verdict.
+* [Second security review of ticket 05 — the fixes of M1 and L1 to L4](reviews/05-accounts-fixes.md) - Adversarial re-check of the review fixes on feat/accounts of ink-worker (the IPv6 /48 mail limit, the answer rules of the account paths, "used" after 2xx, sign out everywhere, the import count check, the copy button, GET /contact in the account handler), with probes against a local Worker, Mailpit and local D1, and a verdict.

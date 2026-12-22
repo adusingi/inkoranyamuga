@@ -19,10 +19,10 @@ const TEXT: &[(&str, &[&str])] = &[
     ("bad", &["background", "panel", "panel-soft"]),
 ];
 
-type Rgb = [f64; 3];
+pub(crate) type Rgb = [f64; 3];
 
 /// `#rrggbb`, or `rgba(r, g, b, a)` laid over `under`.
-fn colour(value: &str, under: Option<Rgb>) -> Option<Rgb> {
+pub(crate) fn colour(value: &str, under: Option<Rgb>) -> Option<Rgb> {
     if let Some(hex) = value.strip_prefix('#') {
         let n = u32::from_str_radix(hex, 16).ok()?;
         return Some([
@@ -52,7 +52,7 @@ fn luminance(c: Rgb) -> f64 {
     0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2])
 }
 
-fn ratio(a: Rgb, b: Rgb) -> f64 {
+pub(crate) fn ratio(a: Rgb, b: Rgb) -> f64 {
     let (la, lb) = (luminance(a), luminance(b));
     (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
 }

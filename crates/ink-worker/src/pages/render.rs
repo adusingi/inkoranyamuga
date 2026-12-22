@@ -5,6 +5,7 @@ use std::rc::Rc;
 use askama::Template;
 use ink_core::Index;
 
+use super::contact_view::{ContactOutcome, contact_page, form_from_query};
 use super::doc_render::doc_page;
 use super::facts::{ANONYMOUS, DEFAULT_LIMIT, WITH_KEY};
 use super::headers::{Cache, Kind, headers};
@@ -62,7 +63,11 @@ pub(super) fn error_page(status: u16, origin: &str, path: &str) -> PageReply {
             "The page you're looking for doesn't exist or has been moved.",
             None,
         ),
-        405 => ("Error", "This address only answers GET requests.", None),
+        405 => (
+            "Error",
+            "This address does not answer this request method.",
+            None,
+        ),
         429 => (
             "Too many requests",
             "Too many requests. Wait a moment, then try again.",
@@ -106,21 +111,7 @@ pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Rc<Index>>) -> 
     };
     let Some(shared) = index else {
         return match page {
-            Page::GetApiKey => html(
-                &KeyPage {
-                    layout: Layout::new(
-                        "Get an API Key — Inkoranyamuga",
-                        "Sign in with your email address to get a free key for the Inkoranyamuga API.",
-                        origin,
-                        "/get-api-key",
-                    ),
-                    anonymous: ANONYMOUS,
-                    with_key: WITH_KEY,
-                },
-                Cache::NoStore,
-                true,
-                origin,
-            ),
+            Page::GetApiKey => super::account::sign_in_form(origin, 200, None, "", "/get-api-key"),
             Page::Robots => reply(200, Kind::Text, Cache::Public, true, seo::robots(origin)),
             Page::MethodNotAllowed => error_page(405, origin, req.path),
             _ => error_page(404, origin, req.path),
@@ -205,33 +196,12 @@ pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Rc<Index>>) -> 
                 origin,
             )
         }
-        Page::Contact(query) => {
-            let (mut rotation, mut email) = (false, String::new());
-            for (name, value) in form_urlencoded::parse(query.as_bytes()) {
-                match &*name {
-                    "mode" => rotation = value == "api-key-rotation",
-                    "email" if email.is_empty() => email = value.into_owned(),
-                    _ => {}
-                }
-            }
-            let layout = Layout::new(
-                "Contact — Inkoranyamuga",
-                "Submit a correction or new term suggestion for the Inkoranyamuga Kinyarwanda IT dictionary.",
-                origin,
-                "/contact",
-            );
-            html(
-                &ContactPage {
-                    layout,
-                    count,
-                    rotation,
-                    email,
-                },
-                Cache::NoStore,
-                true,
-                origin,
-            )
-        }
+        Page::Contact(query) => contact_page(
+            origin,
+            Some(count),
+            form_from_query(query),
+            ContactOutcome::Form,
+        ),
         Page::Doc(doc) => doc_page(*doc, req, shared),
         Page::Sitemap => reply(
             200,
@@ -244,4 +214,10 @@ pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Rc<Index>>) -> 
             render(page, req, None)
         }
     }
+}
+
+/// The number of terms as the pages show it (`1,356`), for the contact
+/// page after a `POST`.
+pub fn terms_count(index: &Index) -> String {
+    thousands(view::counts(index).entries)
 }

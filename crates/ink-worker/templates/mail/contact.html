@@ -1,0 +1,13 @@
+<div style="font-family:monospace;background:#0F172A;color:#e2e8f0;padding:40px 24px;max-width:600px">
+  <h2 style="color:#22C55E;font-size:16px;margin:0 0 24px">Inkoranyamuga — {{ title }}</h2>
+  <p style="margin:0 0 8px"><span style="color:#94a3b8">Request type:</span> {{ kind }}</p>
+  {%- if let Some(id) = entry_id %}
+  <p style="margin:0 0 8px"><span style="color:#94a3b8">Entry ID:</span> {{ id }}</p>
+  {%- endif %}
+  {%- if let Some(term) = suggested_term %}
+  <p style="margin:0 0 8px"><span style="color:#94a3b8">Suggested term:</span> {{ term }}</p>
+  {%- endif %}
+  <p style="margin:0 0 8px"><span style="color:#94a3b8">From:</span> {{ name }} &lt;{{ email }}&gt;</p>
+  <hr style="border:none;border-top:1px solid #253346;margin:20px 0">
+  <p style="white-space:pre-wrap;color:#cbd5e1">{{ message }}</p>
+</div>

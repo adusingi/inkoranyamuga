@@ -21,16 +21,39 @@
     }
   ],
 
-  // One binding per level of src/caller.rs (tests/schema.rs checks the
-  // names, limits and periods). Namespace ids 1001 to 1005 belong to other
-  // Workers of the account.
+  // One binding per level of src/caller.rs and src/mail_limits.rs
+  // (tests/schema.rs checks the names, limits and periods). Namespace ids
+  // 1001 to 1005 belong to other Workers of the account.
   "ratelimits": [
     { "name": "RATE_LIMIT_SITE", "namespace_id": "2031", "simple": { "limit": 300, "period": 60 } },
     { "name": "RATE_LIMIT_ANONYMOUS", "namespace_id": "2032", "simple": { "limit": 30, "period": 60 } },
     { "name": "RATE_LIMIT_KEY", "namespace_id": "2033", "simple": { "limit": 120, "period": 60 } },
-    { "name": "RATE_LIMIT_LEGACY", "namespace_id": "2034", "simple": { "limit": 30, "period": 60 } }
-  ]
-  // PUBLIC_ORIGIN (the public origin of the agent surface) has no value
-  // here: `npm run dev` and scripts/e2e.sh pass the local one with --var;
-  // the deploy ticket sets the public one.
+    { "name": "RATE_LIMIT_LEGACY", "namespace_id": "2034", "simple": { "limit": 30, "period": 60 } },
+    { "name": "RATE_LIMIT_CONTACT", "namespace_id": "2035", "simple": { "limit": 5, "period": 60 } },
+    { "name": "RATE_LIMIT_SIGN_IN", "namespace_id": "2036", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RATE_LIMIT_MAIL_NETWORK", "namespace_id": "2037", "simple": { "limit": 30, "period": 60 } }
+  ],
+
+  // Settings that are not secret (src/account/settings.rs). The sender is
+  // the shared, verified noreply address of the mail provider.
+  // APP_DEPLOYMENT is deliberately absent: a missing value is production,
+  // so Mailpit can never be selected in a deployed Worker.
+  // PUBLIC_ORIGIN (the only origin of the site: pages, sign-in link,
+  // same-origin check, agent surface) has no value here: `npm run dev` and
+  // the scripts pass the local one with --var; the deploy ticket sets the
+  // public one. Secrets (AUTH_MASTER_KEY, ZEPTOMAIL_SEND_MAIL_TOKEN,
+  // CONTACT_EMAIL) are never in this file: docs/RUNBOOK.md.
+  "vars": {
+    "EMAIL_FROM": "noreply@mobayilo.com",
+    "EMAIL_FROM_NAME": "Inkoranyamuga"
+  },
+
+  // Housekeeping: delete sign-in challenges, sends and sessions that ended
+  // (passwordless-auth, sql::prune).
+  "triggers": { "crons": ["17 3 * * *"] },
+
+  // The sign-in link carries its token in the query string, and forms
+  // carry addresses and codes. Workers Logs would record the full URL, so
+  // logs stay off (passwordless-auth README, "The confirm page").
+  "observability": { "enabled": false }
 }

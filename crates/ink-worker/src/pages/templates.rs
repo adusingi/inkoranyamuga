@@ -57,20 +57,32 @@ pub struct AboutPage<'a> {
 #[template(path = "contact.html")]
 pub struct ContactPage {
     pub layout: Layout,
-    pub count: String,
-    /// `?mode=api-key-rotation`.
+    pub count: Option<String>,
+    /// `?mode=api-key-rotation`, or `purpose=api_key_rotation`.
     pub rotation: bool,
-    /// `?email=`, to fill the field.
-    pub email: String,
+    /// What the visitor typed (or `?email=` and the rotation text).
+    pub form: crate::account::contact::ContactForm,
+    /// The message was sent.
+    pub sent: bool,
+    /// The error text above the form.
+    pub problem: Option<&'static str>,
+    /// The `id` of the control that gets the focus after an error.
+    pub invalid: &'static str,
 }
 
-/// `/get-api-key`, signed out (ticket 05 adds the signed-in states).
+/// `/get-api-key` signed out: the email form of sign-in.
 #[derive(Template)]
 #[template(path = "get_api_key.html")]
 pub struct KeyPage {
     pub layout: Layout,
     pub anonymous: Tier,
     pub with_key: Tier,
+    /// The error of a refused address.
+    pub error: Option<&'static str>,
+    /// The typed address, kept after an error.
+    pub email: String,
+    /// The page after sign-in (`account::form::next`).
+    pub next: &'static str,
 }
 
 /// The 404 and 500 pages.

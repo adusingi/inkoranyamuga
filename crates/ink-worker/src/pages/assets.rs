@@ -55,16 +55,18 @@ assets! {
     CSS_PAGES = "assets/css/pages.css";
     CSS_DOCS = "assets/css/docs.css";
     CSS_CODE = "assets/css/code.css";
+    CSS_ACCOUNT = "assets/css/account.css";
     JS_START = "assets/js/start.js";
     JS_UI = "assets/js/ui.js";
     JS_SEARCH = "assets/js/search.js";
+    JS_CONFIRM = "assets/js/confirm.js";
     FONT_DISPLAY = "assets/fonts/cormorant-garamond-latin-v4001.woff2";
     FONT_MONO = "assets/fonts/inconsolata-latin-v3001.woff2";
     FAVICON = "favicon.ico";
 }
 
 /// The style sheets of every page, in order.
-pub const STYLES: [Asset; 8] = [
+pub const STYLES: [Asset; 9] = [
     CSS_BASE,
     CSS_THEMES,
     CSS_CHROME,
@@ -73,6 +75,7 @@ pub const STYLES: [Asset; 8] = [
     CSS_PAGES,
     CSS_DOCS,
     CSS_CODE,
+    CSS_ACCOUNT,
 ];
 
 #[cfg(test)]

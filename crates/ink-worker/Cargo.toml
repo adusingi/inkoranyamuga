@@ -22,7 +22,13 @@ ink-core = { path = "../ink-core" }
 ink-tools = { path = "../ink-tools" }
 agent-surface.workspace = true
 api-tokens.workspace = true
+mail-delivery.workspace = true
+passwordless-auth.workspace = true
+passwordless-email.workspace = true
 rate-limit.workspace = true
+# Session tokens and CSRF state (src/account): `crypto.getRandomValues` on
+# wasm32, the version that the kit crates use.
+getrandom = "0.4.3"
 # Server-rendered pages (src/pages): templates are compiled and escaped.
 askama = { version = "0.16.1", default-features = false, features = ["derive", "std"] }
 form_urlencoded = "1.2.2"
@@ -33,6 +39,7 @@ serde_json.workspace = true
 # Only the glue (src/glue.rs) uses the Workers runtime.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 worker = { version = "0.9.0", features = ["d1"] }
+getrandom = { version = "0.4.3", features = ["wasm_js"] }
 # `TextEncoder` and the D1 row as JavaScript values (src/glue.rs).
 js-sys = "0.3.107"
 wasm-bindgen = "0.2.130"

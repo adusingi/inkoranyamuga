@@ -8,7 +8,9 @@ use js_sys::{JsString, Uint8Array};
 use serde::Deserialize;
 use wasm_bindgen::prelude::wasm_bindgen;
 use worker::d1::serde_wasm_bindgen;
-use worker::{Context, Env, Request, Response, console_error, event};
+use worker::{
+    Context, Env, Request, Response, ScheduleContext, ScheduledEvent, console_error, event,
+};
 
 use crate::cache::Cache;
 use crate::chunks::{self, ChunkRow, LoadProblem};
@@ -83,7 +85,11 @@ async fn answer(route: &routes::Route, env: &Env) -> Reply {
 }
 
 /// The reply, whether it is for a HEAD, and its `Retry-After`.
-async fn reply(req: &Request, env: &Env) -> worker::Result<(Reply, bool, Option<u32>)> {
+async fn reply(
+    req: &Request,
+    env: &Env,
+    ctx: &Context,
+) -> worker::Result<(Reply, bool, Option<u32>)> {
     let url = req.url()?;
     // `Request::method` maps an unknown method to GET; read the real one.
     let method = req.inner().method();
@@ -96,8 +102,12 @@ async fn reply(req: &Request, env: &Env) -> worker::Result<(Reply, bool, Option<
     let reply = match routes::plan(&request) {
         Plan::Reply(reply) => reply,
         Plan::Load(route) => answer(&route, env).await,
-        Plan::Key(route) => match crate::kit_glue::legacy(req, env).await? {
-            Ok(()) => answer(&route, env).await,
+        Plan::Key(route) => match crate::kit_glue::legacy(req, env, ctx).await? {
+            Ok(token) => {
+                let reply = answer(&route, env).await;
+                crate::kit_glue::used_after(env, ctx, &token, reply.status);
+                reply
+            }
             Err(refused) => {
                 retry_after = refused.retry_after;
                 refused.reply
@@ -111,7 +121,10 @@ async fn reply(req: &Request, env: &Env) -> worker::Result<(Reply, bool, Option<
 async fn page(page: &Page, req: &Request, env: &Env) -> worker::Result<Response> {
     let url = req.url()?;
     let method = req.inner().method();
-    let origin = url.origin().ascii_serialization();
+    // The configured origin only (ticket 05, decision 1), never the URL.
+    let configured =
+        crate::account::settings::origin(&|name: &str| crate::account_glue::setting(env, name));
+    let origin = configured.clone().unwrap_or_default();
     let request = PageRequest {
         method: &method,
         path: url.path(),
@@ -121,6 +134,10 @@ async fn page(page: &Page, req: &Request, env: &Env) -> worker::Result<Response>
     // The site limit first: a refused page loads no dictionary.
     if let Err(seconds) = crate::kit_glue::page_limit(req, env).await? {
         return page_response(pages::too_many(&request, seconds), &method);
+    }
+    if let Err(problem) = configured {
+        console_error!("{}: Missing or Invalid", problem.0);
+        return page_response(pages::account::server_error("", request.path), &method);
     }
     let index = if page.needs_index() {
         let index = load(env).await;
@@ -150,11 +167,16 @@ fn page_response(reply: pages::PageReply, method: &str) -> worker::Result<Respon
 
 /// Every request.
 #[event(fetch)]
-async fn fetch(req: Request, env: Env, _ctx: Context) -> worker::Result<Response> {
+async fn fetch(req: Request, env: Env, ctx: Context) -> worker::Result<Response> {
     // The agent surface first: its paths are outside `/api/` too
     // (`/mcp`, `/llms.txt`, …), and every method of them is its own.
     if crate::surface::is_surface(req.path().as_str()) {
-        return crate::kit_glue::surface(req, &env).await;
+        return crate::kit_glue::surface(req, &env, &ctx).await;
+    }
+    // Sign-in, keys and contact: one handler, one set of answer rules.
+    let account = crate::account::route(&req.inner().method(), req.path().as_str());
+    if let Some(route) = account {
+        return crate::account_glue::handle(route, req, &env).await;
     }
     let found = req
         .url()
@@ -163,7 +185,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> worker::Result<Response
     if let Some(found) = found {
         return page(&found, &req, &env).await;
     }
-    let (reply, head, retry_after) = match reply(&req, &env).await {
+    let (reply, head, retry_after) = match reply(&req, &env, &ctx).await {
         Ok(found) => found,
         Err(_) => {
             console_error!("request failed in the runtime");
@@ -185,4 +207,11 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> worker::Result<Response
             .set("retry-after", &seconds.to_string())?;
     }
     Ok(response)
+}
+
+/// Housekeeping from the cron trigger: one D1 batch deletes sign-in
+/// challenges, sends and sessions that ended (`passwordless_auth::sql::prune`).
+#[event(scheduled)]
+async fn scheduled(_event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
+    crate::account_glue::prune(&env).await;
 }

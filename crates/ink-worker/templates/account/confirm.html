@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block main %}
+<main class="narrow narrow-xl">
+  <h1 class="page-title page-title-key">Confirm sign-in</h1>
+  <div class="panel-card stack-5">
+    <div class="stack-2">
+      <p class="card-text">You are signing in as</p>
+      <p class="confirm-address">{{ principal }}</p>
+    </div>
+    <form method="post" action="/sign-in/link">
+      <input type="hidden" name="id" value="{{ id }}">
+      <input type="hidden" name="token" value="{{ token }}">
+      <input type="hidden" name="principal" value="{{ principal }}">
+      <input type="hidden" name="nonce" value="{{ nonce }}">
+      <button id="confirm-sign-in" type="submit" class="button-block confirm-button">Sign in as {{ principal }}</button>
+    </form>
+    <script src="{{ script }}"></script>
+    <p class="card-text">If you did not ask for this, close this page.</p>
+  </div>
+</main>
+{% endblock %}

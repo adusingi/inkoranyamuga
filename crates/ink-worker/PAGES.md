@@ -2,7 +2,7 @@
 type: Reference
 title: ink-worker web pages
 description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, themes, fonts, security headers) and every place where they differ from the Next.js pages, with the reason.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T14:18:59+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T15:46:38+09:00" }
 ---
 
 # ink-worker web pages
@@ -15,7 +15,7 @@ The Worker draws the pages of the Next.js app with the same look:
 | `/results?…` | The results part of `/`, for the script (`noindex`) | `public, max-age=300` |
 | `/entry/{id}` | One entry | `public, max-age=300` |
 | `/about`, `/api-docs`, `/api-docs/reference/{page}` | Text pages | `public, max-age=300` |
-| `/contact`, `/get-api-key` | Forms (they post in ticket 05) | `no-store` |
+| `/contact`, `/get-api-key`, `/sign-in/…` | Forms that post without JavaScript ([ACCOUNTS.md](ACCOUNTS.md)) | `no-store` |
 | `/sitemap.xml`, `/robots.txt` | Every page and entry; `/results` is disallowed | `public, max-age=300` |
 | Other paths outside `/api` | The 404 page | `no-store` |
 
@@ -24,9 +24,15 @@ The agent paths (`/mcp`, `/utcp`, `/.well-known/agent-card.json`,
 surface answers them (`tests/routing.rs`).
 
 If the dictionary does not load, a page that needs it is the 500 page
-(`no-store`, with a "Try again" link); `/get-api-key`, `/robots.txt` and
-the 404 page still work. A method other than GET or HEAD gets 405 with
-`allow: GET, HEAD`.
+(`no-store`, with a "Try again" link); the sign-in pages, `/robots.txt`
+and the 404 page still work. A method that a page does not take gets 405
+("This address does not answer this request method.") with its `allow`
+header (`GET, HEAD`; `GET, HEAD, POST` for the forms).
+
+**Origin.** Canonical links, the sitemap, the examples of the API pages
+and the sign-in link take the origin only from `PUBLIC_ORIGIN`, never
+from the request URL or `Host`. Without a valid value every page is the
+500 page and the log names the variable.
 
 **Limit (decision N2).** One client (`CF-Connecting-IP`) may make 300
 requests a minute to the pages and the APIs together (binding
@@ -69,7 +75,8 @@ frame-ancestors 'none'`. No page has an inline script, style attribute
 or event attribute, so no nonce is needed (`tests/pages.rs` checks 21
 pages; `tests/browser/chrome.test.mjs` checks that Chromium reports no
 violation). Also: `x-content-type-options: nosniff`,
-`referrer-policy: strict-origin-when-cross-origin`,
+`referrer-policy: strict-origin-when-cross-origin` (`strict-origin` on the
+sign-in pages, which can hold a link token: [ACCOUNTS.md](ACCOUNTS.md)),
 `x-frame-options: DENY`, `cross-origin-opener-policy: same-origin`,
 `permissions-policy`, `strict-transport-security` (one year, with
 subdomains).
@@ -145,6 +152,7 @@ differences.
 | The overlay tint used `rgba(var(--background-rgb), 0.72)` with a space-separated value, which is not valid CSS, so only the blur applied. | `rgb(var(--background-rgb) / 0.72)`. |
 | Native controls and scroll bars were light in dark themes. | `color-scheme` per theme. |
 | The textarea hint was 12 px below the field, the input hints 6 px. | 6 px for all. |
+| Below 768 px the header had no link to "Get API Key" or "Contact". | The header keeps "Get API Key" on a phone; the footer links to Contact (`tests/browser/account.test.mjs`). |
 
 `src/pages/contrast.rs` checks every text colour on its grounds (4.5:1)
 and the focus border (3:1) in every theme; with any old value back, it
@@ -184,8 +192,12 @@ fails.
 - The Errors page shows the real error bodies; the old "schema" box
   named fields (`docs`, `retry_after` on every error) that not every body
   has.
-- `/get-api-key` signed out: an email form for the sign-in code (ticket
-  05) instead of the WorkOS buttons.
+- `/get-api-key`: "Sign in with your email address" (a 6-digit code and
+  a link), then the key list with make and revoke on the same page; the
+  old app emailed nothing but needed an outside sign-in service.
+- `/contact` posts as a plain form: errors and the success text come from
+  the server, focus goes to the first error, and the typed values stay
+  after a refused or failed send.
 - `/about` lists the `/api/v1` routes and the limits.
 - The search field, selects and buttons inherit their font size, as in
   the old app (its `font: inherit` rule beat the Tailwind sizes); this is

@@ -84,6 +84,7 @@ struct Row {
 pub struct Keys {
     rows: RefCell<Vec<Row>>,
     lookups: Cell<usize>,
+    used: RefCell<Vec<i64>>,
     /// Every lookup fails.
     pub failing: bool,
 }
@@ -125,6 +126,11 @@ impl Keys {
         self.add(APP, false)
     }
 
+    /// The ids that admitted requests used, in order.
+    pub fn used(&self) -> Vec<i64> {
+        self.used.borrow().clone()
+    }
+
     /// The number of lookups.
     pub fn lookups(&self) -> usize {
         self.lookups.get()
@@ -132,6 +138,10 @@ impl Keys {
 }
 
 impl Store for Keys {
+    fn used(&self, token: &api_tokens::sql::ActiveToken) {
+        self.used.borrow_mut().push(token.id());
+    }
+
     async fn first_row(&self, statement: &Statement<'_>) -> Result<Option<FoundRow>, StoreError> {
         self.lookups.set(self.lookups.get() + 1);
         if self.failing {

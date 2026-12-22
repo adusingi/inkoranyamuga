@@ -26,6 +26,7 @@ fn gate(
         authorization,
         x_api_key,
     ))
+    .map(|_| ())
     .map_err(|Refused { reply, retry_after }| (reply.status, reply.body, retry_after))
 }
 
@@ -155,4 +156,62 @@ fn a_malformed_key_is_counted_at_the_outer_level() {
     );
     assert_eq!(refused.unwrap_err().1, INVALID);
     assert_eq!(counter.count_of("RATE_LIMIT_SITE", "client:203.0.113.8"), 1);
+}
+
+#[test]
+fn a_legacy_key_is_marked_used_only_after_a_success_answer() {
+    let (counter, keys) = (Limiter::default(), Keys::default());
+    let key = keys.active();
+    let bearer = format!("Bearer {key}");
+    let token = block_on(caller::legacy(
+        &counter,
+        &keys,
+        Some("203.0.113.8"),
+        Some(&bearer),
+        None,
+    ))
+    .unwrap();
+    assert!(keys.used().is_empty(), "the gate alone marks nothing");
+    for status in [404, 500, 301] {
+        caller::used_after(&keys, &token, status);
+    }
+    assert!(keys.used().is_empty(), "a 404, 500 or 301 marks nothing");
+    caller::used_after(&keys, &token, 200);
+    assert_eq!(keys.used(), [1]);
+}
+
+/// The gate, then the answer of the route with `status`.
+fn answered(counter: &Limiter, keys: &Keys, bearer: &str, status: u16) -> bool {
+    match block_on(caller::legacy(
+        counter,
+        keys,
+        Some("203.0.113.9"),
+        Some(bearer),
+        None,
+    )) {
+        Ok(token) => {
+            caller::used_after(keys, &token, status);
+            true
+        }
+        Err(_) => false,
+    }
+}
+
+#[test]
+fn only_an_admitted_key_is_marked_used() {
+    let (counter, keys) = (Limiter::default(), Keys::default());
+    let key = keys.active();
+    let revoked = keys.add(caller::APP, true);
+    let bearer = format!("Bearer {key}");
+    assert!(answered(&counter, &keys, &bearer, 200));
+    assert_eq!(keys.used(), [1]);
+    let refused = format!("Bearer {revoked}");
+    assert!(!answered(&counter, &keys, &refused, 200));
+    // Over the legacy limit of the key: refused, not marked.
+    for _ in 1..caller::LEGACY.limit() {
+        assert!(answered(&counter, &keys, &bearer, 200));
+    }
+    let used = keys.used().len();
+    assert!(!answered(&counter, &keys, &bearer, 200));
+    assert_eq!(keys.used().len(), used);
 }
