@@ -1,0 +1,48 @@
+# cargo-deny policy of the Rust workspace, after the one of
+# mobayilo-backend-kit (map decision D4). Run it with `cargo deny check`.
+
+[graph]
+# Check every target that the workspace builds, the Worker (wasm32) included.
+all-features = true
+
+[advisories]
+# A RustSec vulnerability or unsound advisory fails the check, and yanked
+# crates fail too. An "unmaintained" advisory fails for a direct dependency
+# only (the cargo-deny default); `cargo audit` reports a transitive one as a
+# warning. Add an `ignore` entry only with an issue link and a date to
+# remove it.
+version = 2
+yanked = "deny"
+ignore = []
+
+[licenses]
+version = 2
+# Only licences that a dependency needs today. Add one only when a new
+# dependency needs it, and record the reason here.
+allow = [
+    "Apache-2.0",   # this workspace (license.workspace), the kit, most dependencies
+    "MIT",          # most dependencies (dual MIT OR Apache-2.0)
+    "Unicode-3.0",  # unicode-ident, icu_* (via url and idna)
+    "BSD-3-Clause", # subtle (constant-time comparison, kit), matchit (routes of the worker crate)
+]
+confidence-threshold = 0.93
+
+[licenses.private]
+# The workspace members have `publish = false`; still check their licence.
+ignore = false
+
+[bans]
+# Two versions of one crate cost build time and Wasm size; report them, but
+# do not fail, because they come from upstream crates.
+multiple-versions = "warn"
+wildcards = "deny"
+# Path dependencies between workspace members have no version.
+allow-wildcard-paths = true
+
+[sources]
+# crates.io, and the kit by its git tag (map decision D4). No other git
+# source and no other registry.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = ["https://github.com/adusingi/mobayilo-backend-kit"]
