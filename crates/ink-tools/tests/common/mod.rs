@@ -1,6 +1,6 @@
 //! What the tests of ink-tools share: the dictionary, a backend for each
 //! caller, and a tool call without a runtime.
-#![allow(dead_code, reason = "each test file uses a part")]
+#![allow(dead_code, clippy::expect_used, reason = "test helpers; each test file uses a part")]
 
 use std::future::Future;
 use std::pin::pin;
@@ -11,7 +11,7 @@ use ink_core::{Dictionary, Index};
 use ink_tools::{Glossary, REGISTRY};
 use serde_json::Value;
 
-const DICTIONARY: &str = include_str!("../../../data/dictionary.json");
+const DICTIONARY: &str = include_str!("../../../../data/dictionary.json");
 
 /// The whole dictionary, built once per test.
 pub fn index() -> Rc<Index> {
