@@ -4,7 +4,12 @@
 # inspector (scripts/cpu-profile.mjs). Run scripts/e2e.sh first: it leaves
 # a seeded local D1 in .wrangler/e2e/state.
 #
-# Usage: bash scripts/cpu.sh [rounds]     (from crates/ink-worker)
+# Each round starts a new isolate. Odd rounds make the first request on
+# the API (/api/internal/terms?q=computer), even rounds on a web page
+# (/?q=computer); then every round measures the same warm requests: API
+# routes and the pages /, one entry, one API reference page, sitemap.xml.
+#
+# Usage: bash scripts/cpu.sh [rounds]     (from crates/ink-worker; default 10)
 # Ports: E2E_PORT (default 8791) for the Worker, INSPECTOR_PORT (default
 # 9229) for the devtools inspector. CPU_PROFILE_DIR, when set, keeps the
 # V8 profile of each first request there (round-N.cpuprofile).
@@ -15,7 +20,19 @@ PORT="${E2E_PORT:-8791}"
 ORIGIN="http://127.0.0.1:${PORT}"
 STATE=".wrangler/e2e/state"
 INSPECTOR="${INSPECTOR_PORT:-9229}"
-ROUNDS="${1:-5}"
+ROUNDS="${1:-10}"
+API_FIRST="$ORIGIN/api/internal/terms?q=computer"
+PAGE_FIRST="$ORIGIN/?q=computer"
+WARM=(
+  "$ORIGIN/api/internal/terms?q=computer"
+  "$ORIGIN/api/internal/terms?q=ikoranabuhanga&limit=100"
+  "$ORIGIN/api/internal/terms?page=14&limit=100"
+  "$ORIGIN/api/internal/domains"
+  "$ORIGIN/"
+  "$ORIGIN/entry/rcha-it-000988"
+  "$ORIGIN/api-docs/reference/get-term"
+  "$ORIGIN/sitemap.xml"
+)
 [ -d "$STATE" ] || { echo "no seeded state; run scripts/e2e.sh first"; exit 1; }
 
 PID=""
@@ -35,14 +52,11 @@ for round in $(seq 1 "$ROUNDS"); do
     sleep 1
   done
   [ -n "$inspector" ] || { echo "no inspector on port $INSPECTOR"; exit 1; }
-  echo "round $round (new isolate)"
+  first="$API_FIRST"; kind="API"
+  [ $((round % 2)) -eq 0 ] && { first="$PAGE_FIRST"; kind="page"; }
+  echo "round $round (new isolate, first request: $kind)"
   CPU_PROFILE_OUT="${CPU_PROFILE_DIR:+$CPU_PROFILE_DIR/round-$round.cpuprofile}" \
-    timeout 60 node scripts/cpu-profile.mjs "$inspector" \
-    "$ORIGIN/api/internal/terms?q=computer" \
-    "$ORIGIN/api/internal/terms?q=computer" \
-    "$ORIGIN/api/internal/terms?q=ikoranabuhanga&limit=100" \
-    "$ORIGIN/api/internal/terms?page=14&limit=100" \
-    "$ORIGIN/api/internal/domains"
+    timeout 60 node scripts/cpu-profile.mjs "$inspector" "$first" "${WARM[@]}"
   kill -- "-$PID" 2>/dev/null || true
   PID=""
   sleep 2

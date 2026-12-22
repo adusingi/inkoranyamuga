@@ -2,7 +2,7 @@
 type: Readme
 title: ink-worker
 description: The Cloudflare Worker of Inkoranyamuga in Rust; it loads the dictionary from D1 once per isolate, answers the dictionary routes of the Next.js app with the same JSON and draws the web pages, with its tests and its CPU and size measurements.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T13:16:07+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T13:26:17+09:00" }
 ---
 
 # ink-worker
@@ -105,25 +105,33 @@ Cloudflare machine is slower, so they cannot prove that a request stays
 under the 10 ms CPU limit of the free plan; a measurement of a deployed
 Worker (Workers Logs `cpuTime`) is still open.**
 
-**CPU time per request** (`E2E_PORT=8793 INSPECTOR_PORT=9233 bash
-scripts/cpu.sh 10`): the V8 CPU profiler of the devtools inspector that
+**CPU time per request** (`E2E_PORT=8792 INSPECTOR_PORT=9232 bash
+scripts/cpu.sh`, 10 rounds, about one minute): the V8 CPU profiler of the devtools inspector that
 `wrangler dev` opens samples the Worker isolate during one request; CPU
 time = the samples that are not `(idle)` × the median sample gap (about
 78 µs). A request with fewer than 20 gaps uses the gap of the last longer
 request (before this rule, a short request with long idle gaps could show
 more CPU than wall time). The profiler itself adds a little time. Ten new
-isolates, stored form 2:
+isolates, stored form 2, with the web pages in the module: odd rounds make
+the first request on the API, even rounds on a page; every round then
+measures the same warm requests.
 
 | Request | CPU time |
 | --- | --- |
-| First request of an isolate (`q=computer`: D1 query, copy, read the stored index, search) | 4.45–5.30 ms, median 4.71 ms |
-| Then `q=computer` | 0.47–0.78 ms |
-| `q=ikoranabuhanga&limit=100` (50 KB body) | 0.78–1.19 ms |
-| `page=14&limit=100` (browse) | 0.16–0.31 ms |
-| `/api/internal/domains` | 0.08–0.24 ms |
+| First request of an isolate, API (`/api/internal/terms?q=computer`: D1 query, copy, read the stored index, search) | 5.13–5.35 ms, median 5.35 ms (5 rounds) |
+| First request of an isolate, page (`/?q=computer`: the same, and the HTML page) | 5.20–5.74 ms, median 5.40 ms (5 rounds) |
+| Then `/api/internal/terms?q=computer` | 0.53–0.92 ms |
+| `q=ikoranabuhanga&limit=100` (50 KB body) | 0.78–0.86 ms (9 rounds; one profile had 1 sample in 39.6 ms of wall time and is left out) |
+| `page=14&limit=100` (browse) | 0.20–0.26 ms |
+| `/api/internal/domains` | 0.13–0.33 ms |
+| `/` (26 KB HTML) | 0.20–0.59 ms |
+| `/entry/rcha-it-000988` | 0.20–0.40 ms |
+| `/api-docs/reference/get-term` | 0.52–0.66 ms |
+| `/sitemap.xml` (89 KB, 1,356 entries) | 0.59–1.88 ms (9 of 10 at most 1.06 ms) |
 
-A second run of ten rounds gave 4.39–5.54 ms, median 4.53 ms, for the
-first request. With stored form 1 (JSON) it was 7.6–10.9 ms.
+Before the web pages (ticket 09, 519 KB module), the API first request was
+4.45–5.30 ms, median 4.71 ms, and 4.39–5.54 ms in a second run. With stored
+form 1 (JSON) it was 7.6–10.9 ms.
 
 Where the first request goes (`CPU_PROFILE_DIR=… bash scripts/cpu.sh`,
 then `node scripts/profile-top.mjs <profile>`), by the source of each
@@ -145,14 +153,19 @@ When the list was built at the first call, it added 2.3–4.5 ms.
 The Workers documentation allows an isolate to go over the limit now and
 then; this is not proven on Cloudflare.
 
-**Start-up** (`npx wrangler check startup`): 4.5 ms active CPU (Wasm
-compile and instantiation; the limit for start-up is 1 s).
+**Start-up** (`npx wrangler check startup`): 3.8 ms active CPU (Wasm
+compile and instantiation; the limit for start-up is 1 s). Before the web
+pages: 4.5 ms; one run each, so the two are within noise.
 
 **Wall time** under `wrangler dev`, with local D1 and the local proxy (not
 a CPU time; for comparison only): first request of an isolate 16–21 ms,
 others 1.1–2.0 ms.
 
-**Size:** `build/index_bg.wasm` 519,007 B raw, 195,328 B gzip -9;
-`wrangler deploy --dry-run` reports a total upload of 544.82 KiB, gzip
-204.14 KiB (the free plan accepts 3 MB compressed). The stored index is
+**Size:** `build/index_bg.wasm` 801,554 B raw, 272,442 B gzip -9, with
+the web pages (askama templates are compiled into the module; before:
+519,007 B, 195,328 B gzip); `wrangler deploy --dry-run` reports a total
+upload of 820.74 KiB, gzip 280.89 KiB. The Workers limits page (read on
+2026-12-22) gives 64 MiB uncompressed on the free plan and no compressed
+limit; the files of `public/` are static assets, with their own limits
+(20,000 files, 25 MiB each), not part of this size. The stored index is
 721,369 B in D1 (8 pieces); the seed file is about 2.5 MB.
