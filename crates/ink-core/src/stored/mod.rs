@@ -62,7 +62,8 @@ impl Index {
     ///
     /// # Errors
     ///
-    /// [`LoadError`] when the text does not start with the head of this
+    /// [`LoadError`] when the text is longer than 4 GiB (positions are
+    /// `u32`), when the text does not start with the head of this
     /// format, when a number is not a varint or does not fit, when a
     /// string does not end inside the text on a character boundary or the
     /// strings do not end exactly at the end of the text, when the domain

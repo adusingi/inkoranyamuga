@@ -110,6 +110,10 @@ impl Sets<'_> {
 
 /// Reads and checks a stored text.
 pub(crate) fn read(text: String) -> Result<Parts, LoadError> {
+    // Positions are `u32`.
+    if u32::try_from(text.len()).is_err() {
+        return Err(invalid("the text is longer than 4 GiB"));
+    }
     let rest = text
         .strip_prefix(HEAD)
         .ok_or_else(|| invalid("unknown format"))?;

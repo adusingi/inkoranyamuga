@@ -11,7 +11,7 @@ use crate::pg_ctype::to_lower;
 use crate::trigram::Trigram;
 use crate::view::{EntryView, Terms};
 
-/// The three searched fields of an entry, as ranges into [`Index::trigrams`].
+/// The three searched fields of an entry, as ranges into [`Parts::trigrams`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Fields {
     /// `headword_kin`.
