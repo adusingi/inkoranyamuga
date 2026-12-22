@@ -2,7 +2,7 @@
 type: Runbook
 title: RUNBOOK — Inkoranyamuga Online Dictionary
 description: How to set up, run, seed, deploy and troubleshoot Inkoranyamuga.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T10:58:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T10:54:00+09:00" }
 ---
 
 # RUNBOOK — Inkoranyamuga Online Dictionary
