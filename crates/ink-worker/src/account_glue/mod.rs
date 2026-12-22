@@ -221,16 +221,26 @@ fn respond(answer: Answer, head: bool) -> worker::Result<Response> {
 }
 
 /// Housekeeping: deletes what ended (`passwordless_auth::sql::prune`), as
-/// one batch. The log names the step only.
+/// one batch, then the rows of the daily contact limit that no longer
+/// count (`account::contact_limit::prune`). The log names the step only.
 pub(crate) async fn prune(env: &Env) {
     let Ok(db) = env.d1("DB") else {
         console_error!("prune: no D1 binding");
         return;
     };
-    let Ok(statements) = passwordless_auth::sql::prune(now()) else {
+    let now = now();
+    match passwordless_auth::sql::prune(now) {
+        Ok(statements) => {
+            if d1::batch(&db, &statements).await.is_err() {
+                console_error!("prune: batch failed");
+            }
+        }
+        Err(_) => console_error!("prune: the clock is not Unix seconds"),
+    }
+    let Some(statement) = crate::account::contact_limit::prune(now) else {
         return;
     };
-    if d1::batch(&db, &statements).await.is_err() {
-        console_error!("prune: batch failed");
+    if d1::run(&db, &statement).await.is_err() {
+        console_error!("prune: contact sends failed");
     }
 }

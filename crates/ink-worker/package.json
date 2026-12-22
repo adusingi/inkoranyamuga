@@ -10,7 +10,7 @@
     "e2e:accounts": "bash scripts/e2e-accounts.sh",
     "test:browser": "node --test tests/browser/",
     "test:config": "node --test tests/config/",
-    "test:scripts": "node --test tests/scripts/ && python3 -I scripts/compare_test.py && bash scripts/preflight_test.sh"
+    "test:scripts": "node --test tests/scripts/ && python3 -I scripts/compare_test.py && python3 -I scripts/contact_limit_test.py && bash scripts/preflight_test.sh"
   },
   "devDependencies": {
     "playwright": "1.66.1",
