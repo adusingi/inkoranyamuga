@@ -2,7 +2,7 @@
 type: Reference
 title: ink-worker web pages
 description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, themes, fonts, security headers) and every place where they differ from the Next.js pages, with the reason.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T13:16:59+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T13:27:40+09:00" }
 ---
 
 # ink-worker web pages
@@ -60,6 +60,16 @@ subdomains).
   newest answer is shown. The script never writes the field while the user
   types. The address follows with `history.replaceState`. The result line
   is `role="status"`, so screen readers hear the count.
+- **When the newest search fails** (network error, or any status that is
+  not 2xx): the results of the earlier search go, the result line says
+  "Too many requests. Wait a moment, then try again." (429) or "The
+  search failed. Check your connection, then try again.", in `--bad`, and
+  a "Try again" button repeats the search (focus goes to the search
+  field). An aborted search, or the failure of a search that is not the
+  newest, shows nothing. The next answer removes the message.
+- **A page after the last** (any `page=` in the address): the text says
+  "No terms on this page. The last page is N.", "prev" goes to page N
+  and the label is "– / N". The JSON routes keep their answer.
 - **Without JavaScript**: the search is a GET form (`/?q=…`) with a
   Search button; letters and pages are links; the domain list has an
   Apply button. The form also sends an empty `domain=`, which the server
@@ -67,6 +77,10 @@ subdomains).
 
 `tests/browser/search.test.mjs` tests each rule in Chromium; with the
 pause set to 0 or without the abort and the newest check, its tests fail.
+`tests/browser/search-errors.test.mjs` tests 429, a network failure, a
+silent failure of an older search and the retry by keyboard; three of its
+four tests fail with the old script (the silent one passed already, as
+the old script was always silent).
 
 ## Themes and text size
 

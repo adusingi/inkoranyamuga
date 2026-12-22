@@ -5,7 +5,7 @@ description: Server-rendered pages with the same look, nine themes and a small s
 x-wayfinder-type: task
 x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["02"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T13:17:29+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T13:27:40+09:00" }
 ---
 
 # 04 — Web pages in Rust
@@ -77,3 +77,28 @@ every difference from the Next.js pages with its reason.
 - `e2e.sh` takes `E2E_INSPECTOR_PORT` (default 9229 as before).
 - New dev dependency `playwright` in `crates/ink-worker`; the browser
   tests are not in CI.
+
+### After the CTO review
+
+- **Failed live search:** when the newest search fails (network, or a
+  status that is not 2xx), the old results go; the live region says why
+  (429: too many requests, wait a moment) and a "Try again" button repeats
+  it. Aborted or older searches stay silent. Four browser tests; three
+  fail with the old script. Checked at 390 and 1440 px in mobayilo and
+  catppuccin latte; the colours (`--bad`, `--muted`) are in the contrast
+  test.
+- **Page after the last:** "prev" goes to the last page, the label is
+  "– / N", the text names the last page. Web pages only; JSON routes and
+  `ink-core` unchanged. Unit test with a page of 20 digits and with a
+  page 3 of a one-page letter.
+- **`scripts/cpu.sh`:** 10 rounds by default (58 s); odd rounds measure
+  the API first request, even rounds `/?q=computer`; every round measures
+  warm API routes, `/`, an entry, an API reference page and
+  `/sitemap.xml`. First request: API 5.13–5.35 ms, page 5.20–5.74 ms;
+  warm pages 0.20–0.66 ms, `sitemap.xml` 0.59–1.88 ms (9 of 10 at most
+  1.06 ms). The module is now 801,554 B (272,442 B gzip); the README also
+  corrects the size limit (64 MiB uncompressed, read on 2026-12-22).
+- **Checks:** fmt; clippy native and wasm32; `cargo test --workspace`
+  101 passed; `cargo audit` with the allowed warning only; e2e 74 of 74;
+  browser tests 17 of 17.
+
