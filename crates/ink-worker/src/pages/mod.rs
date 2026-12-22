@@ -9,7 +9,7 @@
 //! | `/about`, `/contact`, `/get-api-key` | text pages; the forms work in ticket 05 |
 //! | `/api-docs`, `/api-docs/reference/{page}` | the API pages |
 //! | `/sitemap.xml`, `/robots.txt` | for search engines |
-//! | any other path outside `/api/` | the 404 page |
+//! | any other path outside `/api/` and the agent surface | the 404 page |
 //!
 //! Like [`crate::routes`], a request is first planned ([`route`]); the
 //! glue loads the dictionary only when [`Page::needs_index`] says so,
@@ -100,9 +100,10 @@ pub struct PageReply {
 }
 
 /// The page of a request, or `None` for a path of the API (`/api/…`),
-/// which [`crate::routes`] answers.
+/// which [`crate::routes`] answers, or of the agent surface (`/mcp`,
+/// `/llms.txt`, …), which [`crate::surface`] answers for every method.
 pub fn route(method: &str, path: &str, query: &str) -> Option<Page> {
-    if path == "/api" || path.starts_with("/api/") {
+    if path == "/api" || path.starts_with("/api/") || crate::surface::is_surface(path) {
         return None;
     }
     if method != "GET" && method != "HEAD" {
