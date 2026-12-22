@@ -6,7 +6,10 @@ use crate::index::{Index, term_key};
 impl Index {
     /// The entries that have `term` as one of their English or French terms.
     ///
-    /// The match is exact, but ignores case and surrounding white space.
+    /// The match is exact, but ignores case and surrounding white space; a
+    /// run of white space is one space, and the quote forms `'`, `‘`, `’`,
+    /// `‚`, `‛`, `` ` `` and `´` are equal (171 English and French terms
+    /// have a quote, in two forms).
     /// One term can belong to several entries (60 English terms do); all of
     /// them come back, each once, in headword order.
     ///
@@ -22,11 +25,10 @@ impl Index {
     /// ```
     pub fn translate(&self, term: &str) -> Vec<&Entry> {
         let key = term_key(term);
-        let start = self
-            .terms
-            .partition_point(|(k, _)| k.as_str() < key.as_str());
+        let terms = self.terms();
+        let start = terms.partition_point(|(k, _)| k.as_str() < key.as_str());
         let mut found: Vec<&Entry> = Vec::new();
-        for (k, i) in &self.terms[start..] {
+        for (k, i) in &terms[start..] {
             if *k != key {
                 break;
             }

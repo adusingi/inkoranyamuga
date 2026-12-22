@@ -125,7 +125,10 @@ jobs:
 
       - run: cargo test --workspace --locked
 
+      - name: Seed SQL fits the D1 limits
+        run: cargo xtask seed
+
       - name: Rust files under 300 lines
         run: |
-          long=$(find crates -name '*.rs' -exec wc -l {} + | awk '$2 != "total" && $1 >= 300')
+          long=$(find crates xtask -name '*.rs' -exec wc -l {} + | awk '$2 != "total" && $1 >= 300')
           if [ -n "$long" ]; then echo "$long"; exit 1; fi

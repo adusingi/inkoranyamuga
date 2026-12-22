@@ -28,6 +28,25 @@ fn median(rounds: usize, mut f: impl FnMut()) -> Duration {
 }
 
 fn main() -> Result<(), ink_core::LoadError> {
+    // The first load of a new Worker isolate: one run, before any warm-up,
+    // from the stored form that the Worker reads from D1.
+    let stored = Index::new(Dictionary::from_json(DICTIONARY)?).to_stored_json();
+    let start = Instant::now();
+    let cold = Index::from_stored_json(&stored)?;
+    let first = start.elapsed();
+    std::hint::black_box(&cold);
+    println!(
+        "first load, cold (stored form, {} bytes): {:>7.3} ms",
+        stored.len(),
+        first.as_secs_f64() * 1e3
+    );
+    let parse_stored = median(20, || {
+        std::hint::black_box(Index::from_stored_json(&stored).ok());
+    });
+    println!(
+        "read stored form: {:>4.3} ms (median of 20)",
+        parse_stored.as_secs_f64() * 1e3
+    );
     let parse = median(20, || {
         std::hint::black_box(Dictionary::from_json(DICTIONARY).ok());
     });

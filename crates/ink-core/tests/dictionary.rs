@@ -132,3 +132,40 @@ fn translate_returns_every_entry_of_a_term_once() {
     assert!(index.translate("comput").is_empty());
     assert!(index.translate("").is_empty());
 }
+
+/// The quote characters that `translate` treats as one: the ASCII
+/// apostrophe and the forms that `normalizeQuotes` of `scripts/seed.ts`
+/// replaces.
+const QUOTES: [char; 7] = ['\'', '‘', '’', '‚', '‛', '`', '´'];
+
+#[test]
+fn translate_treats_quotes_and_runs_of_space_as_equal() {
+    let index = Index::new(Dictionary::from_json(DICTIONARY).unwrap());
+    let mut quoted = 0;
+    for e in &index.dictionary().entries {
+        for term in e.english_terms.iter().chain(&e.french_terms) {
+            if !term.contains(QUOTES) {
+                continue;
+            }
+            quoted += 1;
+            for q in QUOTES {
+                let query = term.replace(QUOTES, &q.to_string()).replace(' ', " \t ");
+                let found = index.translate(&query);
+                assert!(found.iter().any(|f| f.id == e.id), "{query}");
+            }
+        }
+    }
+    // Both quote forms occur in the data.
+    assert_eq!(quoted, 171);
+
+    let json = serde_json::json!([
+        entry("x-1", "A", &["Computer's  memory"], "Isakazamakuru."),
+        entry("x-2", "B", &["Computers memory"], "Isakazamakuru."),
+    ]);
+    let index = Index::new(Dictionary::from_json(&json.to_string()).unwrap());
+    let ids = |q: &str| index.translate(q).iter().map(|e| e.id).collect::<Vec<_>>();
+    assert_eq!(ids("computer’s memory"), [1]);
+    assert_eq!(ids(" COMPUTER`S\n\u{A0}MEMORY "), [1]);
+    assert_eq!(ids("computers memory"), [2]);
+    assert!(ids("computer s memory").is_empty());
+}

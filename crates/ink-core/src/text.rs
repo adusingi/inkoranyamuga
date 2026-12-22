@@ -23,8 +23,10 @@ fn is_js_space(c: char) -> bool {
     )
 }
 
-/// `s.trim()` of JavaScript.
-pub(crate) fn js_trim(s: &str) -> &str {
+/// `s.trim()` of JavaScript: removes TAB, VT, FF, U+FEFF, every `Zs`
+/// space, LF, CR, U+2028 and U+2029 at both ends (ECMA-262 WhiteSpace and
+/// LineTerminator), but not U+0085. `parseInt` skips the same characters.
+pub fn js_trim(s: &str) -> &str {
     s.trim_matches(is_js_space)
 }
 

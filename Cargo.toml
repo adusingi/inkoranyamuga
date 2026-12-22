@@ -3,7 +3,7 @@
 # the member manifests.
 [workspace]
 resolver = "3"
-members = ["crates/ink-core"]
+members = ["crates/ink-core", "crates/ink-worker", "xtask"]
 
 # Shared package fields; every member inherits them with `.workspace = true`.
 # MSRV: Rust 1.99 is the toolchain that CI tests (rust-toolchain.toml).
