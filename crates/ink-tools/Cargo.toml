@@ -1,0 +1,24 @@
+[package]
+name = "ink-tools"
+description = "The four agent tools of Inkoranyamuga (search_terms, get_term, list_domains, translate_term) in one registry of agent-surface."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# No Workers runtime here: the registry is plain data and logic, so the
+# tests and any command line can use it natively.
+[dependencies]
+ink-core = { path = "../ink-core" }
+agent-surface.workspace = true
+schemars.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+agent-surface = { workspace = true, features = ["testkit"] }
+serde_json.workspace = true
+
+[lints]
+workspace = true
