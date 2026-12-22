@@ -1,8 +1,8 @@
 ---
 type: Readme
 title: ink-worker
-description: The Cloudflare Worker of Inkoranyamuga in Rust; it loads the dictionary from D1 once per isolate and answers the dictionary routes of the Next.js app with the same JSON, with its tests and its CPU and size measurements.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T11:30:35+09:00" }
+description: The Cloudflare Worker of Inkoranyamuga in Rust; it loads the dictionary from D1 once per isolate, answers the dictionary routes of the Next.js app with the same JSON and draws the web pages, with its tests and its CPU and size measurements.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T13:16:07+09:00" }
 ---
 
 # ink-worker
@@ -15,7 +15,8 @@ answers:
 | --- | --- |
 | `GET /api/internal/terms`, `/api/internal/domains` | The JSON of the Next.js routes, field order and number format included. |
 | `GET /api/terms`, `/api/terms/{id}`, `/api/domains` | 401 with the bodies of `requireApiKey`. The key check comes in ticket 03; the bodies behind it are ready and tested. |
-| Other paths; methods other than GET and HEAD | 404 or 405, `{"error": …}`. |
+| `GET /`, `/entry/{id}`, `/about`, `/contact`, `/get-api-key`, `/api-docs/…`, `/sitemap.xml`, `/robots.txt` | The web pages, drawn with askama; see [PAGES.md](PAGES.md). |
+| Other paths under `/api`; methods other than GET and HEAD | 404 or 405, `{"error": …}`. Other paths outside `/api` get the 404 page. |
 
 One change to today: a `page` or `limit` that is not a number gives the
 default (today: error 500). A failed load gives the generic 500 body of the
@@ -31,7 +32,9 @@ SQL or data.
 | `src/chunks.rs` | The D1 query and the check of the pieces. |
 | `src/cache.rs` | The index of one isolate. |
 | `src/glue.rs` | The only wasm32 file: `fetch` event, D1 (each piece copied with `TextEncoder`), response. |
+| `src/pages/`, `templates/`, `public/` | The web pages: routes and views, askama templates, CSS, JavaScript and fonts ([PAGES.md](PAGES.md)). |
 | `migrations/0001_dictionary.sql` | Tables `domains`, `entries` (ids of production), `dictionary_chunks`, `dictionary_current`. |
+| `tests/pages.rs`, `tests/browser/` | The pages: headers, escaping, numbers (Rust); search, keyboard, theme and CSP in Chromium (Node.js). |
 | `tests/recorded/production.json` | 35 answers of the live site (`scripts/recorded/record.py`). |
 | `scripts/e2e.sh`, `scripts/cpu.sh` | End-to-end test and CPU measurement under `wrangler dev`. |
 | `scripts/cpu-profile.mjs`, `scripts/profile-top.mjs` | CPU time of each request from the V8 profiler; the time of each function in a kept profile. |
@@ -78,8 +81,12 @@ bytes (D1 Worker API, "Type conversion"), so the pieces stay TEXT.
 
 ```bash
 cargo test -p ink-worker          # native: routes, recorded answers, cache, pieces
-bash scripts/e2e.sh               # from crates/ink-worker; wrangler dev on port 8791 (E2E_PORT)
+bash scripts/e2e.sh               # from crates/ink-worker; wrangler dev on port 8791 (E2E_PORT, E2E_INSPECTOR_PORT)
+npm run test:browser              # from crates/ink-worker; needs a seeded wrangler dev on BASE_URL (default http://127.0.0.1:8792)
 ```
+
+`npm run test:browser` needs Chromium for Playwright once:
+`npx playwright install chromium`.
 
 `tests/recorded.rs` compares 33 recorded answers by status and body text;
 in each run of rows with an equal headword and score, the rows are sorted
