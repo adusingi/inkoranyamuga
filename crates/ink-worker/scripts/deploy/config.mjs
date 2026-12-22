@@ -21,10 +21,11 @@ export const LOCAL_ONLY_VARS = ["APP_DEPLOYMENT", "MAILPIT_ENABLED", "MAILPIT_UR
 /** The secrets that a deployed Worker needs (docs/RUNBOOK-ACCOUNTS.md). */
 export const SECRETS = ["AUTH_MASTER_KEY", "ZEPTOMAIL_SEND_MAIL_TOKEN", "CONTACT_EMAIL"];
 
-/** The resolved configuration of `env` (`local` or undefined: the top level). */
+/** The resolved configuration of `env` (`local` or undefined: the top
+ * level). WRANGLER_CONFIG names another file (tests of preflight.sh). */
 export function read(env) {
   const config = unstable_readConfig({
-    config: path.join(root, "wrangler.jsonc"),
+    config: process.env.WRANGLER_CONFIG || path.join(root, "wrangler.jsonc"),
     env: env === "local" ? undefined : env,
   });
   return config;
@@ -47,6 +48,7 @@ export function facts(env) {
     migrations_dir: path.join(root, db.migrations_dir ?? "migrations"),
     public_origin: config.vars?.PUBLIC_ORIGIN ?? "",
     local_only_vars: LOCAL_ONLY_VARS.filter((name) => name in (config.vars ?? {})),
+    local_only_names: LOCAL_ONLY_VARS,
     secrets: SECRETS,
   };
 }

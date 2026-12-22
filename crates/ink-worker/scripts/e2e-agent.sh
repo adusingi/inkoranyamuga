@@ -9,6 +9,8 @@
 # limit check starts in the first 40 seconds of a minute, so it can wait
 # up to 20 seconds.
 #
+# Last, scripts/smoke.sh runs against this Worker in both modes.
+#
 # Usage: bash scripts/e2e-agent.sh   (from crates/ink-worker)
 # Ports: E2E_PORT (default 8791), INSPECTOR_PORT (default 9229).
 set -euo pipefail
@@ -50,3 +52,28 @@ start
 python3 -I scripts/e2e_agent.py no-origin "$ORIGIN" "$WORK/keys.json"
 stop
 grep -q "PUBLIC_ORIGIN: Missing" "$WORK/wrangler.log" && echo "ok   the log names the missing variable"
+
+# The smoke test of a deploy (scripts/smoke.sh) against this Worker over
+# https: production mode, then preview mode (ROBOTS_NOINDEX). Each mode
+# must also fail the other mode's rule.
+SMOKE="https://localhost:${PORT}"
+smoke_worker() { # $@ = extra wrangler arguments
+  npx wrangler dev --local-protocol https --port "$PORT" --ip 127.0.0.1 --inspector-port "${INSPECTOR_PORT:-9229}" \
+    --persist-to "$WORK/state" --show-interactive-dev-session=false --var "PUBLIC_ORIGIN:$SMOKE" "$@" \
+    > "$WORK/wrangler-smoke.log" 2>&1 &
+  PID="$!"
+  for _ in $(seq 1 180); do curl -sk -o /dev/null "$SMOKE/nowhere" && return 0; sleep 1; done
+  echo "wrangler dev did not start; see $WORK/wrangler-smoke.log"; exit 1
+}
+smoke_worker
+bash scripts/smoke.sh "$SMOKE" > "$WORK/smoke-production.log" || { cat "$WORK/smoke-production.log"; exit 1; }
+tail -1 "$WORK/smoke-production.log"
+if bash scripts/smoke.sh "$SMOKE" --noindex > "$WORK/smoke-wrong.log"; then echo "FAIL the production Worker passed the preview rule"; exit 1; fi
+echo "ok   production never sends noindex, nofollow"
+stop
+smoke_worker --var ROBOTS_NOINDEX:true
+bash scripts/smoke.sh "$SMOKE" --noindex > "$WORK/smoke-preview.log" || { cat "$WORK/smoke-preview.log"; exit 1; }
+tail -1 "$WORK/smoke-preview.log"
+if bash scripts/smoke.sh "$SMOKE" > "$WORK/smoke-wrong.log"; then echo "FAIL the preview Worker passed the production rule"; exit 1; fi
+echo "ok   the preview sends noindex, nofollow on every answer of the Worker"
+stop
