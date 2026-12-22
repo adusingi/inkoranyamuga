@@ -5,7 +5,7 @@ description: Continuous integration, a workers.dev preview, measurements on a de
 x-wayfinder-type: task
 x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["05", "09"]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T18:06:47+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T23:10:43+09:00" }
 ---
 
 # 06 — CI, preview and comparison with production
@@ -24,7 +24,7 @@ Part of [the map](../map.md).
 
 - [ ] The comparison report has no difference, or each difference is listed and accepted by the owner
 - [x] The CPU numbers are below 10 ms, or the owner accepted another plan (above 10 ms; the owner accepted it, see "CPU time on Cloudflare")
-- [ ] The owner confirmed that the emails arrived
+- [x] The owner confirmed that the emails arrived
 
 ## Outcome
 
@@ -87,3 +87,16 @@ The preview is deployed (Workers Free plan, limit 10 ms for one request). `scrip
 The target of 10 ms is not reached: the first request of an isolate is far above it, and some warm requests are above it too. All 96 requests got a 200, and no event had the outcome `exceededCpu`. Cloudflare allows an infrequent request over the limit and stops a Worker that is over it often (error 1102).
 
 **Decision of the owner, 2026-12-22:** stay on the Free plan for the release, monitor the CPU time after it (ticket 07), and take the paid plan when more requests go above 10 ms.
+
+### Comparison and emails (CTO session, 2026-12-22)
+
+- **Comparison** with the live site: 459 of 459 requests, 411 equal, 48 with a known
+  difference (A1: order inside a group of equal headword and score, 43; A2: a `page` or
+  `limit` that is not a number gives the default and no longer a 500, 5), **0 real
+  differences**. Report: [06-comparison.md](../reviews/06-comparison.md). The median answer
+  is 247 ms on the preview and 337 ms on the live site.
+- **The request limit is less exact than before** (A3): see "429" in the report.
+- **Emails:** the first test failed. The kit up to 0.3.0 refused a ZeptoMail token that ends
+  with `=`, before any request. Corrected in kit 0.3.1; the preview runs a temporary build of
+  kit 0.2.0 with only this correction, until ticket 07 step 3 brings 0.3.1. After it, the
+  owner tested the emails and confirmed that they work.

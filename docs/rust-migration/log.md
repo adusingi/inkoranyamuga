@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 
+- The preview answers 459 legacy requests like the live site: 0 real differences, three known ones. The first email test failed, because the kit refused a ZeptoMail token that ends with `=`; corrected in kit 0.3.1, and the owner then confirmed the emails.
 - The preview is on Cloudflare (Workers Free plan) and passes the smoke test. The first request of an isolate uses 29 to 77 ms of CPU time, above the limit of 10 ms. Decision of the owner: stay on the Free plan, monitor after the release, and take the paid plan when more requests go above the limit.
 - Ticket 06, part without Cloudflare: environments for the preview and production, preflight, smoke test, comparison script, CPU script, the check and the revokes of the key import, CI for the Worker, two runbooks. CTO review: all checks run again. The preview itself, the CPU numbers, the emails and the comparison are open.
 - Decision: daily limits in the code replace the rate limiting rule in the Cloudflare zone, which the Free plan cannot express (ticket 07, step 3).
