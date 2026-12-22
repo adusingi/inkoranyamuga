@@ -56,9 +56,9 @@ def send(origin, path, ip, headers=None, method="GET", body=None):
         req.add_header(name, value)
     try:
         with urllib.request.urlopen(req) as r:
-            return r.status, r.read().decode(), r.headers
+            return r.status, r.read().decode(errors="replace"), r.headers
     except urllib.error.HTTPError as e:
-        return e.code, e.read().decode(), e.headers
+        return e.code, e.read().decode(errors="replace"), e.headers
 
 
 def check(name, want, got):
@@ -175,6 +175,31 @@ def surface_misc(origin):
     check("a body above 64 KiB is a 413", 413, status)
 
 
+AGENT_PATHS = ["/mcp", "/utcp", "/.well-known/agent-card.json", "/llms.txt", "/api/v1/openapi.json", "/api/v1/terms"]
+
+
+def surface_routing(origin):
+    for n, path in enumerate(AGENT_PATHS):
+        ip = f"198.51.100.{20 + n}"
+        for method in ["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"]:
+            status, _, headers = send(origin, path, ip, method=method, body=b"{}" if method in ("POST", "PUT", "PATCH") else None)
+            html = "text/html" in (headers.get("Content-Type") or "")
+            check(f"{method} {path} reaches the agent surface, not a page", (False, True), (html, status < 500))
+
+
+def page_limit(origin):
+    fresh_window()
+    ip = "198.51.100.30"
+    check("pages: 300 requests of one client pass", True, repeat(origin, "/about", ip, {}, 300))
+    for path in ["/", "/results?q=computer"]:
+        status, body, h = send(origin, path, ip)
+        got = (status, h["Retry-After"], h["Cache-Control"], h["X-Frame-Options"], "default-src" in (h["Content-Security-Policy"] or ""), h["Content-Type"].startswith("text/html"), "Too many requests" in body)
+        check(f"pages: {path} over 300 is the HTML 429 page", (429, "60", "no-store", "DENY", True, True, True), got)
+    ip = "198.51.100.31"
+    check("pages: 310 static files do not count", True, repeat(origin, "/favicon.ico", ip, {}, 310))
+    check("pages: a page after them passes", 200, send(origin, "/about", ip)[0])
+
+
 def no_origin(origin, k):
     ip = "198.51.100.10"
     check("without PUBLIC_ORIGIN the surface is a 500", 500, send(origin, "/llms.txt", ip)[0])
@@ -190,7 +215,9 @@ def main():
     if command == "run":
         surface_keys(origin, k)
         surface_misc(origin)
+        surface_routing(origin)
         surface_limits(origin, k)
+        page_limit(origin)
         legacy(origin, k)
     else:
         no_origin(origin, k)
