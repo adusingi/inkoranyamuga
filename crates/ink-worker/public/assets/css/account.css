@@ -96,6 +96,7 @@ input.key-text { font-size: 13px; color: var(--accent-strong); }
 }
 
 .key-facts dd { min-width: 0; color: var(--muted); }
+.sign-out-row { display: flex; flex-wrap: wrap; gap: 12px; }
 .key-revoke .button-outline, .sign-out .button-outline { cursor: pointer; background: transparent; }
 .key-revoke .button-outline:hover, .sign-out .button-outline:hover { border-color: var(--bad); color: var(--bad); }
 

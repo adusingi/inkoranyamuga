@@ -175,7 +175,7 @@ fn the_key_page_lists_escapes_and_guards() {
         html.contains("name=\"seen\" value=\"2\""),
         "the newest active key"
     );
-    assert_eq!(html.matches("name=\"csrf\" value=\"c0ffee\"").count(), 3);
+    assert_eq!(html.matches("name=\"csrf\" value=\"c0ffee\"").count(), 4);
     assert!(html.contains("Your current key stops working when you make a new one."));
     assert!(html.contains("ink_live_abcd…") && html.contains("ink_live_wxyz…"));
     assert!(html.contains("2025-12-22 01:00 UTC") && html.contains("never"));

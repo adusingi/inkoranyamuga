@@ -96,8 +96,11 @@ pub(crate) async fn signed_in(call: &Call<'_>) -> worker::Result<Option<Session>
     .await
 }
 
-/// `POST /sign-out`: the CSRF check, then retire the session. Sessions
-/// are never deleted (housekeeping does it).
+/// `POST /sign-out`: the CSRF check, then retire the session; with
+/// `scope=everywhere`, every session of the account and its open sign-in
+/// challenges, in one batch (`passwordless-auth` README, step 11). The
+/// principal comes from the session, never from the form. Sessions are
+/// never deleted (housekeeping does it). API keys are not touched.
 pub(crate) async fn sign_out(call: &Call<'_>) -> worker::Result<Answer> {
     let (Some(token), Some(session)) = (
         form::cookie(call.cookie.as_deref(), SESSION_COOKIE),
@@ -108,13 +111,29 @@ pub(crate) async fn sign_out(call: &Call<'_>) -> worker::Result<Answer> {
             vec![clear_cookie(SESSION_COOKIE)],
         ));
     };
-    let posted = form::fields(&call.body, ["csrf"]);
-    if !posted.is_some_and(|[csrf]| session.csrf_ok(&csrf)) {
+    let Some([csrf, scope]) = form::fields(&call.body, ["csrf", "scope"]) else {
+        return Ok(notice(&call.origin, Notice::BadForm).into());
+    };
+    if !session.csrf_ok(&csrf) {
         return Ok(notice(&call.origin, Notice::BadCsrf).into());
     }
-    let digest = session_digest(&token);
-    run(&call.db()?, &sql::retire_session(APP, &digest)).await?;
-    let mut answer = Answer::from(notice(&call.origin, Notice::SignedOut));
+    let done = match scope.as_str() {
+        "" => {
+            let digest = session_digest(&token);
+            run(&call.db()?, &sql::retire_session(APP, &digest)).await?;
+            Notice::SignedOut
+        }
+        "everywhere" => {
+            batch(
+                &call.db()?,
+                &sql::retire_principal_sessions(APP, &session.principal),
+            )
+            .await?;
+            Notice::SignedOutEverywhere
+        }
+        _ => return Ok(notice(&call.origin, Notice::BadForm).into()),
+    };
+    let mut answer = Answer::from(notice(&call.origin, done));
     answer.cookies.push(clear_cookie(SESSION_COOKIE));
     Ok(answer)
 }

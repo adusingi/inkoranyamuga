@@ -35,6 +35,8 @@ pub enum Notice {
     MailUnavailable,
     /// Signed out (200).
     SignedOut,
+    /// Every session of the account ended (200).
+    SignedOutEverywhere,
     /// A wrong or missing CSRF value (403).
     BadCsrf,
     /// Too many sign-in requests from one client (429, `Retry-After`).
@@ -85,6 +87,13 @@ pub fn notice(origin: &str, which: Notice) -> PageReply {
             200,
             "Signed out",
             "You are signed out.",
+            false,
+            ("/get-api-key", "Sign in again"),
+        ),
+        Notice::SignedOutEverywhere => (
+            200,
+            "Signed out everywhere",
+            "All your browsers are signed out. Your API keys keep working.",
             false,
             ("/get-api-key", "Sign in again"),
         ),

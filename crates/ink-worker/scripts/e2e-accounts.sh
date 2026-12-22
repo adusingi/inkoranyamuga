@@ -178,4 +178,20 @@ check "sign-out answers the signed-out page" 200 "$(status "$r")"
 r=$(request other 198.51.100.4 GET /get-api-key)
 check "after sign-out the key page asks for the address" yes "$(body_has 'Send sign-in email')"
 
+# --- 4b. sign out everywhere: two browsers and an open code -------------------
+sign_in e1 198.51.100.11 everywhere@example.org 1
+sign_in e2 198.51.100.12 everywhere@example.org 2
+r=$(request e1 198.51.100.11 GET /get-api-key); csrf_e=$(field csrf)
+r=$(post e1 198.51.100.11 /get-api-key action=create "csrf=$csrf_e" seen=none); key_e=$(new_key)
+post e3 198.51.100.13 /sign-in email=everywhere@example.org > /dev/null
+open_code=$(mail everywhere@example.org code 3)
+r=$(post e1 198.51.100.11 /sign-out "csrf=$csrf_e" scope=everywhere)
+check "sign out everywhere says so" "200 yes" "$(status "$r") $(body_has 'All your browsers are signed out.')"
+check "and clears the cookie of this browser" no "$(jar_has e1 __Host-session)"
+r=$(request e2 198.51.100.12 GET /get-api-key)
+check "the other browser is signed out too" yes "$(body_has 'Send sign-in email')"
+r=$(post e3 198.51.100.13 /sign-in/code "code=$open_code" next=/get-api-key)
+check "an open code of the address no longer works" 400 "$(status "$r")"
+check "the API key keeps working" 200 "$(api "$key_e" '/api/terms?q=computer')"
+
 source scripts/e2e_accounts/part2.sh
