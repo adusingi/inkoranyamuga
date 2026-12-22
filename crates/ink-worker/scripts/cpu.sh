@@ -12,7 +12,8 @@
 # Usage: bash scripts/cpu.sh [rounds]     (from crates/ink-worker; default 10)
 # Ports: E2E_PORT (default 8791) for the Worker, INSPECTOR_PORT (default
 # 9229) for the devtools inspector. CPU_PROFILE_DIR, when set, keeps the
-# V8 profile of each first request there (round-N.cpuprofile).
+# V8 profile of each first request there (round-N.cpuprofile); with
+# CPU_PROFILE_AT=n, of the request at index n of the round.
 # CPU_STATE (default .wrangler/e2e/state) is the local D1; CPU_PATHS
 # (space-separated) replaces the requests of every round; CPU_FRESH_MINUTE=1
 # starts each round in a new minute, so that the anonymous limit (30 a

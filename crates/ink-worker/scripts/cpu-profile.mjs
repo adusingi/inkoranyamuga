@@ -10,6 +10,9 @@
 // Usage: node scripts/cpu-profile.mjs <inspector ws url> <url>...
 // With CPU_PROFILE_OUT=<file>, the profile of the first URL is written
 // there (open it in the devtools, or sum it with scripts/profile-top.mjs).
+// CPU_PROFILE_AT=<n> writes the profile of the URL at index n instead, for
+// example the first call of a route after another request loaded the
+// dictionary.
 import { writeFileSync } from "node:fs";
 
 const [ws, ...urls] = process.argv.slice(2);
@@ -79,7 +82,7 @@ for (const url of urls) {
   await new Promise((resolve) => setTimeout(resolve, 50));
   const { result } = await send("Profiler.stop");
   const t = cpu(result.profile);
-  if (process.env.CPU_PROFILE_OUT && url === urls[0] && !globalThis.written) {
+  if (process.env.CPU_PROFILE_OUT && url === urls[Number(process.env.CPU_PROFILE_AT ?? 0)] && !globalThis.written) {
     writeFileSync(process.env.CPU_PROFILE_OUT, JSON.stringify(result.profile));
     globalThis.written = true;
   }

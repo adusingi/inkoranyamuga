@@ -8,6 +8,11 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+# worker-build runs wasm-opt; -Oz makes the Wasm 16 % smaller than its
+# default, with the same CPU time (README, "CPU and size").
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = ["-Oz"]
+
 [lib]
 # cdylib for worker-build; rlib so that `cargo test` runs the logic natively.
 crate-type = ["cdylib", "rlib"]
