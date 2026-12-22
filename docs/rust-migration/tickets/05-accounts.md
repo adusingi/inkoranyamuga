@@ -5,7 +5,7 @@ description: Sign-in with the kit, self-service API keys, import of the old keys
 x-wayfinder-type: task
 x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["03", "04"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T15:46:57+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T16:35:00+09:00" }
 ---
 
 # 05 — Accounts, API keys and contact form
@@ -31,39 +31,49 @@ Part of [the map](../map.md).
 ## Outcome
 
 Branch `feat/accounts`. Details: `crates/ink-worker/ACCOUNTS.md`; set-up,
-settings, secrets and the import command: `docs/RUNBOOK.md`.
+settings, secrets, the import and its check: `docs/RUNBOOK-ACCOUNTS.md`.
 
 - **Sign-in** with `passwordless-auth`, `passwordless-email` and
   `mail-delivery` (tag `v0.2.0`): 6-digit code and link, `/sign-in`,
   `/sign-in/code`, `/sign-in/link` (confirm page and `POST`),
-  `/sign-out`. Order: site limit, `PUBLIC_ORIGIN`, same-origin check,
+  `/sign-out` (also "Sign out everywhere": one batch of
+  `sql::retire_principal_sessions`; API keys keep working). Order: site limit, `PUBLIC_ORIGIN`, same-origin check,
   body limit, CSRF where there is a session. `RATE_LIMIT_SIGN_IN`
-  (10 a minute, namespace 2036) before any D1 write. An unknown send
+  (10 a minute, namespace 2036) before any D1 write, then
+  `RATE_LIMIT_MAIL_NETWORK` (30 a minute for each IPv6 /48, 2037,
+  shared with contact; a request refused by the first limit does not
+  count). Every answer of an account path, 405/413/429/500 too, gets
+  `Referrer-Policy: strict-origin` and `no-store` in one place
+  (`views::finish`). Email button and link colour `#15803d` (5.0:1). An unknown send
   outcome keeps the pending cookie and says that the email may not arrive.
 - **Keys** on `/get-api-key`: list (name, hint, created, last used,
   revoked), create with `CreateMode::Replace` and a `seen` guard against
   a form loaded again, revoke of the account's keys only; `last_used_at`
-  with `sql::touch` in `wait_until` on the legacy routes and the agent
-  surface. A key is shown only while the list after the create has it
-  active.
+  with `sql::touch` in `wait_until`, only after a 2xx answer, on the
+  legacy routes and the agent surface. A key is shown only while the list
+  after the create has it active, with a copy button (absent without JS;
+  then Ctrl/Cmd+A selects the key).
 - **Contact** as today (fields, checks, subjects, success text, purpose
   `api_key_rotation`), HTML and text parts, reply-to in lower case, a
   cleaned name in the subject, `RATE_LIMIT_CONTACT` (5 a minute, 2035);
   "maybe sent" after an unknown outcome.
 - **`cargo xtask import-keys`**: CSV of psql `\copy`, rules of the
   ticket, `sql::import`, counts only, a new output file of mode 0600
-  outside the repository.
+  outside the repository. `Debug` of `ContactForm` and of the import
+  shows lengths and counts only.
 - Phone header: "Get API Key" stays on a phone; the footer links to
   Contact. Cron for `sql::prune`; Workers Logs off.
 
-Checks (2026-12-22, this computer): `cargo test --workspace` all pass;
-clippy (native and wasm32) and `cargo fmt --check` clean;
-`scripts/e2e-accounts.sh` 86/86 (real Mailpit); `e2e.sh` 74/74;
+Checks after the review fixes (2026-12-22, this computer): `cargo test
+--workspace` all pass; clippy (native and wasm32) and `cargo fmt --check`
+clean; `scripts/e2e-accounts.sh` 100/100 (real Mailpit); `e2e.sh` 74/74;
 `e2e-agent.sh` 77 + 2; `conformance.sh` MCP OK and UTCP OK;
-`npm run test:browser` over https 23/23 (twice). First request of an
-isolate: `/api/internal/terms` 4.91–5.46 ms, `/` 5.15–6.12 ms,
-`/api/v1/terms` 7.39–7.88 ms (median 7.68; before 7.80): not slower.
-Wasm 1,355,619 B (+231,145 B, the three kit crates).
+`npm run test:browser` over https 26/26 (twice). Wasm 1,360,266 B. First
+request of an isolate, measured with a load average of 6.4:
+`/api/internal/terms` median 5.53 and 5.66 ms, `/api/v1/terms` median
+8.72 and 9.34 ms, start-up 7.3–11.3 ms (5.4 ms before on a quiet
+machine); no code of the fixes runs at start-up, so measure again on a
+quiet machine before the cutover.
 
 Differences from the kit, for the CTO session:
 
@@ -79,5 +89,10 @@ Differences from the kit, for the CTO session:
   can both pass the guard (ACCOUNTS.md, "Known limits"; the kit needs
   for example `CreateMode::ReplaceIf { newest_active }`).
 
-Not verified: a deployed Worker, a real ZeptoMail send and how ZeptoMail
+- The IPv6 /48 cut (`mail_limits::network`) belongs in `rate-limit`
+  (for example `ClientKey::from_network`); the comment says it moves
+  there in the next version.
+
+Not verified: a deployed Worker, the rate limiting rule of the zone (its
+limits depend on the plan), a real ZeptoMail send and how ZeptoMail
 treats reply-to, the CPU time of a sign-in or a key creation.
