@@ -2,6 +2,7 @@
 
 ## 2026-12-23
 
+- Each entry page shows its Entry ID with a copy button, and the contact form says where to find it (request of the owner). CTO review: all checks run again; tested on the preview, then live. CPU numbers from the switch to 01:53: 710 requests, none stopped.
 - Ticket 07, steps 4 and 5: `inkoranyamuga.mobayilo.com` runs on the Rust Worker since 00:09 (Asia/Tokyo). All smoke checks pass, and the owner confirmed one sign-in, one key and one contact message. First CPU numbers: 540 requests, none stopped. Open: the old site goes away, then `main` is pushed; CPU numbers until 2026-12-30.
 
 ## 2026-12-22
