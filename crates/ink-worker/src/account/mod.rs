@@ -22,6 +22,7 @@
 
 pub mod contact;
 pub mod dates;
+pub mod delivery;
 pub mod form;
 pub mod keys;
 pub mod principal;

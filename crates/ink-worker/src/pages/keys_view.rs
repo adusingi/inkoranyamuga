@@ -32,6 +32,11 @@ pub mod key_notices {
         text: "Your keys changed since this page was made, so no key was made. Check the list below.",
         bad: true,
     };
+    /// Another create at the same time revoked the key of this one.
+    pub const REPLACED: KeyNotice = KeyNotice {
+        text: "Another request made a new key at the same time, so the key of this request no longer works. Check the list below.",
+        bad: true,
+    };
     /// One key revoked.
     pub const REVOKED: KeyNotice = KeyNotice {
         text: "The key is revoked. It no longer works.",

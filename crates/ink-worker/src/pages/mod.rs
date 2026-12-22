@@ -30,6 +30,7 @@ mod home;
 pub mod keys_view;
 mod layout;
 mod legacy_prose;
+mod notice_view;
 mod pretty;
 mod prose;
 mod query;

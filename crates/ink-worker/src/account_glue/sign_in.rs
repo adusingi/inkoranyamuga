@@ -1,29 +1,27 @@
-//! Sign-in by email (`passwordless-auth` README, steps 4 to 9): the email
-//! form, the issue and its email, the code, and the link confirm page and
-//! its `POST`. Every refusal of the code and link steps is one neutral
-//! page; the send step always shows the same "on its way" page.
+//! Sign-in by email (`passwordless-auth` README, steps 4 to 6): the email
+//! form, the client limit, the issue and its email. The send step shows
+//! the same "on its way" page for every address; the code and link steps
+//! are in `redeem_steps.rs`.
 
-use mail_delivery::{DeliveryOutcome, Message};
-use passwordless_auth::sql::{self, LinkConfirmation, SendSubject};
+use mail_delivery::Message;
+use passwordless_auth::sql::{self, SendSubject};
 use passwordless_auth::{
-    ChallengePolicy, PENDING_COOKIE, SendDecision, SendLimits, Verdict, clear_cookie, evaluate,
-    issue as issue_challenge, session_digest,
+    ChallengePolicy, PENDING_COOKIE, SendDecision, SendLimits, issue as issue_challenge,
+    session_digest,
 };
 use rate_limit::ClientKey;
 use serde::Deserialize;
 use worker::console_error;
 
-use super::d1::{batch, batch_rows, one};
-use super::session::redeem;
+use super::d1::{batch, batch_rows};
 use super::{Answer, Call, mail, now};
+use crate::account::delivery::{Sent, sent};
 use crate::account::{form, principal, settings};
 use crate::caller::APP;
-use crate::pages::account::{
-    Confirm, Notice, code_page, confirm_page, notice, server_error, sign_in_form,
-};
+use crate::pages::account::{CodeState, Notice, code_page, notice, server_error, sign_in_form};
 
 /// The purpose of every challenge.
-const PURPOSE: &str = "sign-in";
+pub(super) const PURPOSE: &str = "sign-in";
 
 /// `next` of a query string, from the fixed list.
 fn next_of(query: &str) -> &'static str {
@@ -37,7 +35,7 @@ pub(crate) fn form(call: &Call<'_>) -> Answer {
 
 /// `GET /sign-in/code`: the code form.
 pub(crate) fn code_form(call: &Call<'_>) -> Answer {
-    code_page(&call.origin, false, next_of(&call.query)).into()
+    code_page(&call.origin, CodeState::Sent, next_of(&call.query)).into()
 }
 
 /// Column `with_code` of the first statement of the issue batch.
@@ -49,6 +47,15 @@ struct WithCode {
 /// `POST /sign-in`: issue one challenge and send the email. Without a
 /// mail provider nothing is stored (503).
 pub(crate) async fn issue(call: &Call<'_>) -> worker::Result<Answer> {
+    // The client limit first: before any read of the form or write to D1,
+    // so the answer never depends on the typed address.
+    let counter = crate::kit_glue::counter(call.env);
+    if crate::caller::sign_in(&counter, call.address.as_deref())
+        .await
+        .is_err()
+    {
+        return Ok(notice(&call.origin, Notice::TooMany).into());
+    }
     let var = |name: &str| call.setting(name);
     let transport = match settings::mail(&var) {
         Ok(transport) if transport.is_configured() => transport,
@@ -107,11 +114,11 @@ pub(crate) async fn issue(call: &Call<'_>) -> worker::Result<Answer> {
             .map(|row| row.with_code)
             .collect::<Vec<_>>()
     });
-    let code_page = format!("/sign-in/code?next={next}");
+    let code_path = format!("/sign-in/code?next={next}");
     let delivery = match new.decide(stored.as_deref().map_err(|_| ())) {
         SendDecision::Send(delivery) => delivery,
         // A limit is reached: send nothing, show the same neutral page.
-        SendDecision::Refuse(_) => return Ok(Answer::redirect(&code_page, Vec::new())),
+        SendDecision::Refuse(_) => return Ok(Answer::redirect(&code_path, Vec::new())),
     };
     let record = delivery.record();
     let link = format!(
@@ -141,139 +148,23 @@ pub(crate) async fn issue(call: &Call<'_>) -> worker::Result<Answer> {
         }
         None => None,
     };
-    match outcome {
-        Some(DeliveryOutcome::Accepted { .. }) => Ok(Answer::redirect(
-            &code_page,
+    // Never send again by itself: the user asks for a new email.
+    match sent(outcome.as_ref()) {
+        Sent::Yes => Ok(Answer::redirect(
+            &code_path,
             vec![delivery.pending_cookie()],
         )),
-        // Rejected or unknown: never resend in a loop; the user asks again.
-        _ => {
+        // Maybe sent: the pending cookie too, so that the code of an email
+        // that arrives works; the page says that it may not arrive.
+        Sent::Maybe => {
+            console_error!("sign-in: the send outcome is unknown");
+            let mut answer = Answer::from(code_page(&call.origin, CodeState::Unsure, next));
+            answer.cookies.push(delivery.pending_cookie());
+            Ok(answer)
+        }
+        Sent::No => {
             console_error!("sign-in: the email was not accepted");
             Ok(notice(&call.origin, Notice::MailUnavailable).into())
         }
-    }
-}
-
-/// The row of a reservation statement. D1 gives a BLOB as an array of
-/// numbers, which `Vec<u8>` reads.
-#[derive(Deserialize)]
-struct Reserved {
-    identifier: String,
-    principal: String,
-    digest: Vec<u8>,
-    expires_at: i64,
-    attempts: i64,
-    attempt_limit: i64,
-    reservation: i64,
-}
-
-impl From<Reserved> for passwordless_auth::ReservedRow {
-    fn from(row: Reserved) -> Self {
-        Self {
-            identifier: row.identifier,
-            principal: row.principal,
-            digest: row.digest,
-            expires_at: row.expires_at,
-            attempts: row.attempts,
-            attempt_limit: row.attempt_limit,
-            reservation: row.reservation,
-        }
-    }
-}
-
-/// `POST /sign-in/code`: only from the browser that asked. Reserves one
-/// attempt, compares, and redeems on a match.
-pub(crate) async fn code(call: &Call<'_>) -> worker::Result<Answer> {
-    let pending = form::cookie(call.cookie.as_deref(), PENDING_COOKIE);
-    let Some([code, next]) = form::fields(&call.body, ["code", "next"]) else {
-        return Ok(code_page(&call.origin, true, form::NEXT_PAGES[0]).into());
-    };
-    let next = form::next(&next);
-    let session = match pending {
-        Some(pending) => check_code(call, &pending, &code).await,
-        None => None,
-    };
-    Ok(match session {
-        Some(cookie) => Answer::redirect(next, vec![cookie, clear_cookie(PENDING_COOKIE)]),
-        None => code_page(&call.origin, true, next).into(),
-    })
-}
-
-/// Every refusal is `None`: no slot, wrong browser, wrong code, expiry,
-/// lost claim and storage errors look the same.
-async fn check_code(call: &Call<'_>, pending: &str, code: &str) -> Option<String> {
-    let keys = settings::challenge_keys(&|name: &str| call.setting(name)).ok()?;
-    let digest = session_digest(pending);
-    let reserve = sql::reserve_code(APP, PURPOSE, &digest, code, now()).ok()?;
-    // ONE statement: the guarded UPDATE counts the attempt first.
-    let row: Reserved = one(&call.db().ok()?, reserve.statement()).await.ok()??;
-    let reservation = reserve.reserved(row.into()).ok()?;
-    match evaluate(&keys, reservation, now()) {
-        Verdict::Proven(proposal) => redeem(call, proposal).await,
-        Verdict::Refused => None,
-    }
-}
-
-/// `principal` and `expires_at` of the confirm row.
-#[derive(Deserialize)]
-struct ConfirmRow {
-    principal: String,
-    expires_at: i64,
-}
-
-/// `GET /sign-in/link?id=…&token=…`: stores a fresh one-time nonce and
-/// shows the address. Never signs in. Every failure is the same page.
-pub(crate) async fn link_page(call: &Call<'_>) -> worker::Result<Answer> {
-    let gone = || Ok(notice(&call.origin, Notice::LinkGone).into());
-    let Ok(confirm) = sql::open_confirm(APP, PURPOSE, &call.method, &call.query, now()) else {
-        return gone();
-    };
-    let Ok(Some(row)) = one::<ConfirmRow>(&call.db()?, &confirm.statement()).await else {
-        return gone();
-    };
-    let page = confirm_page(
-        &call.origin,
-        &Confirm {
-            principal: &row.principal,
-            id: confirm.identifier(),
-            token: confirm.link_token(),
-            nonce: confirm.nonce(),
-        },
-    );
-    let mut answer = Answer::from(page);
-    answer.cookies.push(confirm.set_cookie(row.expires_at));
-    Ok(answer)
-}
-
-/// `POST /sign-in/link`: the kit reads the raw body and `Cookie` header;
-/// the link reserves only with the nonce of this browser's newest page.
-pub(crate) async fn link(call: &Call<'_>) -> worker::Result<Answer> {
-    let refused = || Answer::from(notice(&call.origin, Notice::Refused));
-    let Ok(confirmation) =
-        LinkConfirmation::from_post(&call.method, call.cookie.as_deref(), &call.body)
-    else {
-        return Ok(refused());
-    };
-    let clear = confirmation.clear_cookie();
-    let mut answer = match check_link(call, &confirmation).await {
-        Some(session) => Answer::redirect(
-            form::NEXT_PAGES[0],
-            vec![session, clear_cookie(PENDING_COOKIE)],
-        ),
-        None => refused(),
-    };
-    answer.cookies.push(clear);
-    Ok(answer)
-}
-
-/// Every refusal is `None`, as for the code.
-async fn check_link(call: &Call<'_>, confirmation: &LinkConfirmation) -> Option<String> {
-    let keys = settings::challenge_keys(&|name: &str| call.setting(name)).ok()?;
-    let reserve = sql::reserve_link(APP, PURPOSE, confirmation, now()).ok()?;
-    let row: Reserved = one(&call.db().ok()?, reserve.statement()).await.ok()??;
-    let reservation = reserve.reserved(row.into()).ok()?;
-    match evaluate(&keys, reservation, now()) {
-        Verdict::Proven(proposal) => redeem(call, proposal).await,
-        Verdict::Refused => None,
     }
 }

@@ -1,5 +1,6 @@
 # Second part of scripts/e2e-accounts.sh (sourced): the key import, the
-# contact form, a Worker without a mail provider, the cron, and a search
+# contact form, the sign-in limit, a Worker without a mail provider and
+# one whose sends have an unknown outcome, the cron, and a search
 # of the Worker logs for secrets and personal data.
 
 # --- 5. import of an old key -------------------------------------------------
@@ -63,6 +64,22 @@ check "the sixth contact message in a minute is refused" "429 60" "$(status "$r"
 check "and keeps what the visitor typed" yes "$(body_has 'value="Sixth"')"
 check "the cron handler runs" 200 "$(curl -sk -o /dev/null -w '%{http_code}' "$ORIGIN/__scheduled?cron=17+3+*+*+*")"
 
+# --- 6b. the sign-in limit of one client --------------------------------------
+fresh_window
+for n in $(seq 1 10); do
+  r=$(post limit 198.51.100.80 /sign-in "email=limit$n@example.org")
+  [ "$(status "$r")" = 303 ] || check "sign-in request $n of the minute is taken" 303 "$(status "$r")"
+done
+before=$(sql "SELECT count(*) FROM passwordless_challenges")
+r=$(post limit 198.51.100.80 /sign-in email=limit11@example.org)
+check "the eleventh sign-in request of a client in a minute is refused" "429 60 yes" \
+  "$(status "$r") $(header retry-after) $(body_has 'Too many sign-in requests')"
+cp "$WORK/body" "$WORK/limit-a"
+r=$(post limit 198.51.100.80 /sign-in email=not-an-address)
+check "the refusal does not depend on the typed address" "429 same" \
+  "$(status "$r") $(cmp -s "$WORK/body" "$WORK/limit-a" && echo same || echo different)"
+check "and stores nothing" "$before" "$(sql "SELECT count(*) FROM passwordless_challenges")"
+
 # --- 7. no mail provider ------------------------------------------------------
 stop_worker
 write_vars "$WORK/vars-nomail" no
@@ -76,6 +93,21 @@ r=$(contact 198.51.100.71 name=Uwase email=a@example.org "$MESSAGE")
 check "without a mail provider contact answers 503 and keeps the text" "503 yes" "$(status "$r") $(body_has 'value="Uwase"')"
 stop_worker
 
+# --- 7b. a send whose outcome is unknown ---------------------------------------
+# The mail URL is the SMTP port of Mailpit: the HTTP request gets no HTTP
+# answer, which `mail-delivery` reads as Unknown (the mail maybe left).
+sed "s#^MAILPIT_URL=.*#MAILPIT_URL=http://127.0.0.1:${MAILPIT_SMTP_PORT:-11026}#" "$WORK/vars" > "$WORK/vars-unsure"
+start_worker "$WORK/vars-unsure"
+before=$(sql "SELECT count(*) FROM passwordless_challenges")
+r=$(post unsure 198.51.100.72 /sign-in email=unsure@example.com)
+check "an unknown sign-in send keeps the code form and says so" "202 yes" "$(status "$r") $(body_has 'may not arrive')"
+check "and sets the pending cookie, so a code that arrives works" yes "$(jar_has unsure __Host-sign-in-pending)"
+check "and keeps the challenge" "$((before + 1))" "$(sql "SELECT count(*) FROM passwordless_challenges")"
+r=$(contact 198.51.100.73 name=Uwase email=a@example.org "$MESSAGE")
+check "an unknown contact send says maybe sent and keeps the text" "202 yes yes" \
+  "$(status "$r") $(body_has 'two copies') $(body_has 'value="Uwase"')"
+stop_worker
+
 # --- 8. the Worker logs hold no secret and no personal data -------------------
 logs=$(cat "$WORK"/wrangler-*.log)
 leaks=0
@@ -84,6 +116,7 @@ for secret in "$key1" "$key2" "$imported" "$token" "$code" "@example" "token=" "
 done
 check "the Worker log holds no code, token, key, address or query string" 0 "$leaks"
 check "the log names the missing provider" yes "$(grep -q 'sign-in: no mail provider' <<< "$logs" && echo yes || echo no)"
+check "the log names an unknown send" yes "$(grep -q 'sign-in: the send outcome is unknown' <<< "$logs" && echo yes || echo no)"
 
 echo "All $PASS checks passed."
 

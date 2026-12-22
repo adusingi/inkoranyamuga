@@ -82,3 +82,22 @@ fn the_sixth_contact_message_of_a_client_in_a_minute_is_refused() {
         Ok(())
     );
 }
+
+#[test]
+fn the_eleventh_sign_in_request_of_a_client_in_a_minute_is_refused() {
+    let counter = Limiter::default();
+    for _ in 0..10 {
+        assert_eq!(
+            block_on(caller::sign_in(&counter, Some("203.0.113.7"))),
+            Ok(())
+        );
+    }
+    assert_eq!(
+        block_on(caller::sign_in(&counter, Some("203.0.113.7"))),
+        Err(60)
+    );
+    assert_eq!(
+        block_on(caller::sign_in(&counter, Some("203.0.113.8"))),
+        Ok(())
+    );
+}

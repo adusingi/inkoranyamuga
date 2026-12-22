@@ -3,11 +3,11 @@
 //! visitor's address as reply-to. After any failure the page keeps what
 //! the visitor typed. Nothing is stored.
 
-use mail_delivery::DeliveryOutcome;
 use worker::console_error;
 
 use super::{Answer, Call, mail, random};
 use crate::account::contact::{self, ContactForm};
+use crate::account::delivery::{Sent, sent};
 use crate::account::{hex, settings};
 use crate::pages::account::{Notice, notice};
 use crate::pages::contact_view::{ContactOutcome, contact_page};
@@ -22,10 +22,10 @@ async fn page(
 ) -> worker::Result<Answer> {
     let index = crate::glue::load(call.env).await;
     let count = match &index {
-        Ok(index) => terms_count(index),
+        Ok(index) => Some(terms_count(index)),
         Err(problem) => {
             console_error!("dictionary load failed: {problem}");
-            "1,356".to_owned()
+            None
         }
     };
     Ok(contact_page(&call.origin, count, form, outcome).into())
@@ -75,15 +75,20 @@ pub(crate) async fn post(call: &Call<'_>) -> worker::Result<Answer> {
         Err(Some(invalid)) => return page(call, form, ContactOutcome::Invalid(invalid)).await,
         Err(None) => return page(call, form, ContactOutcome::Failed).await,
     };
-    match mail::send(&request).await {
-        DeliveryOutcome::Accepted { .. } => {
+    match sent(Some(&mail::send(&request).await)) {
+        Sent::Yes => {
             let sent = ContactForm {
                 rotation: form.rotation,
                 ..ContactForm::default()
             };
             page(call, sent, ContactOutcome::Sent).await
         }
-        _ => {
+        // Maybe sent: never send again by itself; the visitor decides.
+        Sent::Maybe => {
+            console_error!("contact: the send outcome is unknown");
+            page(call, form, ContactOutcome::MaybeSent).await
+        }
+        Sent::No => {
             console_error!("contact: the message was not accepted");
             page(call, form, ContactOutcome::Failed).await
         }

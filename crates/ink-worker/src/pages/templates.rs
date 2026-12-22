@@ -57,7 +57,7 @@ pub struct AboutPage<'a> {
 #[template(path = "contact.html")]
 pub struct ContactPage {
     pub layout: Layout,
-    pub count: String,
+    pub count: Option<String>,
     /// `?mode=api-key-rotation`, or `purpose=api_key_rotation`.
     pub rotation: bool,
     /// What the visitor typed (or `?email=` and the rotation text).

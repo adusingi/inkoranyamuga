@@ -2,7 +2,7 @@
 //! rate-limit level has a binding with the same name, limit and period.
 #![allow(clippy::unwrap_used, missing_docs, reason = "tests")]
 
-use ink_worker::caller::{ANONYMOUS, CONTACT, KEY, LEGACY, SITE};
+use ink_worker::caller::{ANONYMOUS, CONTACT, KEY, LEGACY, SIGN_IN, SITE};
 
 #[test]
 fn the_key_migration_is_the_schema_of_api_tokens() {
@@ -14,7 +14,7 @@ fn the_key_migration_is_the_schema_of_api_tokens() {
 fn every_level_has_its_binding_in_wrangler_jsonc() {
     let config = include_str!("../wrangler.jsonc");
     let mut ids = Vec::new();
-    for level in [SITE, ANONYMOUS, KEY, LEGACY, CONTACT] {
+    for level in [SITE, ANONYMOUS, KEY, LEGACY, CONTACT, SIGN_IN] {
         let start = config
             .find(&format!("\"name\": \"{}\"", level.name()))
             .unwrap();
@@ -33,7 +33,7 @@ fn every_level_has_its_binding_in_wrangler_jsonc() {
     }
     ids.sort_unstable();
     ids.dedup();
-    assert_eq!(ids.len(), 5, "each level has its own namespace");
+    assert_eq!(ids.len(), 6, "each level has its own namespace");
 }
 
 #[test]

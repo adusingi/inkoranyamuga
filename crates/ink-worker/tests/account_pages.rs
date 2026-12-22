@@ -7,7 +7,7 @@
 
 use ink_worker::account::contact::{ContactForm, Invalid};
 use ink_worker::account::keys::KeyRow;
-use ink_worker::pages::account::{self as views, Confirm, Notice};
+use ink_worker::pages::account::{self as views, CodeState, Confirm, Notice};
 use ink_worker::pages::contact_view::{ContactOutcome, contact_page};
 use ink_worker::pages::keys_view::{KeysState, key_notices, keys_page};
 use ink_worker::pages::{CSP, PageReply};
@@ -80,10 +80,13 @@ fn the_sign_in_pages_are_strict_and_send_only_the_origin_as_referrer() {
         nonce: "4567",
     };
     let pages = [
-        ("code", views::code_page(ORIGIN, false, "/get-api-key")),
+        (
+            "code",
+            views::code_page(ORIGIN, CodeState::Sent, "/get-api-key"),
+        ),
         (
             "refused code",
-            views::code_page(ORIGIN, true, "/get-api-key"),
+            views::code_page(ORIGIN, CodeState::Refused, "/get-api-key"),
         ),
         ("confirm", views::confirm_page(ORIGIN, &confirm)),
         ("link gone", views::notice(ORIGIN, Notice::LinkGone)),
@@ -217,7 +220,7 @@ fn the_contact_page_keeps_what_was_typed() {
     };
     let reply = contact_page(
         ORIGIN,
-        "1,356".to_owned(),
+        Some("1,356".to_owned()),
         form.clone(),
         ContactOutcome::Invalid(Invalid::Email),
     );
@@ -230,7 +233,7 @@ fn the_contact_page_keeps_what_was_typed() {
     assert!(!reply.body.contains("</textarea></textarea>"));
     let busy = contact_page(
         ORIGIN,
-        "1,356".to_owned(),
+        Some("1,356".to_owned()),
         form.clone(),
         ContactOutcome::TooMany,
     );
@@ -238,7 +241,12 @@ fn the_contact_page_keeps_what_was_typed() {
         (busy.status, header(&busy, "retry-after")),
         (429, Some("60"))
     );
-    let failed = contact_page(ORIGIN, "1,356".to_owned(), form, ContactOutcome::Failed);
+    let failed = contact_page(
+        ORIGIN,
+        Some("1,356".to_owned()),
+        form,
+        ContactOutcome::Failed,
+    );
     assert_eq!(failed.status, 503);
     assert!(failed.body.contains("Failed to send message.") && failed.body.contains("a@b"));
 }
@@ -247,7 +255,7 @@ fn the_contact_page_keeps_what_was_typed() {
 fn the_success_text_of_today() {
     let sent = contact_page(
         ORIGIN,
-        "1,356".to_owned(),
+        Some("1,356".to_owned()),
         ContactForm::default(),
         ContactOutcome::Sent,
     );
@@ -258,7 +266,12 @@ fn the_success_text_of_today() {
         rotation: true,
         ..ContactForm::default()
     };
-    let sent = contact_page(ORIGIN, "1,356".to_owned(), rotation, ContactOutcome::Sent);
+    let sent = contact_page(
+        ORIGIN,
+        Some("1,356".to_owned()),
+        rotation,
+        ContactOutcome::Sent,
+    );
     assert!(
         sent.body
             .contains("we will review your API key rotation request.")

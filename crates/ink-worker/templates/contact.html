@@ -14,7 +14,7 @@
         </nav>
         <div class="sidebar-section">
           <p class="sidebar-label">About the data</p>
-          <p class="sidebar-note">{{ count }} terms published by <a href="https://www.rwandaheritage.gov.rw/" target="_blank" rel="noopener noreferrer" class="docs-sidebar-link">RCHA</a> (2026). Entries were auto-extracted from PDF — corrections welcome.</p>
+          <p class="sidebar-note">{% if let Some(count) = count %}{{ count }} terms published by{% else %}Terms published by{% endif %} <a href="https://www.rwandaheritage.gov.rw/" target="_blank" rel="noopener noreferrer" class="docs-sidebar-link">RCHA</a> (2026). Entries were auto-extracted from PDF — corrections welcome.</p>
         </div>
       </div>
     </div>

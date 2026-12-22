@@ -12,6 +12,7 @@ mod contact;
 mod d1;
 mod keys;
 mod mail;
+mod redeem_steps;
 mod session;
 mod sign_in;
 
@@ -181,9 +182,9 @@ pub(crate) async fn handle(route: Route, mut req: Request, env: &Env) -> worker:
         Route::SignInForm => Ok(sign_in::form(&call)),
         Route::SignIn => sign_in::issue(&call).await,
         Route::CodeForm => Ok(sign_in::code_form(&call)),
-        Route::Code => sign_in::code(&call).await,
-        Route::LinkPage => sign_in::link_page(&call).await,
-        Route::Link => sign_in::link(&call).await,
+        Route::Code => redeem_steps::code(&call).await,
+        Route::LinkPage => redeem_steps::link_page(&call).await,
+        Route::Link => redeem_steps::link(&call).await,
         Route::SignOut => session::sign_out(&call).await,
         Route::Keys => keys::get(&call).await,
         Route::KeysPost => keys::post(&call).await,

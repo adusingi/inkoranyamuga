@@ -20,6 +20,8 @@ use super::layout::Layout;
 use super::render::error_page;
 use super::templates::KeyPage;
 
+pub use super::notice_view::{Notice, notice};
+
 /// The one neutral refusal of the code and link steps: it never says why
 /// and never shows the attempts left (`passwordless-auth` README).
 pub const REFUSED: &str = "This code or link does not work. Check it, or ask for a new one.";
@@ -84,12 +86,32 @@ struct CodePage {
     layout: Layout,
     message: &'static str,
     refused: bool,
+    unsure: bool,
     next: &'static str,
 }
 
-/// The code form: after the email ([`SENT`], 200) or after a refusal
-/// ([`REFUSED`], 400).
-pub fn code_page(origin: &str, refused: bool, next: &'static str) -> PageReply {
+/// The text of the code form when the send outcome is unknown.
+pub const UNSURE: &str = "The email service did not confirm the send, so the email may not arrive. \
+If it arrives, enter its code below. If not, ask for a new email in a minute.";
+
+/// Why the code form shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CodeState {
+    /// After the email ([`SENT`], 200).
+    Sent,
+    /// The send outcome is unknown ([`UNSURE`], 202): the email may arrive.
+    Unsure,
+    /// After a refused code ([`REFUSED`], 400).
+    Refused,
+}
+
+/// The code form.
+pub fn code_page(origin: &str, state: CodeState, next: &'static str) -> PageReply {
+    let (status, message) = match state {
+        CodeState::Sent => (200, SENT),
+        CodeState::Unsure => (202, UNSURE),
+        CodeState::Refused => (400, REFUSED),
+    };
     let page = CodePage {
         layout: Layout::new(
             "Check your email — Inkoranyamuga",
@@ -97,11 +119,12 @@ pub fn code_page(origin: &str, refused: bool, next: &'static str) -> PageReply {
             origin,
             "/sign-in/code",
         ),
-        message: if refused { REFUSED } else { SENT },
-        refused,
+        message,
+        refused: state == CodeState::Refused,
+        unsure: state == CodeState::Unsure,
         next,
     };
-    answer(&page, if refused { 400 } else { 200 }, true, origin)
+    answer(&page, status, true, origin)
 }
 
 /// `/sign-in/link`: the confirm page.
@@ -146,117 +169,6 @@ pub fn confirm_page(origin: &str, confirm: &Confirm<'_>) -> PageReply {
         script: assets::JS_CONFIRM.href(),
     };
     answer(&page, 200, true, origin)
-}
-
-/// A page with one message and one link.
-#[derive(Template)]
-#[template(path = "account/notice.html")]
-struct NoticePage {
-    layout: Layout,
-    heading: &'static str,
-    text: &'static str,
-    bad: bool,
-    link: (&'static str, &'static str),
-}
-
-/// The messages of [`notice`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Notice {
-    /// A link that does not open (200, for every cause).
-    LinkGone,
-    /// A refused confirm `POST` (400).
-    Refused,
-    /// A `POST` from another site (403).
-    CrossSite,
-    /// A body that is not a form (400).
-    BadForm,
-    /// No `Content-Length`, or a body above the limit (413).
-    TooLarge,
-    /// No mail provider, or the email failed (503).
-    MailUnavailable,
-    /// Signed out (200).
-    SignedOut,
-    /// A wrong or missing CSRF value (403).
-    BadCsrf,
-    /// Too many messages from one client (429).
-    TooMany,
-}
-
-/// A notice page.
-pub fn notice(origin: &str, which: Notice) -> PageReply {
-    let new_email = ("/get-api-key", "Ask for a new email");
-    let (status, heading, text, bad, link) = match which {
-        Notice::LinkGone => (
-            200,
-            "Link not valid",
-            "This link no longer works. Ask for a new one.",
-            true,
-            new_email,
-        ),
-        Notice::Refused => (400, "Sign-in refused", REFUSED, true, new_email),
-        Notice::CrossSite => (
-            403,
-            "Refused",
-            "This form must come from this site.",
-            true,
-            ("/", "Back to Dictionary"),
-        ),
-        Notice::BadForm => (
-            400,
-            "Bad request",
-            "The form is not valid.",
-            true,
-            ("/", "Back to Dictionary"),
-        ),
-        Notice::TooLarge => (
-            413,
-            "Too large",
-            "The form is too large.",
-            true,
-            ("/", "Back to Dictionary"),
-        ),
-        Notice::MailUnavailable => (
-            503,
-            "Email unavailable",
-            "The email could not be sent. Try again in a few minutes.",
-            true,
-            ("/", "Back to Dictionary"),
-        ),
-        Notice::SignedOut => (
-            200,
-            "Signed out",
-            "You are signed out.",
-            false,
-            ("/get-api-key", "Sign in again"),
-        ),
-        Notice::BadCsrf => (
-            403,
-            "Refused",
-            "This request is not valid. Load the page again, then try again.",
-            true,
-            ("/get-api-key", "Your API keys"),
-        ),
-        Notice::TooMany => (
-            429,
-            "Too many requests",
-            "Too many requests. Wait a moment, then try again.",
-            true,
-            ("/", "Back to Dictionary"),
-        ),
-    };
-    let page = NoticePage {
-        layout: Layout::new(
-            format!("{heading} — Inkoranyamuga"),
-            text,
-            origin,
-            "/get-api-key",
-        ),
-        heading,
-        text,
-        bad,
-        link,
-    };
-    answer(&page, status, true, origin)
 }
 
 /// An empty `303 See Other` with the headers of an account page; the glue

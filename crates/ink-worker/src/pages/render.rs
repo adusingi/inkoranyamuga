@@ -209,7 +209,7 @@ pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Rc<Index>>) -> 
             if form.rotation {
                 ROTATION_MESSAGE.clone_into(&mut form.message);
             }
-            contact_page(origin, count, form, ContactOutcome::Form)
+            contact_page(origin, Some(count), form, ContactOutcome::Form)
         }
         Page::Doc(doc) => doc_page(*doc, req, shared),
         Page::Sitemap => reply(

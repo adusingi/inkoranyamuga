@@ -4,7 +4,7 @@
   {% let back = ("/get-api-key", "Get API Key", "") %}{% include "partials/back.html" %}
   <h1 class="page-title page-title-key">Check your email</h1>
   <div class="panel-card stack-5">
-    <p class="notice{% if refused %} notice-bad{% endif %}" id="code-message" role="{% if refused %}alert{% else %}status{% endif %}">{{ message }}</p>
+    <p class="notice{% if refused %} notice-bad{% else if unsure %} notice-warn{% endif %}" id="code-message" role="{% if refused || unsure %}alert{% else %}status{% endif %}">{{ message }}</p>
     <form method="post" action="/sign-in/code" class="stack-5">
       <input type="hidden" name="next" value="{{ next }}">
       <div>
