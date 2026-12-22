@@ -1,0 +1,35 @@
+# Cargo workspace for the Rust port (docs/rust-migration/map.md). It sits
+# beside the Next.js app; pnpm ignores it and Cargo reads only this file and
+# the member manifests.
+[workspace]
+resolver = "3"
+members = ["crates/ink-core"]
+
+# Shared package fields; every member inherits them with `.workspace = true`.
+# MSRV: Rust 1.99 is the toolchain that CI tests (rust-toolchain.toml).
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "Apache-2.0"
+repository = "https://github.com/adusingi/inkoranyamuga"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+# Worker builds: CPU time is what the Workers plans limit, so optimise for
+# speed.
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = 3

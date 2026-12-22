@@ -1,0 +1,8 @@
+# Toolchain for the Rust workspace. It is also the MSRV (`rust-version` in
+# Cargo.toml): CI builds and tests only with this version. wasm32-wasip1 runs
+# the Wasm benchmark of ink-core in Node.js (crates/ink-core/README.md).
+[toolchain]
+channel = "1.99.1"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32-unknown-unknown", "wasm32-wasip1"]
+profile = "minimal"
