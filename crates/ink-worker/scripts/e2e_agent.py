@@ -163,6 +163,8 @@ def legacy(origin, k):
 
 def surface_misc(origin):
     ip = "198.51.100.9"
+    _, _, headers = send(origin, "/api/v1/domains", ip)
+    check("one content type, JSON", ["application/json"], headers.get_all("Content-Type"))
     status, body, _ = send(origin, "/llms.txt", ip, {"Host": "evil.example"})
     check("llms.txt links to the configured origin", (200, True, False), (status, f"{origin}/mcp" in body, "evil.example" in body))
     status, body, _ = send(origin, "/api/v1/translate?term=ordina", ip)

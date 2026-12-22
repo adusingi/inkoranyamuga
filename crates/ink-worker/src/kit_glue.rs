@@ -145,8 +145,15 @@ pub(crate) async fn surface(mut req: Request, env: &Env) -> worker::Result<Respo
 fn to_worker(answer: agent_surface::Response) -> worker::Result<Response> {
     let mut response = Response::from_bytes(answer.body)?.with_status(answer.status);
     let headers = response.headers_mut();
-    for (name, value) in &answer.headers {
-        headers.append(name, value)?;
+    // `set` replaces the `application/octet-stream` of `from_bytes`; a
+    // name that the answer repeats is appended.
+    for (i, (name, value)) in answer.headers.iter().enumerate() {
+        let repeated = answer.headers[..i].iter().any(|(n, _)| n == name);
+        if repeated {
+            headers.append(name, value)?;
+        } else {
+            headers.set(name, value)?;
+        }
     }
     Ok(response)
 }
