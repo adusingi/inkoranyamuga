@@ -1,6 +1,11 @@
 //! The search results of PostgreSQL (`tests/golden/search.json`, written by
 //! `scripts/golden/run.sh`) against this crate: ids, order, scores, totals.
 
+#![allow(
+    clippy::unwrap_used,
+    reason = "a test fails loudly on an unexpected error; that is the intent"
+)]
+
 use ink_core::{Dictionary, Index, SearchOptions};
 use serde_json::Value;
 

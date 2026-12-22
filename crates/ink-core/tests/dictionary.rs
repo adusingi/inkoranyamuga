@@ -1,5 +1,10 @@
 //! Loading rules of `scripts/seed.ts` and `translate`.
 
+#![allow(
+    clippy::unwrap_used,
+    reason = "a test fails loudly on an unexpected error; that is the intent"
+)]
+
 use ink_core::{Dictionary, Index};
 
 const DICTIONARY: &str = include_str!("../../../data/dictionary.json");
