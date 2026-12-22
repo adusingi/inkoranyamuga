@@ -1,9 +1,9 @@
 //! The page data of the dictionary. This is the ONLY page module that
-//! reads `ink_core` types (`Index`, `Dictionary`, `Entry`): the templates
+//! reads `ink_core` types (`Index`, `EntryView`, `Domain`): the templates
 //! get plain views, so a change of the stored form of an entry changes
 //! this file only.
 
-use ink_core::{Entry, Index, SearchOptions};
+use ink_core::{EntryView as CoreEntry, Index, SearchOptions};
 
 /// One entry, as the templates show it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,27 +59,28 @@ pub struct Ask<'q> {
     pub limit: i64,
 }
 
-fn view<'a>(index: &'a Index, entry: &'a Entry) -> EntryView<'a> {
-    let dict = index.dictionary();
+fn view<'a>(index: &'a Index, entry: CoreEntry<'a>) -> EntryView<'a> {
     EntryView {
-        entry_id: &entry.entry_id,
-        headword: &entry.headword_kin,
-        pronunciation: entry.pronunciation.as_deref(),
-        synonym: entry.synonym_kin.as_deref(),
-        english: entry.english_terms.iter().map(|t| &**t).collect(),
-        french: entry.french_terms.iter().map(|t| &**t).collect(),
-        definition: &entry.definition_kin,
+        entry_id: entry.entry_id,
+        headword: entry.headword_kin,
+        pronunciation: entry.pronunciation,
+        synonym: entry.synonym_kin,
+        english: entry.english_terms.iter().collect(),
+        french: entry.french_terms.iter().collect(),
+        definition: entry.definition_kin,
         source_page: entry.source_page,
         source_year: entry.source_year,
-        domain: dict.domain(entry.domain_id).map(|d| &*d.name),
+        domain: index.domain(entry.domain_id).map(|d| &*d.name),
     }
+}
+
+fn core<'a>(index: &'a Index, entry_id: &str) -> Option<CoreEntry<'a>> {
+    index.entries().find(|e| e.entry_id == entry_id)
 }
 
 /// The entry with this public id.
 pub fn find<'a>(index: &'a Index, entry_id: &str) -> Option<EntryView<'a>> {
-    let dict = index.dictionary();
-    let entry = dict.entries.iter().find(|e| *e.entry_id == *entry_id)?;
-    Some(view(index, entry))
+    Some(view(index, core(index, entry_id)?))
 }
 
 /// The results of [`Ask`], as `/api/internal/terms` gives them.
@@ -101,12 +102,7 @@ pub fn search<'a>(index: &'a Index, ask: &Ask<'_>) -> ResultsView<'a> {
 
 /// The domain names in the order of `/api/internal/domains`.
 pub fn domain_names(index: &Index) -> Vec<&str> {
-    let mut names: Vec<&str> = index
-        .dictionary()
-        .domains
-        .iter()
-        .map(|d| &*d.name)
-        .collect();
+    let mut names: Vec<&str> = index.domains().iter().map(|d| &*d.name).collect();
     names.sort_unstable();
     names
 }
@@ -122,27 +118,20 @@ pub struct Counts {
 
 /// The [`Counts`] of the dictionary.
 pub fn counts(index: &Index) -> Counts {
-    let dict = index.dictionary();
     Counts {
-        entries: dict.entries.len(),
-        domains: dict.domains.len(),
+        entries: index.len(),
+        domains: index.domains().len(),
     }
 }
 
 /// Every public entry id, in source order (for `sitemap.xml`).
 pub fn entry_ids(index: &Index) -> Vec<&str> {
-    index
-        .dictionary()
-        .entries
-        .iter()
-        .map(|e| &*e.entry_id)
-        .collect()
+    index.entries().map(|e| e.entry_id).collect()
 }
 
 /// The first entry in source order (the example of the API pages).
 pub fn first(index: &Index) -> Option<EntryView<'_>> {
-    let entry = index.dictionary().entries.first()?;
-    Some(view(index, entry))
+    Some(view(index, index.entries().next()?))
 }
 
 /// Example answers of the API pages, made by the code of the routes
@@ -154,9 +143,7 @@ pub mod json {
 
     /// The body of `/api/terms/{id}` for `entry_id`.
     pub fn entry(index: &Index, entry_id: &str) -> Option<String> {
-        let dict = index.dictionary();
-        let entry = dict.entries.iter().find(|e| *e.entry_id == *entry_id)?;
-        Some(body::entry(dict, entry))
+        Some(body::entry(index, &super::core(index, entry_id)?))
     }
 
     /// The body of `/api/terms?q={q}&limit={limit}`.
@@ -165,12 +152,12 @@ pub mod json {
             limit: Some(limit),
             ..SearchOptions::default()
         };
-        body::search_page(index.dictionary(), &index.search(q, &options))
+        body::search_page(index, &index.search(q, &options))
     }
 
     /// The body of `/api/domains`.
     pub fn domains(index: &Index) -> String {
-        body::domains(index.dictionary())
+        body::domains(index.domains())
     }
 
     /// The array of `/api/domains` without its `{"data": …}`.
@@ -184,11 +171,10 @@ pub mod json {
     /// The entries whose English or French term is `term`, as a JSON
     /// array of rows of `/api/terms/{id}`.
     pub fn translate(index: &Index, term: &str) -> String {
-        let dict = index.dictionary();
         let rows: Vec<String> = index
             .translate(term)
-            .into_iter()
-            .map(|e| body::entry(dict, e))
+            .iter()
+            .map(|e| body::entry(index, e))
             .collect();
         format!("[{}]", rows.join(","))
     }
