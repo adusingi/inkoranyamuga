@@ -3,9 +3,9 @@ type: Ticket
 title: "03 — Key check, REST /api/v1 and the agent surface"
 description: The four tools in one registry, served as REST, OpenAPI, MCP, UTCP, A2A card and llms.txt, with limits per caller.
 x-wayfinder-type: task
-x-wayfinder-status: claimed
+x-wayfinder-status: resolved
 x-wayfinder-blocked-by: ["02", "kit v0.2.0"]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T14:28:21+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T14:29:17+09:00" }
 ---
 
 # 03 — Key check, REST /api/v1 and the agent surface
@@ -157,3 +157,10 @@ rounds: 7.15–8.52 ms, median 7.80. First `translate`: 2.05–2.24 ms.
   Workers of the account were not checked.
 - `utcp-http` 1.1.15 was not checked against a newer release.
 
+### CTO review
+
+All checks run again with the kit at its tag `v0.2.0`: formatting, clippy native and wasm32, audit, documentation, 150 tests, `scripts/e2e.sh` 74 of 74, `scripts/e2e-agent.sh` 77 and 2 checks, the official MCP and UTCP clients, browser tests 17 of 17, Next.js lint and types. Own screenshots of ten API pages at three widths: no overflow, no console error.
+
+CPU of the first request of a new isolate (local): 4.81 to 5.15 ms on the internal API, 5.41 to 5.54 ms on a page, 7.36 to 8.91 ms on `/api/v1/terms` (five rounds, median 7.80). The target of 6.5 ms for `/api/v1` is not reached. Accepted for now, because it is below the limit of 10 ms and more local changes would be guesses. Ticket 06 measures a deployed Worker, and that result decides.
+
+Accepted choices: the outer limit lets requests pass when its counter fails, the other levels refuse; the documents for agents count at the anonymous level; no usage report; namespace ids 2031 to 2034.
