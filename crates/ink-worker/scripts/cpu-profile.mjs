@@ -8,6 +8,10 @@
 // the first load of the dictionary.
 //
 // Usage: node scripts/cpu-profile.mjs <inspector ws url> <url>...
+// With CPU_PROFILE_OUT=<file>, the profile of the first URL is written
+// there (open it in the devtools, or sum it with scripts/profile-top.mjs).
+import { writeFileSync } from "node:fs";
+
 const [ws, ...urls] = process.argv.slice(2);
 if (!ws || urls.length === 0) {
   console.error("usage: node scripts/cpu-profile.mjs ws://127.0.0.1:9229/ws <url>...");
@@ -68,6 +72,10 @@ for (const url of urls) {
   await new Promise((resolve) => setTimeout(resolve, 50));
   const { result } = await send("Profiler.stop");
   const t = cpu(result.profile);
+  if (process.env.CPU_PROFILE_OUT && url === urls[0] && !globalThis.written) {
+    writeFileSync(process.env.CPU_PROFILE_OUT, JSON.stringify(result.profile));
+    globalThis.written = true;
+  }
   console.log(
     `${response.status}\t${body.length} B\twall ${wall.toFixed(1)} ms\tCPU ${t.busy.toFixed(2)} ms` +
       ` (GC ${t.gc.toFixed(2)}; ${t.samples} samples of ${(t.step * 1000).toFixed(0)} µs)` +
