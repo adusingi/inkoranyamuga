@@ -74,7 +74,9 @@ fn the_copy_button_copies_the_id_and_names_what_it_copies() {
         assert!(button.contains(part), "{part} in {button}");
     }
     assert!(
-        html.contains("<span class=\"visually-hidden\" id=\"entry-id-status\" role=\"status\"></span>"),
+        html.contains(
+            "<span class=\"visually-hidden\" id=\"entry-id-status\" role=\"status\"></span>"
+        ),
         "a live region for the result"
     );
 }
@@ -107,9 +109,9 @@ fn the_contact_hint_tells_where_to_find_the_entry_id() {
     let reply = contact_page(ORIGIN, None, form_from_query(""), ContactOutcome::Form);
     assert!(reply.body.contains("aria-describedby=\"entry-id-hint\""));
     assert!(
-        reply
-            .body
-            .contains("<p class=\"field-hint\" id=\"entry-id-hint\">You find it on the page of the entry.</p>"),
+        reply.body.contains(
+            "<p class=\"field-hint\" id=\"entry-id-hint\">You find it on the page of the entry.</p>"
+        ),
         "{}",
         reply.body
     );
