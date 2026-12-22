@@ -9,7 +9,7 @@ description: The four agent tools of Inkoranyamuga (search_terms, get_term, list
 Maintained by adusingi. AI tools wrote much of the code.
 
 The agent tools of the glossary, defined once with the kit crate
-`agent-surface` (mobayilo-backend-kit 0.3.0). REST under `/api/v1`,
+`agent-surface` (mobayilo-backend-kit 0.3.1). REST under `/api/v1`,
 OpenAPI 3.1, MCP, the UTCP manual, the A2A agent card and `llms.txt` are
 generated from `REGISTRY`; this crate has no copy of registry or MCP code
 and no Workers runtime. `crates/ink-worker` serves it.

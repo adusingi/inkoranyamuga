@@ -5,7 +5,7 @@ description: Move the domain to the Worker with a route, and keep the old site r
 x-wayfinder-type: task
 x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["06"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T23:14:20+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T23:25:11+09:00" }
 ---
 
 # 07 — Cutover with a way back
@@ -46,7 +46,8 @@ local D1; **not yet tested on the preview** (that needs the owner's yes
 and a login: migrate, then deploy, as in `docs/RUNBOOK-CLOUDFLARE.md`,
 "A new migration").
 
-- **Kit 0.3.0** for every kit crate. Migration
+- **Kit 0.3.1** for every kit crate (0.3.0 with the fix of the
+  ZeptoMail token that ends with `=`). Migration
   `0004_passwordless_auth_0_3.sql` is `sql::MIGRATION_0_3` after a
   comment; `tests/schema.rs` keeps it equal to the crate and checks that
   `0003` and `0004` together give `sql::SCHEMA`. `0001` to `0003` did not

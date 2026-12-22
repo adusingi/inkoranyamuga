@@ -2,7 +2,7 @@
 type: Runbook
 title: RUNBOOK — accounts in the Worker (sign-in, keys, contact)
 description: Settings, secrets, local set-up, the rules of the import of the old API keys (steps in RUNBOOK-CUTOVER), logs that must stay off for sign-in, and the daily limits with their D1 migrations, for the account part of the Rust Worker.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T23:14:20+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T23:25:11+09:00" }
 ---
 
 # RUNBOOK — accounts in the Worker
@@ -26,6 +26,30 @@ example.
 
 Set a secret with `npx wrangler secret put <NAME> --env <preview|production>`
 (from `crates/ink-worker`; `docs/RUNBOOK-CLOUDFLARE.md`, `docs/RUNBOOK-CUTOVER.md`).
+
+### The log line "mail settings not valid"
+
+`sign-in: mail settings not valid` or `contact: mail settings not valid`
+means that a mail setting is present, but `mail-delivery` refuses it
+(`MailTransport::from_vars`). Sign-in and contact then answer 503 "Email
+unavailable" and send nothing; ZeptoMail gets no request. The line never
+shows a value. Check, in this order:
+
+1. `ZEPTOMAIL_SEND_MAIL_TOKEN`: the "Send Mail" token as ZeptoMail shows
+   it, with or without the leading `Zoho-enczapikey `. Allowed: 16 to 512
+   bytes of ASCII letters, digits and `_ - . + /`, and one or two `=` only
+   at the end. No quotes, and no space or line break inside it. (Before
+   kit 0.3.1 a token that ends with `=` was refused; that stopped the first
+   email test of the preview.) Put it again with `wrangler secret put`.
+2. `EMAIL_FROM` and `EMAIL_FROM_NAME` in `wrangler.jsonc`: a valid sender
+   address, and a name of at most 80 bytes without a line break or an
+   invisible character.
+3. Mailpit in a deployed Worker: `MAILPIT_ENABLED` or `MAILPIT_URL` set
+   without `APP_DEPLOYMENT=development` is refused. Remove them.
+
+`wrangler secret put` makes a new version of the Worker and deploys it at
+once (Cloudflare documentation, "Secrets"); a change of `wrangler.jsonc`
+needs `wrangler deploy`. Then send one sign-in email to test.
 
 ## Local set-up
 

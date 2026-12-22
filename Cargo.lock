@@ -4,8 +4,8 @@ version = 4
 
 [[package]]
 name = "agent-surface"
-version = "0.3.0"
-source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.3.0#215687537966980e41ad1f82c04a374452727777"
+version = "0.3.1"
+source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.3.1#5f3734022df306230f6ad0491c75ff5d85048bb2"
 dependencies = [
  "base64",
  "form_urlencoded",
@@ -17,8 +17,8 @@ dependencies = [
 
 [[package]]
 name = "api-tokens"
-version = "0.3.0"
-source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.3.0#215687537966980e41ad1f82c04a374452727777"
+version = "0.3.1"
+source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.3.1#5f3734022df306230f6ad0491c75ff5d85048bb2"
 dependencies = [
  "getrandom",
  "sha2",
@@ -493,8 +493,8 @@ checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
 name = "mail-delivery"
-version = "0.3.0"
-source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.3.0#215687537966980e41ad1f82c04a374452727777"
+version = "0.3.1"
+source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.3.1#5f3734022df306230f6ad0491c75ff5d85048bb2"
 dependencies = [
  "serde",
  "serde_json",
@@ -524,8 +524,8 @@ dependencies = [
 
 [[package]]
 name = "passwordless-auth"
-version = "0.3.0"
-source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.3.0#215687537966980e41ad1f82c04a374452727777"
+version = "0.3.1"
+source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.3.1#5f3734022df306230f6ad0491c75ff5d85048bb2"
 dependencies = [
  "getrandom",
  "hkdf",
@@ -536,8 +536,8 @@ dependencies = [
 
 [[package]]
 name = "passwordless-email"
-version = "0.3.0"
-source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.3.0#215687537966980e41ad1f82c04a374452727777"
+version = "0.3.1"
+source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.3.1#5f3734022df306230f6ad0491c75ff5d85048bb2"
 dependencies = [
  "url",
 ]
@@ -609,8 +609,8 @@ checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "rate-limit"
-version = "0.3.0"
-source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.3.0#215687537966980e41ad1f82c04a374452727777"
+version = "0.3.1"
+source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.3.1#5f3734022df306230f6ad0491c75ff5d85048bb2"
 
 [[package]]
 name = "ref-cast"
