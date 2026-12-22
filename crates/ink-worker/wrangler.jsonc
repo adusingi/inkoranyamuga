@@ -106,19 +106,19 @@
       "triggers": { "crons": ["17 3 * * *"] },
       "observability": { "enabled": false }
     },
-    // The public site. No route yet: ticket 07 adds
-    // `inkoranyamuga.mobayilo.com/*` at the cutover. No workers.dev
-    // address and no preview URLs, so nothing is public before the route.
+    // The public site. The route takes every request of the name before the
+    // old server behind the DNS record; the record must stay and stay proxied.
+    // No workers.dev address and no preview URLs.
     "production": {
       "name": "inkoranyamuga",
       "workers_dev": false,
       "preview_urls": false,
+      "routes": [{ "pattern": "inkoranyamuga.mobayilo.com/*", "zone_name": "mobayilo.com" }],
       "d1_databases": [
         {
           "binding": "DB",
           "database_name": "inkoranyamuga",
-          // Placeholder until the database is made (docs/RUNBOOK-CUTOVER.md, B1).
-          "database_id": "REPLACE-WITH-THE-PRODUCTION-D1-ID",
+          "database_id": "15fcffa9-7732-4bd1-b6a3-045315eff284",
           "migrations_dir": "migrations"
         }
       ],

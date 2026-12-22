@@ -105,11 +105,13 @@ test("preview: workers.dev on, preview URLs off, noindex, origin given at the de
   assert.equal(preview.route, undefined);
 });
 
-test("production: no workers.dev, no preview URLs, no route yet, never noindex", () => {
+test("production: no workers.dev, no preview URLs, one route on the public name, never noindex", () => {
   const production = read("production");
   assert.equal(production.workers_dev, false);
   assert.equal(production.preview_urls, false);
-  assert.deepEqual(production.routes ?? [], []);
+  const pattern = "inkoranyamuga.mobayilo.com/*";
+  assert.deepEqual(production.routes, [{ pattern, zone_name: "mobayilo.com" }]);
+  assert.equal(`https://${pattern}`, `${production.vars.PUBLIC_ORIGIN}/*`);
   assert.equal(production.route, undefined);
   assert.equal(production.vars.PUBLIC_ORIGIN, "https://inkoranyamuga.mobayilo.com");
   assert.ok(!("ROBOTS_NOINDEX" in production.vars));
