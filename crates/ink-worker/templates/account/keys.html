@@ -9,7 +9,10 @@
     <div class="panel-card stack-2 key-new">
       <p class="card-heading" id="new-key-heading" role="status">Your new key</p>
       <label for="new-key" class="field-label">API key</label>
-      <input id="new-key" class="input input-square key-text" readonly value="{{ token }}" aria-describedby="new-key-note" autofocus>
+      <div class="key-copy-row">
+        <input id="new-key" class="input input-square key-text" readonly value="{{ token }}" aria-describedby="new-key-note" autofocus>
+        <button type="button" class="code-copy key-copy" data-copy-text="{{ token }}" aria-describedby="new-key-heading">Copy</button>
+      </div>
       <p class="card-text" id="new-key-note">Copy it now; it is not shown again. A key that you made before no longer works.</p>
     </div>
     {% endif -%}
