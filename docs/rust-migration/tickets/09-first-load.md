@@ -3,9 +3,9 @@ type: Ticket
 title: "09 — A cheaper first request"
 description: Read the stored dictionary in place, so that the first request of a new isolate stays well below the 10 ms CPU limit of the free plan.
 x-wayfinder-type: task
-x-wayfinder-status: claimed
+x-wayfinder-status: resolved
 x-wayfinder-blocked-by: ["02"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T11:32:18+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T11:34:41+09:00" }
 ---
 
 # 09 — A cheaper first request
@@ -126,3 +126,6 @@ So both changes were needed.
 - The comment of `migrations/0001_dictionary.sql` names the new method
   (comment only; no schema change).
 
+### CTO review
+
+All checks run again: formatting, clippy native and wasm32, audit, documentation, 66 tests, end-to-end 74 of 74, Next.js lint and types. Ten rounds of `scripts/cpu.sh`: first request 4.52 to 4.99 ms, median 4.67 ms. The two choices are accepted: no hash check of the text, and the term order is checked at the first `translate`.
