@@ -57,7 +57,6 @@ pub(crate) async fn get(call: &Call<'_>) -> worker::Result<Answer> {
 /// `id` of the last statement of the create batch.
 #[derive(Deserialize)]
 struct Created {
-    #[allow(dead_code, reason = "only the number of rows counts")]
     id: i64,
 }
 
@@ -129,20 +128,46 @@ async fn create(
     let stored = batch(&call.db()?, &statements)
         .await
         .and_then(|results| batch_rows::<Created>(&results, statements.len() - 1));
-    let rows = list(call, session).await.unwrap_or(rows);
     match stored.as_deref() {
-        Ok([_]) => Ok(page(
-            call,
-            session,
-            &rows,
-            200,
-            None,
-            Some(token.reveal()),
-            "",
-        )),
+        Ok([created]) => {
+            let Ok(rows) = list(call, session).await else {
+                console_error!("key create: the list after it failed");
+                return Ok(page(
+                    call,
+                    session,
+                    &rows,
+                    503,
+                    Some(key_notices::MAYBE),
+                    None,
+                    typed,
+                ));
+            };
+            if keys::show_new_key(created.id, &rows) {
+                Ok(page(
+                    call,
+                    session,
+                    &rows,
+                    200,
+                    None,
+                    Some(token.reveal()),
+                    "",
+                ))
+            } else {
+                Ok(page(
+                    call,
+                    session,
+                    &rows,
+                    409,
+                    Some(key_notices::REPLACED),
+                    None,
+                    typed,
+                ))
+            }
+        }
         // Failed, lost, or no row: maybe stored, never shown, never retried.
         _ => {
             console_error!("key create: unknown outcome");
+            let rows = list(call, session).await.unwrap_or(rows);
             Ok(page(
                 call,
                 session,

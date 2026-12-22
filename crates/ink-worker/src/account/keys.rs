@@ -90,6 +90,17 @@ pub fn create_allowed(posted_seen: &str, rows: &[KeyRow]) -> bool {
     posted_seen == seen(rows)
 }
 
+/// Whether the answer of a create may show its new key (row `created`):
+/// only while the list read after the create has it active. Two creates
+/// at the same time both pass [`create_allowed`]; the later batch revokes
+/// the key of the earlier one, which must then not be shown as working.
+/// A revoke after this read is still possible (ACCOUNTS.md, "Known
+/// limits").
+pub fn show_new_key(created: i64, rows: &[KeyRow]) -> bool {
+    rows.iter()
+        .any(|row| row.id == created && row.revoked_at.is_none())
+}
+
 /// The name of a new key: the typed name, trimmed, or [`DEFAULT_NAME`].
 /// `api_tokens::sql::create` checks it (at most 100 bytes, no control
 /// character).
@@ -138,6 +149,16 @@ mod tests {
         // Every key revoked after the page was made.
         let revoked = [row(2, true)];
         assert!(!create_allowed("2", &revoked));
+    }
+
+    #[test]
+    fn a_new_key_shows_only_while_it_is_active() {
+        // Two creates at the same time: the second revoked the first.
+        let after = [row(5, false), row(4, true), row(2, true)];
+        assert!(show_new_key(5, &after));
+        assert!(!show_new_key(4, &after));
+        // Missing from the list (another request, or a lost read).
+        assert!(!show_new_key(9, &after));
     }
 
     #[test]

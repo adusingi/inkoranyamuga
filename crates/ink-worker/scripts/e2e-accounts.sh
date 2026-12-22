@@ -123,6 +123,28 @@ r=$(post a 198.51.100.1 /get-api-key action=revoke "csrf=$csrf" "id=$id2")
 check "the owner revokes the key" 200 "$(status "$r")"
 check "a revoked key is refused" 401 "$(api "$key2" '/api/terms?q=computer')"
 
+# Two equal creates at the same time: both can pass the guard (ACCOUNTS.md,
+# "Known limits"); the account still ends with one active key, and an
+# answer shows its key only while the list after the create has it active.
+racers=()
+for n in 1 2; do
+  curl -sk -b "$WORK/jars/a" -o "$WORK/race-$n" -w '%{http_code}' -H "CF-Connecting-IP: 198.51.100.1" \
+    -H "Origin: $ORIGIN" -H "Sec-Fetch-Site: same-origin" --data-urlencode action=create \
+    --data-urlencode "csrf=$csrf" --data-urlencode seen=none "$ORIGIN/get-api-key" > "$WORK/race-$n.status" &
+  racers+=("$!")
+done
+wait "${racers[@]}"
+check "two creates at the same time leave one active key" 1 \
+  "$(sql "SELECT count(*) FROM api_tokens WHERE principal = 'reader.code@example.com' AND revoked_at IS NULL")"
+working=0; stale=0
+for n in 1 2; do
+  shown=$(cp "$WORK/race-$n" "$WORK/body" && new_key)
+  [ -z "$shown" ] && continue
+  if [ "$(api "$shown" '/api/terms?q=computer')" = 200 ]; then working=$((working + 1)); else stale=$((stale + 1)); fi
+done
+check "the answer of the create that won shows a working key" 1 "$working"
+echo "info two creates: statuses $(cat "$WORK/race-1.status") $(cat "$WORK/race-2.status"), shown keys that no longer work: $stale"
+
 # --- 3. sign-in by link, opened in another browser -------------------------------
 post l 198.51.100.4 /sign-in email=reader.link@example.com > /dev/null
 link=$(mail reader.link@example.com link); query="${link#*\?}"
