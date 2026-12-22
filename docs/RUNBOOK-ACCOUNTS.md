@@ -1,8 +1,8 @@
 ---
 type: Runbook
 title: RUNBOOK — accounts in the Worker (sign-in, keys, contact)
-description: Settings, secrets, local set-up, the import of the old API keys with its check, logs that must stay off for sign-in, and the rate limiting rule in the Cloudflare zone, for the account part of the Rust Worker.
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T16:46:26+09:00" }
+description: Settings, secrets, local set-up, the rules of the import of the old API keys (steps in RUNBOOK-CLOUDFLARE), logs that must stay off for sign-in, and the rate limiting rule in the Cloudflare zone, for the account part of the Rust Worker.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T17:35:00+09:00" }
 ---
 
 # RUNBOOK — accounts in the Worker
@@ -24,8 +24,8 @@ example.
 | `EMAIL_FROM`, `EMAIL_FROM_NAME` | variable | In `wrangler.jsonc`: `noreply@mobayilo.com`, `Inkoranyamuga`. |
 | `APP_DEPLOYMENT`, `MAILPIT_ENABLED`, `MAILPIT_URL` | variable | Local only: `development`, `true`, `http://127.0.0.1:8025`. Never in production: a missing `APP_DEPLOYMENT` is production, which refuses Mailpit. |
 
-Set a secret with `npx wrangler secret put <NAME>` (from
-`crates/ink-worker`).
+Set a secret with `npx wrangler secret put <NAME> --env <preview|production>`
+(from `crates/ink-worker`; `docs/RUNBOOK-CLOUDFLARE.md`).
 
 ## Local set-up
 
@@ -38,29 +38,26 @@ with its own Mailpit (ports 8793 and 18026).
 
 ## Import of the old keys
 
-Once, before any key is made in the Worker, and after key changes in the
-old app have stopped. `SHOW timezone;` in the old database must say
-`UTC`, because the old times have no zone. Both files stay outside the
-repository. The SQL is a new file (mode 0600); revoked keys are not
-imported; the report holds counts only.
+The steps, with the machine of each command, two exports (before and
+after the switch) and their checks: `docs/RUNBOOK-CLOUDFLARE.md`, Part C.
+The rules that hold for every run:
 
-```bash
-umask 077    # new files of this shell get mode 0600 (owner only), api_keys.csv too
-mkdir -p ~/import
-docker exec -i -e PGOPTIONS='-c datestyle=ISO' <db-container> psql -U postgres -d inkoranyamuga \
-  -c "\copy (SELECT key_hash, key_prefix, name, email, created_at, revoked_at FROM api_keys ORDER BY id) TO STDOUT WITH (FORMAT csv, HEADER true)" \
-  > ~/import/api_keys.csv
-cargo xtask import-keys ~/import/api_keys.csv ~/import/api_keys.sql
-cd crates/ink-worker
-npx wrangler d1 execute DB --remote --file ~/import/api_keys.sql
-npx wrangler d1 execute DB --remote --command "SELECT count(*) AS keys FROM api_tokens WHERE app = 'inkoranyamuga'"
-```
-
-On a first import, `keys` must be equal to "statements written" in the
-report of `import-keys`. If it is not, stop: a digest was already stored
-(for another address or app) and the database did not take that row. Find
-the row before the switch. A second run of the same file changes nothing.
-Delete both files after the check.
+- Before the import, the count of keys of the app in D1 must be `0`; if
+  not, stop.
+- `SHOW timezone;` in the old database must say `UTC`, because the old
+  times have no zone.
+- The export goes over `ssh` straight into a file on the computer with
+  the repository; no copy stays on the server.
+- `cargo xtask import-keys <export.csv> <out.sql>` writes the import and
+  its check (`<out>.check.sql`: one `SELECT` of counts and row numbers of
+  the export, never an address, a hint or a hash). `--revokes` writes the
+  revokes of a later export and their check. Each file is new, mode 0600,
+  and outside the repository; revoked keys are not imported; the report
+  holds counts only.
+- The check runs with `wrangler d1 execute … --command`: a remote `--file`
+  returns no rows. `failed_rows` (or `active_rows` for revokes) must be
+  empty.
+- Delete every file after the checks.
 
 ## Logs: never with the link token
 

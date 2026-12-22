@@ -2,7 +2,7 @@
 type: Runbook
 title: RUNBOOK — Inkoranyamuga Online Dictionary
 description: How to set up, run, seed, deploy and troubleshoot Inkoranyamuga.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T16:30:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T17:35:00+09:00" }
 ---
 
 # RUNBOOK — Inkoranyamuga Online Dictionary
@@ -201,7 +201,10 @@ curl -sk 'https://localhost:8791/llms.txt'
   says `PUBLIC_ORIGIN: Missing`. `npm run dev` passes
   `https://localhost:8791`. It is never taken from the `Host` header.
 - Rate limits are the seven `ratelimits` bindings of `wrangler.jsonc`
-  (namespace ids 2031 to 2037); they work in local mode too.
+  (namespace ids 2031 to 2037; 2131 to 2137 for the preview); they work in
+  local mode too. The top level of `wrangler.jsonc` is the local Worker
+  `inkoranyamuga-local`; deploys always name `--env preview` or
+  `--env production`.
 
 - The seed is idempotent: run it again after a change of
   `data/dictionary.json`; an unchanged file changes no row.
@@ -215,6 +218,13 @@ curl -sk 'https://localhost:8791/llms.txt'
   and python-utcp (needs `uv`). `bash scripts/e2e-accounts.sh` tests
   sign-in, keys, the import and contact with its own Mailpit (ports 8793
   and 18026).
+
+### The Worker on Cloudflare (preview and production)
+
+The environments `preview` and `production` of `wrangler.jsonc`, the
+preflight before a deploy, the smoke test after it, CPU time on
+Cloudflare, the comparison with the old site and the import of the old
+keys, step by step: `docs/RUNBOOK-CLOUDFLARE.md`.
 
 ### Accounts in the Worker (sign-in, keys, contact)
 
