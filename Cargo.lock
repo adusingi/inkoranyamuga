@@ -272,9 +272,11 @@ version = "0.1.0"
 dependencies = [
  "form_urlencoded",
  "ink-core",
+ "js-sys",
  "percent-encoding",
  "serde",
  "serde_json",
+ "wasm-bindgen",
  "worker",
 ]
 
