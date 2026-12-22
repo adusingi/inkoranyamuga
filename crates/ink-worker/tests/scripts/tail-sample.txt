@@ -1,0 +1,234 @@
+Some line that wrangler may print first
+{
+    "wallTime": 48,
+    "cpuTime": 7.25,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptName": "example-worker",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [
+        {
+            "message": [
+                "log with a brace } and a quote \" inside"
+            ],
+            "level": "log",
+            "timestamp": 1
+        }
+    ],
+    "eventTimestamp": 1767225600000,
+    "event": {
+        "request": {
+            "url": "https://worker.example/api/v1/terms?q=made-up-query&token=made-up-token",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "cookie": "session=made-up-cookie-value",
+                "x-cpu-probe": "feedc0de01-0"
+            },
+            "cf": {
+                "colo": "XXX"
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 2,
+    "cpuTime": 0.61,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptName": "example-worker",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [
+        {
+            "message": [
+                "log with a brace } and a quote \" inside"
+            ],
+            "level": "log",
+            "timestamp": 1
+        }
+    ],
+    "eventTimestamp": 1767225600000,
+    "event": {
+        "request": {
+            "url": "https://worker.example/api/v1/terms?q=made-up-query",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "cookie": "session=made-up-cookie-value",
+                "x-cpu-probe": "feedc0de01-1"
+            },
+            "cf": {
+                "colo": "XXX"
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 3,
+    "cpuTime": 0.83,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptName": "example-worker",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [
+        {
+            "message": [
+                "log with a brace } and a quote \" inside"
+            ],
+            "level": "log",
+            "timestamp": 1
+        }
+    ],
+    "eventTimestamp": 1767225600000,
+    "event": {
+        "request": {
+            "url": "https://worker.example/api/v1/terms?q=made-up-query",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "cookie": "session=made-up-cookie-value",
+                "x-cpu-probe": "feedc0de01-2"
+            },
+            "cf": {
+                "colo": "XXX"
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 14,
+    "cpuTime": 11.5,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "exceededCpu",
+    "scriptName": "example-worker",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [
+        {
+            "message": [
+                "log with a brace } and a quote \" inside"
+            ],
+            "level": "log",
+            "timestamp": 1
+        }
+    ],
+    "eventTimestamp": 1767225600000,
+    "event": {
+        "request": {
+            "url": "https://worker.example/?q=made-up-query",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "cookie": "session=made-up-cookie-value",
+                "x-cpu-probe": "feedc0de01-3"
+            },
+            "cf": {
+                "colo": "XXX"
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 3,
+    "cpuTime": 3.0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptName": "example-worker",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [
+        {
+            "message": [
+                "log with a brace } and a quote \" inside"
+            ],
+            "level": "log",
+            "timestamp": 1
+        }
+    ],
+    "eventTimestamp": 1767225600000,
+    "event": {
+        "request": {
+            "url": "https://worker.example/api/v1/terms",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "cookie": "session=made-up-cookie-value",
+                "x-cpu-probe": "otherrun00-4"
+            },
+            "cf": {
+                "colo": "XXX"
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "wallTime": 3,
+    "cpuTime": 3.0,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptName": "example-worker",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [
+        {
+            "message": [
+                "log with a brace } and a quote \" inside"
+            ],
+            "level": "log",
+            "timestamp": 1
+        }
+    ],
+    "eventTimestamp": 1767225600000,
+    "event": {
+        "request": {
+            "url": "https://worker.example/api/v1/terms",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "cookie": "session=made-up-cookie-value",
+                "x-cpu-probe": "not a probe"
+            },
+            "cf": {
+                "colo": "XXX"
+            }
+        },
+        "response": {
+            "status": 200
+        }
+    }
+}
+{
+    "outcome": "ok",
+    "cpuTime": 1.0,
+    "wallTime": 2,
+    "event": {
+        "cron": "17 3 * * *",
+        "scheduledTime": 1
+    },
+    "logs": [],
+    "exceptions": []
+}
