@@ -140,8 +140,22 @@ fn join(terms: &[String], out: &mut String) {
     }
 }
 
-/// The key of a term for [`Index::translate`]: no surrounding white space,
-/// lower case.
+/// The quote characters that one term can have in several forms: the ASCII
+/// apostrophe and the forms that `normalizeQuotes` of `scripts/seed.ts`
+/// replaces. The key writes all of them as `’`.
+const QUOTES: [char; 7] = ['\'', '‘', '’', '‚', '‛', '`', '´'];
+
+/// The key of a term for [`Index::translate`]: lower case, no surrounding
+/// white space, each run of white space as one space, each quote as `’`.
 pub(crate) fn term_key(term: &str) -> String {
-    term.trim().to_lowercase()
+    let mut key = String::with_capacity(term.len());
+    for word in term.split_whitespace() {
+        if !key.is_empty() {
+            key.push(' ');
+        }
+        for c in word.chars().flat_map(char::to_lowercase) {
+            key.push(if QUOTES.contains(&c) { '’' } else { c });
+        }
+    }
+    key
 }

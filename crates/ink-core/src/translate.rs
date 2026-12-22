@@ -6,7 +6,10 @@ use crate::index::{Index, term_key};
 impl Index {
     /// The entries that have `term` as one of their English or French terms.
     ///
-    /// The match is exact, but ignores case and surrounding white space.
+    /// The match is exact, but ignores case and surrounding white space; a
+    /// run of white space is one space, and the quote forms `'`, `‘`, `’`,
+    /// `‚`, `‛`, `` ` `` and `´` are equal (171 English and French terms
+    /// have a quote, in two forms).
     /// One term can belong to several entries (60 English terms do); all of
     /// them come back, each once, in headword order.
     ///
