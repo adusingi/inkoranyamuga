@@ -1,9 +1,83 @@
 //! `translate`: from an English or French term to the Kinyarwanda entries.
+//!
+//! The terms are kept in one order: by key (see [`term_key`]), then by the
+//! headword order of their entry, then by string number. The writer
+//! stores this order; the first `translate` of an index checks it with
+//! one comparison for each term and no allocation, and builds it again
+//! when it is wrong, so a damaged order never gives a wrong answer.
 
-use crate::dictionary::Entry;
-use crate::index::{Index, term_key};
+use std::cmp::Ordering;
+
+use crate::index::{Index, Record, TERMS, pos};
+use crate::view::EntryView;
+
+/// The quote characters that one term can have in several forms: the ASCII
+/// apostrophe and the forms that `normalizeQuotes` of `scripts/seed.ts`
+/// replaces. The key writes all of them as `’`.
+const QUOTES: [char; 7] = ['\'', '‘', '’', '‚', '‛', '`', '´'];
+
+/// The characters of [`term_key`], without allocation.
+fn key_chars(term: &str) -> impl Iterator<Item = char> + '_ {
+    term.split_whitespace().enumerate().flat_map(|(i, word)| {
+        let space = (i > 0).then_some(' ');
+        let word = word.chars().flat_map(char::to_lowercase);
+        space
+            .into_iter()
+            .chain(word.map(|c| if QUOTES.contains(&c) { '’' } else { c }))
+    })
+}
+
+/// The key of a term: lower case, no surrounding white space, each run of
+/// white space as one space, each quote as `’`.
+pub(crate) fn term_key(term: &str) -> String {
+    key_chars(term).collect()
+}
+
+/// The string numbers of the terms of each entry: `(k, entry position)`.
+fn term_strings(records: &[Record]) -> impl Iterator<Item = (u32, u32)> + '_ {
+    records.iter().enumerate().flat_map(|(i, r)| {
+        let first = r.first + TERMS;
+        (first..first + r.english + r.french).map(move |k| (k, pos(i)))
+    })
+}
+
+/// The term order of `records`, sorted with one key for each term;
+/// `string(k)` is string `k`.
+pub(crate) fn sort_terms<'a>(
+    records: &[Record],
+    rank: &[u32],
+    string: impl Fn(u32) -> &'a str,
+) -> Vec<u32> {
+    let rank_of = |i: u32| rank.get(i as usize).copied().unwrap_or(u32::MAX);
+    let mut keyed: Vec<(String, u32, u32)> = term_strings(records)
+        .map(|(k, i)| (term_key(string(k)), rank_of(i), k))
+        .collect();
+    keyed.sort_unstable();
+    keyed.into_iter().map(|(_, _, k)| k).collect()
+}
 
 impl Index {
+    /// The order of two terms (string numbers).
+    fn compare_terms(&self, a: u32, b: u32) -> Ordering {
+        let rank = |k| self.rank.get(self.entry_of(k) as usize).copied();
+        key_chars(self.string(a))
+            .cmp(key_chars(self.string(b)))
+            .then_with(|| rank(a).cmp(&rank(b)))
+            .then(a.cmp(&b))
+    }
+
+    /// The checked term order.
+    fn term_order(&self) -> &[u32] {
+        let rebuilt = self.term_order.get_or_init(|| {
+            let stored = &self.parts.term_order;
+            let sorted = stored
+                .windows(2)
+                .all(|w| self.compare_terms(w[0], w[1]) == Ordering::Less);
+            (!sorted).then(|| sort_terms(&self.parts.records, &self.rank, |k| self.string(k)))
+        });
+        rebuilt.as_deref().unwrap_or(&self.parts.term_order)
+    }
+
     /// The entries that have `term` as one of their English or French terms.
     ///
     /// The match is exact, but ignores case and surrounding white space; a
@@ -23,16 +97,19 @@ impl Index {
     /// assert!(index.translate("ordina").is_empty());
     /// # Ok::<(), ink_core::LoadError>(())
     /// ```
-    pub fn translate(&self, term: &str) -> Vec<&Entry> {
+    pub fn translate(&self, term: &str) -> Vec<EntryView<'_>> {
         let key = term_key(term);
-        let terms = self.terms();
-        let start = terms.partition_point(|(k, _)| k.as_str() < key.as_str());
-        let mut found: Vec<&Entry> = Vec::new();
-        for (k, i) in &terms[start..] {
-            if *k != key {
+        let order = self.term_order();
+        let key_of = |k: u32| key_chars(self.string(k));
+        let start = order.partition_point(|&k| key_of(k).lt(key.chars()));
+        let mut found: Vec<EntryView<'_>> = Vec::new();
+        for &k in order.get(start..).unwrap_or_default() {
+            if !key_of(k).eq(key.chars()) {
                 break;
             }
-            let entry = self.entry(*i);
+            let Some(entry) = self.entry(self.entry_of(k)) else {
+                continue;
+            };
             // Sorted by headword order, so a repeat is next to its twin.
             if found.last().is_none_or(|last| last.id != entry.id) {
                 found.push(entry);

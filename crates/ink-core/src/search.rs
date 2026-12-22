@@ -1,10 +1,10 @@
 //! `search()` of `src/lib/search.ts`: trigram search, letter browse, domain
 //! filter, pages and totals.
 
-use crate::dictionary::Entry;
 use crate::index::Index;
 use crate::text::{browse_letter, js_trim};
 use crate::trigram::trigrams;
+use crate::view::EntryView;
 
 /// `MIN_SIMILARITY` of `search.ts`. PostgreSQL compares `similarity()`
 /// (`real`) with this untyped parameter as `real`, so the comparison is in
@@ -28,7 +28,7 @@ pub struct SearchOptions<'a> {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Hit<'a> {
     /// The entry.
-    pub entry: &'a Entry,
+    pub entry: EntryView<'a>,
     /// `(similarity(headword) * 2 + similarity(english) + similarity(french)) / 4`
     /// in 64-bit floats, as PostgreSQL computes it; `None` when browsing.
     pub score: Option<f64>,
@@ -57,10 +57,10 @@ enum DomainFilter {
 }
 
 impl DomainFilter {
-    fn keeps(self, entry: &Entry) -> bool {
+    fn keeps(self, domain_id: u32) -> bool {
         match self {
             Self::All => true,
-            Self::Only(id) => entry.domain_id == id,
+            Self::Only(id) => domain_id == id,
             Self::Nothing => false,
         }
     }
@@ -75,7 +75,7 @@ impl Index {
     /// - Any other query keeps the entries where the headword, the English
     ///   terms or the French terms have a similarity above 0.05, ordered by
     ///   score (highest first), then headword.
-    /// - Equal headwords (and scores) are ordered by [`Entry::id`]. PostgreSQL
+    /// - Equal headwords (and scores) are ordered by [`EntryView::id`]. PostgreSQL
     ///   gives them in no fixed order; this is the one stable choice.
     pub fn search<'a>(&'a self, query: &str, options: &SearchOptions<'_>) -> SearchPage<'a> {
         let page = u64::try_from(options.page.unwrap_or(1).max(1)).unwrap_or(1);
@@ -87,7 +87,7 @@ impl Index {
         let domain = match options.domain.map(js_trim).filter(|d| !d.is_empty()) {
             None => DomainFilter::All,
             Some(name) => self
-                .dictionary
+                .parts
                 .domains
                 .iter()
                 .find(|d| d.name == name)
@@ -110,16 +110,18 @@ impl Index {
             .and_then(browse_letter)
             .map(|c| c.to_ascii_lowercase());
         let mut total = 0;
-        let mut hits = Vec::with_capacity(take.min(self.by_headword.len()));
-        for &i in &self.by_headword {
-            let entry = self.entry(i);
-            if !domain.keeps(entry) {
+        let mut hits = Vec::with_capacity(take.min(self.len()));
+        for &i in &self.parts.by_headword {
+            if !domain.keeps(self.domain_of(i)) {
                 continue;
             }
-            if letter.is_some() && self.first_lower[i as usize] != letter {
+            if letter.is_some() && self.first_lower.get(i as usize).copied().flatten() != letter {
                 continue;
             }
-            if total >= offset && hits.len() < take {
+            if total >= offset
+                && hits.len() < take
+                && let Some(entry) = self.entry(i)
+            {
                 hits.push(Hit { entry, score: None });
             }
             total += 1;
@@ -145,11 +147,12 @@ impl Index {
             return (Vec::new(), 0);
         }
         let mut scored: Vec<(f64, u32)> = Vec::new();
-        for (i, fields) in self.fields.iter().enumerate() {
+        for (i, record) in self.parts.records.iter().enumerate() {
             let i = u32::try_from(i).unwrap_or(u32::MAX);
-            if !domain.keeps(self.entry(i)) {
+            if !domain.keeps(record.domain_id) {
                 continue;
             }
+            let fields = &record.fields;
             let h = crate::trigram::similarity_of(self.set(&fields.headword), &q);
             let e = crate::trigram::similarity_of(self.set(&fields.english), &q);
             let f = crate::trigram::similarity_of(self.set(&fields.french), &q);
@@ -169,9 +172,11 @@ impl Index {
             .iter()
             .skip(offset)
             .take(take)
-            .map(|&(score, i)| Hit {
-                entry: self.entry(i),
-                score: Some(score),
+            .filter_map(|&(score, i)| {
+                Some(Hit {
+                    entry: self.entry(i)?,
+                    score: Some(score),
+                })
             })
             .collect();
         (hits, total)

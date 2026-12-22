@@ -53,8 +53,8 @@ pub struct Dictionary {
     pub domains: Vec<Domain>,
 }
 
-/// The JSON is not an array of dictionary entries, or not a valid stored
-/// form (see [`Dictionary::to_stored_json`]).
+/// The JSON is not an array of dictionary entries, or the text is not a
+/// valid stored form (see [`Index::to_stored`](crate::Index::to_stored)).
 #[derive(Debug)]
 pub struct LoadError(pub(crate) LoadProblem);
 
@@ -63,7 +63,7 @@ pub struct LoadError(pub(crate) LoadProblem);
 pub(crate) enum LoadProblem {
     /// The text is not JSON of the expected shape.
     Json(serde_json::Error),
-    /// The stored form is JSON, but breaks one of its rules.
+    /// The stored form breaks one of its rules.
     Stored(&'static str),
 }
 

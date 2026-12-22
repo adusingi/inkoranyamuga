@@ -29,8 +29,7 @@ fn run(args: &[String]) -> Result<String, String> {
     let json =
         std::fs::read_to_string(&source).map_err(|e| format!("{}: {e}", source.display()))?;
     let dict = ink_core::Dictionary::from_json(&json).map_err(|e| e.to_string())?;
-    let index = ink_core::Index::new(dict);
-    let seed = seed::seed(&index);
+    let seed = seed::seed(&dict);
     seed::check(&seed)?;
     let sql = seed.sql();
     if let Some(dir) = out.parent() {
@@ -45,8 +44,8 @@ fn run(args: &[String]) -> Result<String, String> {
         "{}: data version {}, {} entries, {} domains, {} pieces, {} statements, longest {} bytes",
         out.display(),
         seed.version,
-        index.dictionary().entries.len(),
-        index.dictionary().domains.len(),
+        dict.entries.len(),
+        dict.domains.len(),
         seed.chunks.len(),
         seed.statements.len(),
         seed.longest_statement()

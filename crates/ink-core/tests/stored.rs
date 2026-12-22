@@ -1,6 +1,7 @@
-//! The stored form of the index (`Index::to_stored_json`), which the seed
+//! The stored form of the index (`Index::to_stored`), which the seed
 //! writes to D1 and the Worker reads back. The golden test (`golden.rs`)
-//! also runs every PostgreSQL case on an index read from this form.
+//! also runs every PostgreSQL case on an index read from this form, and
+//! `damaged.rs` reads damaged texts.
 
 #![allow(
     clippy::unwrap_used,
@@ -17,48 +18,124 @@ fn built() -> Index {
 
 #[test]
 fn the_stored_form_is_deterministic_and_reads_back() {
-    let stored = built().to_stored_json();
-    assert_eq!(stored, built().to_stored_json());
-    let read = Index::from_stored_json(&stored).unwrap();
-    assert_eq!(read.dictionary(), built().dictionary());
-    // Written again from the read index: the same text.
-    assert_eq!(read.to_stored_json(), stored);
+    let stored = built().to_stored();
+    assert_eq!(stored, built().to_stored());
+    let read = Index::from_stored(stored.clone()).unwrap();
+    assert!(read.entries().eq(built().entries()));
+    assert_eq!(read.domains(), built().domains());
+    let dict = Dictionary::from_json(DICTIONARY).unwrap();
+    let entries: Vec<_> = read.entries().map(|e| e.to_entry()).collect();
+    assert_eq!(entries, dict.entries);
+    assert_eq!(read.to_stored(), stored);
 }
+
+const GOOD: &str = "ink-index/2|BBBNBBAADBAABBABCCAAF|ICBhIGEgICBlIGUg|Isakazamakurux-1Aed";
 
 #[test]
 fn the_stored_form_has_this_layout() {
     let json = r#"[{"entry_id":"x-1","headword_kin":"A","english_terms":["e"],
         "french_terms":[],"domain":"Isakazamakuru.","definition_kin":"d"}]"#;
-    let stored = Index::new(Dictionary::from_json(json).unwrap()).to_stored_json();
-    // "  a" "  e" " a " " e ": 0x202061 0x202065 0x206120 0x206520.
-    assert_eq!(
-        stored,
-        r#"{"format":1,"domains":[[1,"Isakazamakuru"]],"entries":[[1,"x-1","A",null,null,["e"],[],"d",null,null,1,[2,2,0]]],"trigrams":"ICBhIGEgICBlIGUg"}"#
-    );
+    let stored = Index::new(Dictionary::from_json(json).unwrap()).to_stored();
+    // Numbers: 1 domain, 1 entry; domain 1, 13 bytes; entry 1, domain 1,
+    // no page, no year, 3, 1, no pronunciation, no synonym, 1 English term
+    // of 1 byte, 0 French terms, definition 1; trigrams 2, 2, 0; headword
+    // order 0; term order: string 5 (after the domain and 4 entry strings).
+    // Trigrams "  a" " a " "  e" " e ": 0x202061 0x206120 0x202065 0x206520.
+    assert_eq!(stored, GOOD);
+}
+
+fn error(text: String) -> String {
+    match Index::from_stored(text) {
+        Ok(_) => "no error".to_owned(),
+        Err(e) => e.to_string(),
+    }
 }
 
 #[test]
 fn a_wrong_stored_form_is_an_error() {
-    let good = r#"{"format":1,"domains":[[1,"D"]],"entries":[[1,"x-1","A",null,null,[],[],"d",null,null,1,[2,0,0]]],"trigrams":"ICBhIGEg"}"#;
-    assert!(Index::from_stored_json(good).is_ok());
-    let wrong = [
-        good.replace(r#""format":1"#, r#""format":2"#),
-        good.replace("[[1,\"D\"]]", "[[2,\"D\"]]"),
-        good.replace(",1,[2,0,0]", ",2,[2,0,0]"),
-        good.replace("[2,0,0]", "[3,0,0]"),
-        good.replace("[2,0,0]", "[1,0,0]"),
-        good.replace("ICBhIGEg", "IGEgICBh"),
-        good.replace("ICBhIGEg", "ICBhIGE="),
-        good.replace("ICBhIGEg", "ICBhIGE"),
-        good[..good.len() / 2].to_owned(),
+    assert!(Index::from_stored(GOOD.to_owned()).is_ok());
+    let cases = [
+        ("ink-index/2|", "ink-index/1|", "unknown format"),
+        ("|Isak", "Isak", "the text is cut"),
+        ("|BBBN", "|BBCN", "domain ids are not 1, 2, 3 …"),
+        ("NBBAAD", "NABAAD", "entry ids do not grow"),
+        ("NBBAAD", "NBCAAD", "an entry names an unknown domain"),
+        // A headword of 2 bytes: the last string ends after the text.
+        ("AADBAA", "AADCAA", "a string does not end inside the text"),
+        // A headword of 1 byte that is "é", 2 bytes.
+        ("x-1Aed", "x-1éd", "a string does not end inside the text"),
+        // A definition of 0 bytes: one byte is left over.
+        (
+            "ABCCAAF|",
+            "AACCAAF|",
+            "the strings do not end at the end of the text",
+        ),
+        (
+            "Aed",
+            "Aedx",
+            "the strings do not end at the end of the text",
+        ),
+        ("ABCCAAF|", "ABCCBAF|", "the trigram counts do not fit"),
+        ("ABCCAAF|", "ABCBAAF|", "the trigram counts do not fit"),
+        (
+            "ICBhIGEg",
+            "IGEgICBh",
+            "a trigram set is not sorted and unique",
+        ),
+        (
+            "IGUg|",
+            "IGU|",
+            "the trigram text is not groups of 4 digits",
+        ),
+        (
+            "IGUg|",
+            "IGU=|",
+            "the trigram text is not groups of 4 digits",
+        ),
+        ("CCAAF|", "CCAA|", "the numbers are cut or not varints"),
+        ("CCAAF|", "CC=AF|", "the numbers are cut or not varints"),
+        // A number with a leading zero group: "gB" is 1 in two digits.
+        ("|BBBN", "|gBBBN", "the numbers are cut or not varints"),
+        ("|BBBN", "|B//////////BBN", "a number does not fit"),
+        (
+            "CCAAF|",
+            "CCABF|",
+            "the headword order is not each entry once",
+        ),
+        // String 4 is the synonym, not a term.
+        ("CCAAF|", "CCAAE|", "the term order is not each term once"),
+        (
+            "CCAAF|",
+            "CCAAFA|",
+            "the numbers do not end after the term order",
+        ),
     ];
-    for text in wrong {
-        assert!(Index::from_stored_json(&text).is_err(), "{text}");
+    for (from, to, rule) in cases {
+        assert!(GOOD.contains(from), "{from}");
+        let text = GOOD.replacen(from, to, 1);
+        let want = format!("invalid stored dictionary: {rule}");
+        assert_eq!(error(text.clone()), want, "{text}");
     }
-    let two = r#"{"format":1,"domains":[[1,"D"]],"entries":[[2,"x-2","A",null,null,[],[],"d",null,null,1,[0,0,0]],[2,"x-1","B",null,null,[],[],"d",null,null,1,[0,0,0]]],"trigrams":""}"#;
-    let err = Index::from_stored_json(two).err().unwrap();
     assert_eq!(
-        err.to_string(),
-        "invalid stored dictionary: entry ids do not grow"
+        error(String::new()),
+        "invalid stored dictionary: unknown format"
+    );
+}
+
+#[test]
+fn the_headword_order_is_checked() {
+    let json = r#"[{"entry_id":"x-1","headword_kin":"B","english_terms":[],
+        "french_terms":[],"domain":"Isakazamakuru.","definition_kin":"d"},
+        {"entry_id":"x-2","headword_kin":"A","english_terms":[],
+        "french_terms":[],"domain":"Isakazamakuru.","definition_kin":"d"}]"#;
+    let stored = Index::new(Dictionary::from_json(json).unwrap()).to_stored();
+    let body = stored.strip_prefix("ink-index/2|").unwrap();
+    let (numbers, rest) = body.split_once('|').unwrap();
+    // The order is the last two numbers: entry 2 ("A"), then entry 1.
+    assert!(numbers.ends_with("BA"), "{numbers}");
+    let swapped = format!("ink-index/2|{}AB|{rest}", &numbers[..numbers.len() - 2]);
+    assert_eq!(
+        error(swapped),
+        "invalid stored dictionary: the headword order is not the order of the headwords"
     );
 }
