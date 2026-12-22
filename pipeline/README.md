@@ -2,10 +2,11 @@
 type: Readme
 title: Dictionary data pipeline
 description: Scripts that build data/dictionary.json from the RCHA PDF.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T09:58:55+09:00" }
 ---
 
 # Dictionary data pipeline
+
+Maintained by adusingi. AI tools wrote much of the code.
 
 These scripts read the RCHA publication *Inkoranyamuga y'ikoranabuhanga* (2026)
 and write `data/dictionary.json`. The repository contains this file, so you
