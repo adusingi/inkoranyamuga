@@ -84,7 +84,7 @@ impl Sets {
 /// The stored text of `dict` and the parts of its index.
 ///
 /// Positions are `u32`: a text above 4 GiB gives wrong positions, which
-/// [`super::read`] refuses.
+/// [`read`](super::read()) refuses.
 pub(crate) fn write(dict: &Dictionary) -> Parts {
     let mut w = Writer {
         numbers: String::new(),
