@@ -6,10 +6,10 @@
 use mail_delivery::Message;
 use passwordless_auth::sql::{self, SendSubject};
 use passwordless_auth::{
-    ChallengePolicy, PENDING_COOKIE, SendDecision, SendLimits, issue as issue_challenge,
-    session_digest,
+    ChallengePolicy, PENDING_COOKIE, SendDecision, SendLimits, SendRefusal,
+    issue as issue_challenge, session_digest,
 };
-use rate_limit::ClientKey;
+use rate_limit::{ClientKey, NetworkKey};
 use serde::Deserialize;
 use worker::console_error;
 
@@ -96,12 +96,17 @@ pub(crate) async fn issue(call: &Call<'_>) -> worker::Result<Answer> {
     let address_digest = keys.limit_subject(APP, "address", &address);
     let client = ClientKey::from_address(call.address.as_deref());
     let client_digest = keys.limit_subject(APP, "client", client.as_str());
+    // The IPv6 /48 or the IPv4 address: 200 emails a day for one network
+    // (kit 0.3.0, `SendLimits::network_per_day`).
+    let network = NetworkKey::from_address(call.address.as_deref());
+    let network_digest = keys.limit_subject(APP, "network", network.as_str());
     let previous =
         form::cookie(call.cookie.as_deref(), PENDING_COOKIE).map(|token| session_digest(&token));
     let subject = SendSubject {
         limits: SendLimits::default(),
         address_digest: &address_digest,
         client_digest: &client_digest,
+        network_digest: &network_digest,
     };
     let stored = batch(
         &call.db()?,
@@ -118,7 +123,15 @@ pub(crate) async fn issue(call: &Call<'_>) -> worker::Result<Answer> {
     let delivery = match new.decide(stored.as_deref().map_err(|_| ())) {
         SendDecision::Send(delivery) => delivery,
         // A limit is reached: send nothing, show the same neutral page.
-        SendDecision::Refuse(_) => return Ok(Answer::redirect(&code_path, Vec::new())),
+        SendDecision::Refuse(SendRefusal::LimitReached) => {
+            return Ok(Answer::redirect(&code_path, Vec::new()));
+        }
+        // The limiter failed (D1, or a migration that did not run): send
+        // nothing and say so. It does not depend on the address.
+        SendDecision::Refuse(SendRefusal::LimiterUnavailable) => {
+            console_error!("send limit: storage failed");
+            return Ok(notice(&call.origin, Notice::MailUnavailable).into());
+        }
     };
     let record = delivery.record();
     let link = format!(

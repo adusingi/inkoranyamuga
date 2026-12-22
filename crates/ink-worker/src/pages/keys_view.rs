@@ -27,14 +27,21 @@ pub mod key_notices {
         text: "A key was maybe made, but it cannot be shown. If the list has a key that you do not know, revoke it, then make a new one.",
         bad: true,
     };
-    /// The form was made from an older list (a create loaded again).
+    /// The form was made from an older list (a create loaded again, or the
+    /// other of two creates at the same time): nothing was made.
     pub const CHANGED: KeyNotice = KeyNotice {
         text: "Your keys changed since this page was made, so no key was made. Check the list below.",
         bad: true,
     };
-    /// Another create at the same time revoked the key of this one.
-    pub const REPLACED: KeyNotice = KeyNotice {
-        text: "Another request made a new key at the same time, so the key of this request no longer works. Check the list below.",
+    /// After an unknown outcome, the check found that no key of this
+    /// request is stored (or it was already revoked).
+    pub const NOT_STORED: KeyNotice = KeyNotice {
+        text: "No key was made: the request failed. Check the list below, then try again.",
+        bad: true,
+    };
+    /// The key is stored and shown, but the list after it failed.
+    pub const LIST_FAILED: KeyNotice = KeyNotice {
+        text: "Your new key is made and works. The list of your keys cannot be loaded now, so it is empty below; load this page again to see it.",
         bad: true,
     };
     /// One key revoked.

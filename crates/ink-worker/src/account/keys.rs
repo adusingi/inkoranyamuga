@@ -1,14 +1,17 @@
 //! The keys of an account on `/get-api-key`: the rows of
 //! `api_tokens::sql::list`, their view, the name of a new key, and the
-//! guard against a create that the user did not see.
+//! outcome of a create.
 //!
-//! **The guard (ticket 05, decision 7).** A new key replaces the active
-//! one (`CreateMode::Replace`) and is shown once, in the answer of the
-//! `POST`. When the browser loads that answer again, it sends the form
-//! again; without a guard that would replace the new key in silence. So
-//! the form holds the id of the newest active key that the page showed
-//! ([`seen`]), and a create runs only while the list still has it
-//! ([`create_allowed`]).
+//! **The guard (ticket 05, decision 7; kit 0.3.0).** A new key replaces
+//! the active one (`CreateMode::Replace { newest_seen }`) and is shown
+//! once, in the answer of the `POST`. When the browser loads that answer
+//! again, it sends the form again; without a guard that would replace the
+//! new key in silence. So the form holds the id of the newest active key
+//! that the page showed ([`seen`]), and the batch of the kit stores a key
+//! only while that id is still the newest active one ([`newest_seen`]).
+//! The check is in the insert itself, so of two creates of the same page
+//! at the same time exactly one stores; the other stores and revokes
+//! nothing ([`after_create`]).
 
 use serde::Deserialize;
 
@@ -83,22 +86,79 @@ pub fn seen(rows: &[KeyRow]) -> String {
     newest_active(rows).map_or_else(|| NONE_SEEN.to_owned(), |id| id.to_string())
 }
 
-/// Whether a create may run: the form was made from the list as it is
-/// now. A form loaded again after a create, or from an older page, makes
-/// nothing.
-pub fn create_allowed(posted_seen: &str, rows: &[KeyRow]) -> bool {
-    posted_seen == seen(rows)
+/// A `seen` value that is neither [`NONE_SEEN`] nor a row id: a broken or
+/// foreign form. Nothing is made.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BadSeen;
+
+/// The posted `seen` as `newest_seen` of `CreateMode::Replace`: `None`
+/// for [`NONE_SEEN`], else the id (1 to 2^53 − 1, the ids that
+/// `api-tokens` accepts).
+///
+/// # Errors
+///
+/// [`BadSeen`] for any other text.
+pub fn newest_seen(posted: &str) -> Result<Option<i64>, BadSeen> {
+    if posted == NONE_SEEN {
+        return Ok(None);
+    }
+    let digits = !posted.is_empty() && posted.bytes().all(|b| b.is_ascii_digit());
+    match posted.parse::<i64>() {
+        Ok(id) if digits && (1..1_i64 << 53).contains(&id) => Ok(Some(id)),
+        _ => Err(BadSeen),
+    }
 }
 
-/// Whether the answer of a create may show its new key (row `created`):
-/// only while the list read after the create has it active. Two creates
-/// at the same time both pass [`create_allowed`]; the later batch revokes
-/// the key of the earlier one, which must then not be shown as working.
-/// A revoke after this read is still possible (ACCOUNTS.md, "Known
-/// limits").
-pub fn show_new_key(created: i64, rows: &[KeyRow]) -> bool {
-    rows.iter()
-        .any(|row| row.id == created && row.revoked_at.is_none())
+/// What a create batch whose outcome is known tells the page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Created {
+    /// Stored: show the new key once.
+    Stored,
+    /// Nothing stored and nothing revoked: the keys changed since the page
+    /// was made (a create loaded again, another tab, or the other of two
+    /// creates at the same time).
+    Changed,
+    /// The batch failed, or its results are not what the kit expects: the
+    /// key is maybe stored. Ask with `Create::find_new`; never run the
+    /// batch again.
+    Unknown,
+}
+
+/// The outcome of the create batch, from the `id` values of each of its
+/// results (`None` when the batch failed or its results could not be
+/// read).
+pub fn after_create(create: &api_tokens::sql::Create<'_>, ids: Option<&[Vec<i64>]>) -> Created {
+    let Some(ids) = ids else {
+        return Created::Unknown;
+    };
+    let results: Vec<&[i64]> = ids.iter().map(Vec::as_slice).collect();
+    match create.stored_id(&results) {
+        Ok(Some(_)) => Created::Stored,
+        Ok(None) => Created::Changed,
+        Err(_) => Created::Unknown,
+    }
+}
+
+/// What `Create::find_new` after an unknown outcome tells the page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Found {
+    /// Stored and active: show the new key once.
+    Stored,
+    /// Not stored, or already revoked: show no key.
+    NotStored,
+    /// The question failed too: the key is maybe stored, and cannot be
+    /// shown.
+    Unknown,
+}
+
+/// The outcome of `Create::find_new`, from the `id` values of its rows
+/// (`None` when it failed).
+pub fn after_find(create: &api_tokens::sql::Create<'_>, ids: Option<&[i64]>) -> Found {
+    match ids.map(|ids| create.found_new_id(ids)) {
+        Some(Ok(Some(_))) => Found::Stored,
+        Some(Ok(None)) => Found::NotStored,
+        Some(Err(_)) | None => Found::Unknown,
+    }
 }
 
 /// The name of a new key: the typed name, trimmed, or [`DEFAULT_NAME`].
@@ -119,6 +179,7 @@ pub fn revoke_id(typed: &str) -> Option<i64> {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used, reason = "tests")]
 mod tests {
     use super::*;
 
@@ -134,31 +195,77 @@ mod tests {
     }
 
     #[test]
-    fn the_guard_sees_the_newest_active_key() {
+    fn the_page_shows_the_newest_active_key_as_seen() {
         let none: [KeyRow; 0] = [];
         assert_eq!(seen(&none), "none");
-        assert!(create_allowed("none", &none));
         let rows = [row(3, true), row(2, false), row(1, false)];
         assert_eq!(seen(&rows), "2");
-        assert!(create_allowed("2", &rows));
-        // The answer of a create, loaded again: the list has a newer key.
-        let after = [row(4, false), row(3, true), row(2, true), row(1, true)];
-        assert!(!create_allowed("2", &after));
-        assert!(!create_allowed("none", &rows));
-        assert!(!create_allowed("", &rows));
-        // Every key revoked after the page was made.
-        let revoked = [row(2, true)];
-        assert!(!create_allowed("2", &revoked));
+        assert_eq!(seen(&[row(2, true)]), "none");
     }
 
     #[test]
-    fn a_new_key_shows_only_while_it_is_active() {
-        // Two creates at the same time: the second revoked the first.
-        let after = [row(5, false), row(4, true), row(2, true)];
-        assert!(show_new_key(5, &after));
-        assert!(!show_new_key(4, &after));
-        // Missing from the list (another request, or a lost read).
-        assert!(!show_new_key(9, &after));
+    fn seen_is_none_or_an_id_that_the_kit_accepts() {
+        assert_eq!(newest_seen("none"), Ok(None));
+        assert_eq!(newest_seen("2"), Ok(Some(2)));
+        assert_eq!(newest_seen("9007199254740991"), Ok(Some((1 << 53) - 1)));
+        for bad in [
+            "",
+            "0",
+            "-1",
+            "+2",
+            " 2",
+            "2 ",
+            "1e3",
+            "x",
+            "None",
+            "9007199254740992",
+            "99999999999999999999",
+        ] {
+            assert_eq!(newest_seen(bad), Err(BadSeen), "{bad:?}");
+        }
+    }
+
+    fn token() -> api_tokens::NewToken {
+        api_tokens::TokenFormat::new("ink_live_")
+            .unwrap()
+            .generate()
+            .unwrap()
+    }
+
+    #[test]
+    fn a_known_batch_stores_or_says_that_the_keys_changed() {
+        let token = token();
+        let mode = api_tokens::sql::CreateMode::Replace { newest_seen: None };
+        let create = api_tokens::sql::create("app", "a@example.org", &token, "k", mode, 1).unwrap();
+        // Result 0 is the guarded insert, result 1 the revoke (no rows).
+        assert_eq!(
+            after_create(&create, Some(&[vec![7], vec![]])),
+            Created::Stored
+        );
+        assert_eq!(
+            after_create(&create, Some(&[vec![], vec![]])),
+            Created::Changed
+        );
+        // Only the last result, as a host of 0.2.0 read it: not "no row".
+        assert_eq!(after_create(&create, Some(&[vec![]])), Created::Unknown);
+        assert_eq!(
+            after_create(&create, Some(&[vec![7, 8], vec![]])),
+            Created::Unknown
+        );
+        assert_eq!(after_create(&create, None), Created::Unknown);
+    }
+
+    #[test]
+    fn after_an_unknown_outcome_the_new_key_is_found_or_not() {
+        let token = token();
+        let mode = api_tokens::sql::CreateMode::Replace {
+            newest_seen: Some(3),
+        };
+        let create = api_tokens::sql::create("app", "a@example.org", &token, "k", mode, 1).unwrap();
+        assert_eq!(after_find(&create, Some(&[9])), Found::Stored);
+        assert_eq!(after_find(&create, Some(&[])), Found::NotStored);
+        assert_eq!(after_find(&create, Some(&[9, 10])), Found::Unknown);
+        assert_eq!(after_find(&create, None), Found::Unknown);
     }
 
     #[test]

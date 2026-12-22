@@ -76,10 +76,34 @@ fn every_level_has_its_binding_in_every_environment() {
     }
 }
 
+/// What `MIGRATION_0_3` adds to the schema of 0.2.0.
+const NETWORK_COLUMN: &str =
+    ",\n    network_digest BLOB CHECK(network_digest IS NULL OR length(network_digest) = 32)";
+const NETWORK_INDEX: &str = "CREATE INDEX IF NOT EXISTS passwordless_sends_network\n    ON passwordless_sends(app, network_digest, sent_at);\n";
+
 #[test]
-fn the_sign_in_migration_is_the_schema_of_passwordless_auth() {
+fn the_kit_migration_0_3_is_the_crate_text_unchanged() {
+    let migration = include_str!("../migrations/0004_passwordless_auth_0_3.sql");
+    assert!(migration.ends_with(passwordless_auth::sql::MIGRATION_0_3));
+    // Before the crate text: only comment lines.
+    let head = &migration[..migration.len() - passwordless_auth::sql::MIGRATION_0_3.len()];
+    assert!(head.lines().all(|line| line.starts_with("-- ")), "{head}");
+}
+
+#[test]
+fn the_sign_in_migrations_give_the_schema_of_passwordless_auth() {
+    // 0003 is the schema of 0.2.0 and never changes (D1 does not run it
+    // again); 0004 adds the network column and its index.
+    let schema = passwordless_auth::sql::SCHEMA;
+    let migration_0_3 = passwordless_auth::sql::MIGRATION_0_3;
+    assert!(schema.contains(NETWORK_COLUMN) && schema.contains(NETWORK_INDEX));
+    assert!(migration_0_3.contains("ADD COLUMN network_digest BLOB\n    CHECK(network_digest IS NULL OR length(network_digest) = 32);"));
+    assert!(migration_0_3.contains(NETWORK_INDEX));
+    let schema_0_2 = schema
+        .replace(NETWORK_COLUMN, "")
+        .replace(NETWORK_INDEX, "");
     let migration = include_str!("../migrations/0003_passwordless_auth.sql");
-    assert!(migration.contains(passwordless_auth::sql::SCHEMA.trim()));
+    assert!(migration.contains(schema_0_2.trim()));
 }
 
 #[test]
