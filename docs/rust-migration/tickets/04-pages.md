@@ -1,11 +1,11 @@
 ---
 type: Ticket
 title: "04 — Web pages in Rust"
-description: Server-rendered pages with the same look, nine themes and a small script.
+description: Server-rendered pages with the same look, ten themes and a small script.
 x-wayfinder-type: task
-x-wayfinder-status: claimed
+x-wayfinder-status: resolved
 x-wayfinder-blocked-by: ["02"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T13:27:40+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T13:30:09+09:00" }
 ---
 
 # 04 — Web pages in Rust
@@ -102,3 +102,8 @@ every difference from the Next.js pages with its reason.
   101 passed; `cargo audit` with the allowed warning only; e2e 74 of 74;
   browser tests 17 of 17.
 
+### CTO review
+
+All checks run again: formatting, clippy native and wasm32, audit, documentation, 101 tests, end-to-end 74 of 74, browser tests 17 of 17, Next.js lint and types. Own screenshots of nine pages at three widths in two themes: no overflow. The first review found a failed search that kept the old results, and a pager that led nowhere after the last page; both are fixed. Ten rounds of `scripts/cpu.sh`: first request 5.28 to 5.41 ms on the API and 5.35 to 6.16 ms on a page; warm pages 0.20 to 0.67 ms, `/sitemap.xml` up to 1.31 ms (local numbers).
+
+After ticket 03 is merged: take the limits from its constants, and make the API pages agree with the real `/api/v1` answers. The browser tests go into CI in ticket 06.
