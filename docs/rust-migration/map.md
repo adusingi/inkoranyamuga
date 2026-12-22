@@ -3,7 +3,7 @@ type: Map
 title: "Map: Inkoranyamuga to Rust on Cloudflare Workers"
 description: Why and how the dictionary moves from Next.js and PostgreSQL to Rust on Cloudflare Workers, with decisions, ticket order, cutover and rules.
 tags: [rust, cloudflare-workers, d1, mcp, migration]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T09:51:11+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T10:56:49+09:00" }
 ---
 
 # Map: Inkoranyamuga to Rust on Cloudflare Workers
@@ -42,6 +42,8 @@ kit v0.2.0 (agent-surface, api-tokens, rate-limit, mail gaps, review) ──┐
                                 └── 04 pages ──┐
                          03 ───────────────────┴── 05 accounts ── 06 preview ── 07 cutover ── 08 clean-up
 ```
+
+Ticket 09 (a cheaper first request) follows ticket 02 and must be ready before ticket 06.
 
 ## Ways of working
 

@@ -18,3 +18,4 @@ description: Map, tickets and log for the move of Inkoranyamuga to Rust on Cloud
 * [06 — CI, preview and comparison with production](tickets/06-preview.md) - Continuous integration, a workers.dev preview, measurements on a deployed Worker, a real email test and a comparison with production.
 * [07 — Cutover with a way back](tickets/07-cutover.md) - Move the domain to the Worker with a route, and keep the old site ready for seven days.
 * [08 — Remove the old stack](tickets/08-clean-up.md) - Remove Next.js, PostgreSQL, Drizzle, WorkOS and Docker after seven quiet days, and update the documents.
+* [09 — A cheaper first request](tickets/09-first-load.md) - Read the stored dictionary in place, so that the first request of a new isolate stays well below the 10 ms CPU limit of the free plan.

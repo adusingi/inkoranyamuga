@@ -4,8 +4,8 @@ title: "06 — CI, preview and comparison with production"
 description: Continuous integration, a workers.dev preview, measurements on a deployed Worker, a real email test and a comparison with production.
 x-wayfinder-type: task
 x-wayfinder-status: open
-x-wayfinder-blocked-by: ["05"]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T09:51:11+09:00" }
+x-wayfinder-blocked-by: ["05", "09"]
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T10:56:49+09:00" }
 ---
 
 # 06 — CI, preview and comparison with production

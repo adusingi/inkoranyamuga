@@ -3,9 +3,9 @@ type: Ticket
 title: "02 — Worker, D1 schema and seed"
 description: The Worker loads the dictionary from D1 and answers the internal routes and the bodies of the legacy routes.
 x-wayfinder-type: task
-x-wayfinder-status: claimed
+x-wayfinder-status: resolved
 x-wayfinder-blocked-by: ["01"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T10:55:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T10:56:49+09:00" }
 ---
 
 # 02 — Worker, D1 schema and seed
@@ -81,3 +81,7 @@ about 0.5 ms (measured), so it stays JSON. For the CTO: measure `cpuTime`
 on the preview (ticket 06); if it is over 10 ms, the options are the paid
 plan or a smaller first load (for example the definitions in a second
 step).
+
+### CTO review
+
+All checks run again: formatting, clippy native and wasm32, audit, 57 tests, end-to-end 74 of 74, Next.js lint, types and build. Five rounds of `scripts/cpu.sh`: first request 7.87, 7.99, 8.12, 8.45 and 10.95 ms. This is too near the limit, so [ticket 09](09-first-load.md) makes the first request cheaper now and does not wait for the preview.
