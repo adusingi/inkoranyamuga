@@ -2,11 +2,10 @@
 type: Runbook
 title: RUNBOOK — Inkoranyamuga Online Dictionary
 description: How to set up, run, seed, deploy and troubleshoot Inkoranyamuga.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T13:35:08+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T15:46:38+09:00" }
 ---
 
 # RUNBOOK — Inkoranyamuga Online Dictionary
-*Last updated: 2026-06-06*
 
 ---
 
@@ -16,7 +15,8 @@ generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T13:35:08+09:00" 
 |---|---|---|
 | Next.js app | 3100 | http://localhost:3100 |
 | PostgreSQL | 5436 | localhost:5436 |
-| Rust Worker (`wrangler dev`, local) | 8791 | http://127.0.0.1:8791 |
+| Rust Worker (`wrangler dev`, local) | 8791 | https://localhost:8791 (self-signed) |
+| Mailpit (local mail, for the Worker) | 8025 (HTTP), 1025 (SMTP) | http://127.0.0.1:8025 |
 
 ---
 
@@ -181,26 +181,27 @@ needed. You need the Rust toolchain of `rust-toolchain.toml`,
 ```bash
 cd crates/ink-worker
 npm install                                            # wrangler, pinned in package.json
-npx wrangler d1 migrations apply DB --local            # fresh local D1: the tables (dictionary, API keys)
+npx wrangler d1 migrations apply DB --local            # fresh local D1: dictionary, API keys, sign-in
 (cd ../.. && cargo xtask seed)                         # writes target/seed/dictionary.sql
 npx wrangler d1 execute DB --local --file ../../target/seed/dictionary.sql
-npm run dev                                            # wrangler dev on 8791 with PUBLIC_ORIGIN; builds with worker-build
+npm run dev                                            # https on 8791 with PUBLIC_ORIGIN; builds with worker-build
 
-curl -s 'http://127.0.0.1:8791/api/internal/terms?q=computer'
-curl -s 'http://127.0.0.1:8791/api/internal/domains'
-curl -s -i 'http://127.0.0.1:8791/api/terms'           # 401: a key is needed (table api_tokens)
-curl -s 'http://127.0.0.1:8791/api/v1/translate?term=computer'   # agent surface, no key needed
-curl -s 'http://127.0.0.1:8791/llms.txt'
+curl -sk 'https://localhost:8791/api/internal/terms?q=computer'
+curl -sk 'https://localhost:8791/api/internal/domains'
+curl -sk -i 'https://localhost:8791/api/terms'         # 401: a key is needed (table api_tokens)
+curl -sk 'https://localhost:8791/api/v1/translate?term=computer'   # agent surface, no key needed
+curl -sk 'https://localhost:8791/llms.txt'
 ```
 
 - The agent surface (`/api/v1/…`, `/mcp`, `/utcp`,
   `/.well-known/agent-card.json`, `/llms.txt`) needs the Worker variable
   `PUBLIC_ORIGIN` (the public origin of the site, for example
-  `https://example.org`); without it, these paths answer 500 and the log
+  `https://example.org`); the pages (canonical links, sitemap) and
+  sign-in use it too. Without it, these paths answer 500 and the log
   says `PUBLIC_ORIGIN: Missing`. `npm run dev` passes
-  `http://localhost:8791`. It is never taken from the `Host` header.
-- Rate limits are the four `ratelimits` bindings of `wrangler.jsonc`
-  (namespace ids 2031 to 2034); they work in local mode too.
+  `https://localhost:8791`. It is never taken from the `Host` header.
+- Rate limits are the six `ratelimits` bindings of `wrangler.jsonc`
+  (namespace ids 2031 to 2036); they work in local mode too.
 
 - The seed is idempotent: run it again after a change of
   `data/dictionary.json`; an unchanged file changes no row.
@@ -211,7 +212,40 @@ curl -s 'http://127.0.0.1:8791/llms.txt'
   CPU time (see `crates/ink-worker/README.md`). After it,
   `bash scripts/e2e-agent.sh` tests the keys, the limits and the agent
   surface, and `bash scripts/conformance.sh` runs the official MCP client
-  and python-utcp (needs `uv`).
+  and python-utcp (needs `uv`). `bash scripts/e2e-accounts.sh` tests
+  sign-in, keys, the import and contact with its own Mailpit (ports 8793
+  and 18026).
+
+### Accounts in the Worker (sign-in, keys, contact)
+
+Behaviour: `crates/ink-worker/ACCOUNTS.md`. No real inbox or secret in the repository:
+
+| Name | Kind | Value |
+|---|---|---|
+| `PUBLIC_ORIGIN` | variable | The public `https://` origin; sign-in refuses `http://`. |
+| `AUTH_MASTER_KEY` | secret | 64 hexadecimal digits (`openssl rand -hex 32`); a new value ends every sign-in in progress. |
+| `ZEPTOMAIL_SEND_MAIL_TOKEN` | secret | The ZeptoMail send token. Without a provider, sign-in and contact answer 503. |
+| `CONTACT_EMAIL` | secret | The inbox of the contact form. |
+| `EMAIL_FROM`, `EMAIL_FROM_NAME` | variable | In `wrangler.jsonc`: `noreply@mobayilo.com`, `Inkoranyamuga`. |
+| `APP_DEPLOYMENT`, `MAILPIT_ENABLED`, `MAILPIT_URL` | variable | Local only: `development`, `true`, `http://127.0.0.1:8025`. Never in production: a missing `APP_DEPLOYMENT` is production, which refuses Mailpit. |
+
+Set a secret with `npx wrangler secret put <NAME>`. Locally: the local
+values, a new `AUTH_MASTER_KEY` and a test `CONTACT_EMAIL` go in
+`crates/ink-worker/.dev.vars` (git-ignored); then `mailpit`, `npm run dev`.
+
+**Import of the old keys** (once; stop key changes in the old app first;
+`SHOW timezone;` in the old database must say `UTC`, as the old times
+have no zone). Both files stay outside the repository; the SQL is a new
+file (mode 0600), revoked keys are not imported, a second run changes
+nothing, the report holds counts only. Delete both files after it:
+
+```bash
+docker exec -i -e PGOPTIONS='-c datestyle=ISO' <db-container> psql -U postgres -d inkoranyamuga \
+  -c "\copy (SELECT key_hash, key_prefix, name, email, created_at, revoked_at FROM api_keys ORDER BY id) TO STDOUT WITH (FORMAT csv, HEADER true)" \
+  > ~/import/api_keys.csv
+cargo xtask import-keys ~/import/api_keys.csv ~/import/api_keys.sql
+npx wrangler d1 execute DB --remote --file ~/import/api_keys.sql   # from crates/ink-worker
+```
 
 ---
 

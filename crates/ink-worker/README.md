@@ -1,8 +1,8 @@
 ---
 type: Readme
 title: ink-worker
-description: The Cloudflare Worker of Inkoranyamuga in Rust; it loads the dictionary from D1 once per isolate, answers the dictionary routes of the Next.js app with the same JSON behind the same key rules, draws the web pages, and serves the agent surface (REST /api/v1, MCP, UTCP, A2A card, llms.txt) with rate limits and API keys; with its tests and its CPU and size measurements.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T14:18:59+09:00" }
+description: The Cloudflare Worker of Inkoranyamuga in Rust; it loads the dictionary from D1 once per isolate, answers the dictionary routes of the Next.js app with the same JSON behind the same key rules, draws the web pages, serves the agent surface (REST /api/v1, MCP, UTCP, A2A card, llms.txt) with rate limits and API keys, and the account pages (sign-in by email, API keys, contact); with its tests and its CPU and size measurements.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T15:46:38+09:00" }
 ---
 
 # ink-worker
@@ -17,6 +17,7 @@ answers:
 | `GET /api/terms`, `/api/terms/{id}`, `/api/domains` | The same JSON behind the key gate of `requireApiKey`: its header rules and its 401 and 429 bodies, 30 requests a minute for each key. |
 | `/api/v1/…`, `/api/v1/openapi.json`, `/mcp`, `/utcp`, `/.well-known/agent-card.json`, `/llms.txt` | The agent surface of `crates/ink-tools` (kit crate `agent-surface`): 30 requests a minute and 20 results without a key, 120 and 100 with one. Every method of these paths goes there. |
 | `GET /`, `/results`, `/entry/{id}`, `/about`, `/contact`, `/get-api-key`, `/api-docs/…`, `/sitemap.xml`, `/robots.txt` | The web pages, drawn with askama, 300 requests a minute for each client (then the HTML 429 page; static files do not count); see [PAGES.md](PAGES.md). |
+| `/get-api-key`, `/sign-in…`, `/sign-out`, `POST /contact` | Sign-in by email (code or link), the API key page and the contact form; see [ACCOUNTS.md](ACCOUNTS.md). |
 | Other paths under `/api`; methods other than GET and HEAD | 404 or 405, `{"error": …}`. Other paths outside `/api` get the 404 page. |
 
 One change to today: a `page` or `limit` that is not a number gives the
@@ -37,9 +38,12 @@ SQL or data.
 | `src/cache.rs` | The index of one isolate. |
 | `src/glue.rs` | wasm32: `fetch` event, D1 (each piece copied with `TextEncoder`), response. |
 | `src/kit_glue.rs` | wasm32: the rate-limit bindings, the key lookup in D1, the request and response of the agent surface. |
+| `src/account/`, `src/account_glue/` | Sign-in, keys and contact: the rules (native) and the Workers glue (D1, mail, cookies) ([ACCOUNTS.md](ACCOUNTS.md)). |
 | `src/pages/`, `templates/`, `public/` | The web pages: routes and views, askama templates, CSS, JavaScript and fonts ([PAGES.md](PAGES.md)). |
 | `migrations/0001_dictionary.sql` | Tables `domains`, `entries` (ids of production), `dictionary_chunks`, `dictionary_current`. |
 | `migrations/0002_api_tokens.sql` | Table `api_tokens` of `api-tokens` (only the SHA-256 digest of a key). |
+| `migrations/0003_passwordless_auth.sql` | The sign-in tables of `passwordless-auth`. |
+| `tests/account_pages.rs`, `scripts/e2e-accounts.sh`, `tests/browser/account.test.mjs` | The account pages; the e2e test with a real Mailpit. |
 | `tests/pages.rs`, `tests/browser/` | The pages: headers, escaping, numbers (Rust); search, keyboard, theme and CSP in Chromium (Node.js). |
 | `tests/surface_limits.rs`, `tests/surface_keys.rs`, `tests/surface_tools.rs`, `tests/legacy.rs` | The agent surface and the legacy gate behind the limits and keys (shared host in `tests/surface_host/`, fakes in `tests/fakes/`). |
 | `tests/routing.rs`, `tests/page_limit.rs` | Every path of the registry reaches the surface for every method; the site limit of the pages and their 429 page. |
@@ -83,14 +87,17 @@ header). Differences that remain, by design:
   `Retry-After: 60` header (the body is unchanged).
 - A failed key lookup is `{"error":"Internal error"}` with 500 (today the
   error page of Next.js).
-- "Last used" and the request count of a key are not written (today: on
-  each request). Ticket 05 can add `api_tokens::sql::touch`.
+- "Last used" is written at most once an hour (`api_tokens::sql::touch`,
+  after the answer); the request count is not kept (today: both on each
+  request).
 
 **Origin.** The agent surface needs the Worker variable `PUBLIC_ORIGIN`
 (`https://` or `http://`, a host and maybe a port). Its links and the MCP
 origin rule use it, never the `Host` header. Without it, the surface
-answers 500 and the log says `PUBLIC_ORIGIN: Missing`; the other routes
-work. `npm run dev` and the scripts pass a local value with `--var`.
+answers 500 and the log says `PUBLIC_ORIGIN: Missing`. The pages and the
+account routes take their origin (canonical links, sitemap, examples,
+sign-in link) from it too and answer the 500 page without it; the
+dictionary JSON routes work. `npm run dev` and the scripts pass a local value with `--var`.
 
 ## Data in D1
 
@@ -137,6 +144,7 @@ cargo test -p ink-worker          # native: routes, recorded answers, cache, pie
 bash scripts/e2e.sh               # from crates/ink-worker; wrangler dev on port 8791 (E2E_PORT, E2E_INSPECTOR_PORT)
 bash scripts/e2e-agent.sh         # then: keys, limits and the agent surface
 bash scripts/conformance.sh       # then: the official MCP client and python-utcp (needs uv)
+bash scripts/e2e-accounts.sh      # then: sign-in, keys, import, contact (https on 8793, Mailpit on 18026)
 npm run test:browser              # needs a seeded wrangler dev on BASE_URL (default http://127.0.0.1:8792)
 ```
 
@@ -287,3 +295,5 @@ Before the merge (ticket 03 alone, 1,081,006 B module), the first
 2.84–3.10 ms warm. **The first request of an isolate on the agent surface
 stays below 10 ms on this machine, but not with much margin; a Cloudflare
 machine is slower.** Not measured: a deployed Worker.
+
+With the account pages (ticket 05): [ACCOUNTS.md](ACCOUNTS.md#measurements).
