@@ -100,3 +100,19 @@ fn logs_stay_off_and_no_secret_is_in_the_configuration() {
         assert!(!config.contains(secret), "{secret}");
     }
 }
+
+#[test]
+fn only_the_preview_sends_noindex_nofollow() {
+    let config = config();
+    let header = |env: &str| {
+        let worker = if env == "local" {
+            &config
+        } else {
+            &config["env"][env]
+        };
+        ink_worker::robots::header(worker["vars"][ink_worker::robots::VAR].as_str())
+    };
+    assert_eq!(header("preview"), Some(ink_worker::robots::HEADER));
+    assert_eq!(header("production"), None);
+    assert_eq!(header("local"), None);
+}
