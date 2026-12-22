@@ -38,8 +38,9 @@ pub const COLUMNS: [&str; 6] = [
     "revoked_at",
 ];
 
-/// The result: the SQL and the counts.
-#[derive(Debug, Default, PartialEq, Eq)]
+/// The result: the SQL and the counts. Its `Debug` shows the counts only:
+/// the SQL holds addresses and hashes.
+#[derive(Default, PartialEq, Eq)]
 pub struct Import {
     /// One statement per line.
     pub sql: String,
@@ -51,6 +52,18 @@ pub struct Import {
     pub renamed: usize,
     /// Refused rows by reason.
     pub refused: BTreeMap<&'static str, usize>,
+}
+
+impl std::fmt::Debug for Import {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Import")
+            .field("sql_bytes", &self.sql.len())
+            .field("rows", &self.rows)
+            .field("written", &self.written)
+            .field("renamed", &self.renamed)
+            .field("refused", &self.refused)
+            .finish()
+    }
 }
 
 impl Import {

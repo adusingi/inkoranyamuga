@@ -17,8 +17,9 @@ use super::subject;
 pub const ROTATION: &str = "api_key_rotation";
 
 /// What the visitor typed, kept as it is, so that a page with an error
-/// shows it again.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+/// shows it again. Its `Debug` shows only lengths: no name, address or
+/// text of a visitor (rule of the map).
+#[derive(Clone, Default, PartialEq, Eq)]
 pub struct ContactForm {
     /// `purpose` is `api_key_rotation`.
     pub rotation: bool,
@@ -32,6 +33,19 @@ pub struct ContactForm {
     pub email: String,
     /// `message`.
     pub message: String,
+}
+
+impl std::fmt::Debug for ContactForm {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ContactForm")
+            .field("rotation", &self.rotation)
+            .field("entry_id_bytes", &self.entry_id.len())
+            .field("suggested_term_bytes", &self.suggested_term.len())
+            .field("name_bytes", &self.name.len())
+            .field("email_bytes", &self.email.len())
+            .field("message_bytes", &self.message.len())
+            .finish()
+    }
 }
 
 /// Why the form is refused; the texts of today.

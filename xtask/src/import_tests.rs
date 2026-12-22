@@ -109,3 +109,15 @@ fn a_quote_in_a_name_is_doubled() {
 fn a_missing_column_is_an_error() {
     assert!(import("key_hash,name\n").is_err());
 }
+
+#[test]
+fn debug_shows_counts_and_never_a_value_of_a_row() {
+    let out = run(&format!(
+        "{HASH},ink_live_AbC-_9x,laptop,ann@example.org,2026-03-01 12:34:56,\n"
+    ));
+    let shown = format!("{out:?}");
+    for private in ["ann@", "example.org", HASH, "AbC", "laptop", "INSERT"] {
+        assert!(!shown.contains(private), "{shown}");
+    }
+    assert!(shown.contains("written: 1"), "{shown}");
+}

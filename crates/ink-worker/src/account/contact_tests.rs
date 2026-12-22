@@ -142,3 +142,26 @@ fn a_message_above_the_kit_bound_is_refused_with_its_own_text() {
     let found = message.map(|m| prepare(&transport, &m).err());
     assert_eq!(found, Ok(Some(Some(Invalid::TooLong))));
 }
+
+#[test]
+fn debug_shows_no_name_address_or_text() {
+    let typed = ContactForm {
+        entry_id: "rcha-it-000001".to_owned(),
+        suggested_term: "mudasobwa".to_owned(),
+        name: "Uwase Secret".to_owned(),
+        email: "uwase.secret@example.org".to_owned(),
+        message: "A private message text.".to_owned(),
+        ..ContactForm::default()
+    };
+    let shown = format!("{typed:?}");
+    for private in [
+        "Uwase",
+        "uwase.secret",
+        "example.org",
+        "private message",
+        "mudasobwa",
+    ] {
+        assert!(!shown.contains(private), "{shown}");
+    }
+    assert!(shown.contains("rotation: false"), "{shown}");
+}
