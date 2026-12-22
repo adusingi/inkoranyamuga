@@ -5,6 +5,7 @@
 use std::rc::Rc;
 
 use ink_core::{Dictionary, Index};
+use ink_worker::pages::contact_view::ContactOutcome;
 use ink_worker::pages::{self, CSP, PageReply, PageRequest};
 
 const ORIGIN: &str = "https://ink.test";
@@ -28,6 +29,18 @@ fn build() -> Index {
 
 fn get_with(method: &str, target: &str, index: Option<&Rc<Index>>) -> PageReply {
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
+    // The two GET pages of the account handler, as its glue draws them.
+    match (method, path) {
+        ("GET", "/contact") => {
+            let count = index.map(|index| pages::terms_count(index));
+            let form = pages::contact_view::form_from_query(query);
+            return pages::contact_view::contact_page(ORIGIN, count, form, ContactOutcome::Form);
+        }
+        ("GET", "/get-api-key") => {
+            return pages::account::sign_in_form(ORIGIN, 200, None, "", "/get-api-key");
+        }
+        _ => {}
+    }
     let page =
         pages::route(method, path, query).unwrap_or_else(|| panic!("{target} is not a page"));
     let req = PageRequest {
@@ -222,7 +235,7 @@ fn errors_have_their_pages() {
     assert_eq!(missing.status, 404);
     assert!(missing.body.contains(">404</h1>"));
     assert_eq!(get("/no/such/page").status, 404);
-    let post = get_with("POST", "/contact", Some(&index()));
+    let post = get_with("POST", "/about", Some(&index()));
     assert_eq!(
         (post.status, header(&post, "allow")),
         (405, Some("GET, HEAD"))

@@ -21,6 +21,10 @@ fn index() -> Rc<Index> {
 }
 
 fn page(index: &Rc<Index>, path: &str) -> String {
+    if path == "/get-api-key" {
+        // The account handler draws it; signed out, it is the sign-in form.
+        return pages::account::sign_in_form(ORIGIN, 200, None, "", "/get-api-key").body;
+    }
     let page = pages::route("GET", path, "").unwrap_or_else(|| panic!("{path} is not a page"));
     let req = PageRequest {
         method: "GET",

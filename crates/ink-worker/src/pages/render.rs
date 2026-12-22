@@ -5,7 +5,6 @@ use std::rc::Rc;
 use askama::Template;
 use ink_core::Index;
 
-use super::contact_view::{ContactOutcome, contact_page, form_from_query};
 use super::doc_render::doc_page;
 use super::facts::{ANONYMOUS, DEFAULT_LIMIT, WITH_KEY};
 use super::headers::{Cache, Kind, headers};
@@ -111,7 +110,6 @@ pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Rc<Index>>) -> 
     };
     let Some(shared) = index else {
         return match page {
-            Page::GetApiKey => super::account::sign_in_form(origin, 200, None, "", "/get-api-key"),
             Page::Robots => reply(200, Kind::Text, Cache::Public, true, seo::robots(origin)),
             Page::MethodNotAllowed => error_page(405, origin, req.path),
             _ => error_page(404, origin, req.path),
@@ -196,12 +194,6 @@ pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Rc<Index>>) -> 
                 origin,
             )
         }
-        Page::Contact(query) => contact_page(
-            origin,
-            Some(count),
-            form_from_query(query),
-            ContactOutcome::Form,
-        ),
         Page::Doc(doc) => doc_page(*doc, req, shared),
         Page::Sitemap => reply(
             200,
@@ -210,9 +202,7 @@ pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Rc<Index>>) -> 
             true,
             seo::sitemap(origin, &view::entry_ids(index)),
         ),
-        Page::GetApiKey | Page::Robots | Page::NotFound | Page::MethodNotAllowed => {
-            render(page, req, None)
-        }
+        Page::Robots | Page::NotFound | Page::MethodNotAllowed => render(page, req, None),
     }
 }
 
