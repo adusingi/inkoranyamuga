@@ -15,7 +15,7 @@
     if (size === 'large' || size === 'larger') {
       root.setAttribute('data-font-size', size);
     }
-  } catch (e) {
+  } catch {
     // Storage blocked: the server's default theme stays.
   }
 })();
