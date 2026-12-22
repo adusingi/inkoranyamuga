@@ -2,7 +2,7 @@
 type: Runbook
 title: RUNBOOK — Inkoranyamuga Online Dictionary
 description: How to set up, run, seed, deploy and troubleshoot Inkoranyamuga.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T14:53:08+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T09:58:55+09:00" }
 ---
 
 # RUNBOOK — Inkoranyamuga Online Dictionary
@@ -189,7 +189,7 @@ requires rebuilding the app image, not only restarting the container.
 ```bash
 # The image does not contain the data. On an empty database the app logs
 # "no dictionary file" and starts without entries. To seed:
-# 1. Copy the file you built with pipeline/run.sh into the app container
+# 1. Copy data/dictionary.json from the repository into the app container
 docker cp data/dictionary.json <app-container>:/tmp/dictionary.json
 
 # 2. Run the seed inside the container

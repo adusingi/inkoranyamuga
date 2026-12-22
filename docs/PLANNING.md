@@ -2,7 +2,7 @@
 type: Plan
 title: PLANNING — Inkoranyamuga Online Dictionary
 description: Architecture, stack and strategic decisions for Inkoranyamuga.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T14:53:16+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T09:58:55+09:00" }
 ---
 
 # PLANNING.md — Inkoranyamuga Online Dictionary
@@ -206,6 +206,6 @@ Source    Inkoranyamuga y'ikoranabuhanga, p.12 (2026)
 
 ## Code and Data
 
-The code is public under Apache-2.0. The dictionary content belongs to Rwanda Cultural Heritage Academy (RCHA): the publication states that all rights are reserved. So the repository contains no extracted entries and no copy of the PDF. `pipeline/` rebuilds `data/dictionary.json` from a copy of the PDF that each person downloads from [rwandaheritage.gov.rw](https://www.rwandaheritage.gov.rw/).
+The code is public under Apache-2.0. The dictionary entries come from the PDF that Rwanda Cultural Heritage Academy (RCHA) published at [rwandaheritage.gov.rw](https://www.rwandaheritage.gov.rw/). The repository contains the parsed entries as `data/dictionary.json`, not the PDF. The Apache License does not cover the dictionary content. `pipeline/` rebuilds `data/dictionary.json` from the PDF.
 
 This project is independent. It is not affiliated with, or endorsed by, RCHA.

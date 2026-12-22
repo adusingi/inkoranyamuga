@@ -2,7 +2,7 @@
 type: Readme
 title: Inkoranyamuga
 description: Unofficial, searchable web edition and REST API of RCHA's Kinyarwanda IT terminology dictionary.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T12:49:43+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T09:58:55+09:00" }
 ---
 
 # Inkoranyamuga
@@ -36,14 +36,11 @@ ZeptoMail (email) · Docker and Dokploy (deployment).
 
 ## Quick start
 
-Requirements: Node.js 22.13+, pnpm 11, Docker, Python 3 and `pdftotext` (Poppler).
+Requirements: Node.js 22.13+, pnpm 11 and Docker.
 
 ```bash
 pnpm install
 cp .env.example .env.local
-
-# Build the dictionary data from the RCHA PDF (see "Dictionary data" below)
-PDF_PATH=/path/to/Inkoranyamuga_y_ikoranabuhanga.pdf ./pipeline/run.sh
 
 docker compose up -d db   # PostgreSQL on localhost:5436
 pnpm db:migrate
@@ -56,14 +53,9 @@ For more commands, deployment and troubleshooting, read
 
 ## Dictionary data
 
-RCHA holds all rights in the dictionary content. For this reason, the
-repository does not contain the PDF or the extracted entries. To get them:
-
-1. Download the PDF from the
-   [RCHA website](https://www.rwandaheritage.gov.rw/fileadmin/user_upload/RCHA/Publications/Published_Books/Inkoranyamuga_y_ikoranabuhanga.pdf).
-2. Run `pipeline/run.sh`. It writes `data/dictionary.json`, which git ignores.
-
-See [pipeline/README.md](pipeline/README.md) for the details.
+`data/dictionary.json` holds the entries. They come from the PDF that RCHA
+published (see the link above). The scripts in [pipeline/](pipeline/README.md)
+parsed them from that PDF; you need the scripts only to build the file again.
 
 ## Contributing
 
@@ -77,4 +69,4 @@ To report an error in a dictionary entry, use the
 ## Licence
 
 The code is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE).
-The licence does not cover the dictionary content, which belongs to RCHA.
+The licence does not cover the dictionary content, which RCHA published.
