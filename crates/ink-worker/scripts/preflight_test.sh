@@ -30,9 +30,21 @@ FAKE
 chmod +x "$WORK/wrangler"
 export WRANGLER="$WORK/wrangler" FAKE_LOG="$WORK/calls"
 
-# A configuration with real-looking D1 ids (the repository keeps placeholders).
-sed -e 's/REPLACE-WITH-THE-PREVIEW-D1-ID/11111111-2222-4333-8444-555555555555/' \
-    -e 's/REPLACE-WITH-THE-PRODUCTION-D1-ID/66666666-7777-4888-9999-000000000000/' wrangler.jsonc > "$WORK/wrangler.jsonc"
+# with_ids OUT PREVIEW_ID PRODUCTION_ID: a copy of wrangler.jsonc with these
+# D1 ids, whatever ids the repository holds (placeholders or real ones).
+with_ids() { python3 -I -c '
+import re, sys
+out, ids = sys.argv[1], {"inkoranyamuga-preview": sys.argv[2], "inkoranyamuga": sys.argv[3]}
+text = open("wrangler.jsonc", encoding="utf-8").read()
+for name, new in ids.items():
+    pattern = r"(\"database_name\": \"%s\",\s*(?://[^\n]*\n\s*)*\"database_id\": \")[^\"]*" % re.escape(name)
+    text, n = re.subn(pattern, lambda m: m.group(1) + new, text)
+    if n != 1: sys.exit("wrangler.jsonc: %d database_id lines for %s" % (n, name))
+open(out, "w", encoding="utf-8").write(text)' "$@"; }
+with_ids "$WORK/wrangler.jsonc" 11111111-2222-4333-8444-555555555555 66666666-7777-4888-9999-000000000000
+with_ids "$WORK/placeholder.jsonc" 11111111-2222-4333-8444-555555555555 REPLACE-WITH-THE-PRODUCTION-D1-ID
+check "the copies hold the synthetic ids" "2 1" \
+  "$(grep -cE '"database_id": "(11111111-2222-4333-8444-555555555555|66666666-7777-4888-9999-000000000000)"' "$WORK/wrangler.jsonc") $(grep -c '"database_id": "REPLACE-WITH-THE-PRODUCTION-D1-ID"' "$WORK/placeholder.jsonc")"
 (cd ../.. && cargo xtask seed --out "$WORK/seed.sql") > "$WORK/seed.txt" 2>/dev/null
 version=$(grep -o 'data version [^,]*' "$WORK/seed.txt" | cut -d' ' -f3)
 pieces=$(grep -o '[0-9]* pieces' "$WORK/seed.txt" | cut -d' ' -f1)
@@ -77,8 +89,8 @@ sed 's/"EMAIL_FROM_NAME": "Inkoranyamuga",$/"EMAIL_FROM_NAME": "Inkoranyamuga", 
 check "a Mailpit variable in the configuration" 1 "$(WRANGLER_CONFIG="$WORK/mailpit.jsonc" run production)"
 check "it is named" yes "$(has 'MISSING local-only variables in wrangler.jsonc for production: MAILPIT_ENABLED')"
 
-unset WRANGLER_CONFIG
-check "the placeholder id of the repository" 1 "$(run production)"
+export WRANGLER_CONFIG="$WORK/placeholder.jsonc"
+check "a placeholder id" 1 "$(run production)"
 check "it is named" yes "$(has 'MISSING D1 inkoranyamuga: database_id is the placeholder')"
 check "D1 is not asked" 0 "$(grep -c 'd1 execute' "$FAKE_LOG" || true)"
 echo "All $PASS checks passed."
