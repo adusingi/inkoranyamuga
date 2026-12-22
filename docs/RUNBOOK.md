@@ -2,7 +2,7 @@
 type: Runbook
 title: RUNBOOK — Inkoranyamuga Online Dictionary
 description: How to set up, run, seed, deploy and troubleshoot Inkoranyamuga.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T09:58:55+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T10:58:00+09:00" }
 ---
 
 # RUNBOOK — Inkoranyamuga Online Dictionary
@@ -16,6 +16,7 @@ generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T09:58:55+09:00" 
 |---|---|---|
 | Next.js app | 3100 | http://localhost:3100 |
 | PostgreSQL | 5436 | localhost:5436 |
+| Rust Worker (`wrangler dev`, local) | 8791 | http://127.0.0.1:8791 |
 
 ---
 
@@ -167,6 +168,36 @@ docker compose up -d db
 pnpm db:migrate
 pnpm db:seed
 ```
+
+---
+
+## Rust Worker (local mode)
+
+The Rust port (`crates/ink-worker`, see `docs/rust-migration/map.md`) runs
+under `wrangler dev` with a local D1. No Cloudflare account or login is
+needed. You need the Rust toolchain of `rust-toolchain.toml`,
+`cargo install worker-build@^0.9` and Node.js 22 or later.
+
+```bash
+cd crates/ink-worker
+npm install                                            # wrangler, pinned in package.json
+npx wrangler d1 migrations apply DB --local            # fresh local D1: the tables
+(cd ../.. && cargo xtask seed)                         # writes target/seed/dictionary.sql
+npx wrangler d1 execute DB --local --file ../../target/seed/dictionary.sql
+npx wrangler dev --port 8791                           # builds with worker-build
+
+curl -s 'http://127.0.0.1:8791/api/internal/terms?q=computer'
+curl -s 'http://127.0.0.1:8791/api/internal/domains'
+curl -s -i 'http://127.0.0.1:8791/api/terms'           # 401 until ticket 03 checks keys
+```
+
+- The seed is idempotent: run it again after a change of
+  `data/dictionary.json`; an unchanged file changes no row.
+- A running isolate keeps the dictionary that it loaded. After a new seed,
+  restart `wrangler dev` (in production: deploy, which starts new isolates).
+- `bash scripts/e2e.sh` (in `crates/ink-worker`) tests all of this on a
+  fresh local D1 under `.wrangler/e2e`; `bash scripts/cpu.sh` then measures
+  CPU time (see `crates/ink-worker/README.md`).
 
 ---
 

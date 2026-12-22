@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "inkoranyamuga",
+  "main": "build/index.js",
+  "compatibility_date": "2026-12-01",
+  // worker-build compiles the crate to Wasm and writes build/index.js.
+  "build": { "command": "worker-build --release" },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "inkoranyamuga",
+      // Local mode needs no id. The id of the remote database comes with
+      // the deploy ticket.
+      "migrations_dir": "migrations"
+    }
+  ]
+}

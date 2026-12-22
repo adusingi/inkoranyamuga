@@ -1,0 +1,79 @@
+// Measures the CPU time of single requests to a running `wrangler dev`,
+// with the V8 CPU profiler of its devtools inspector (the one that
+// `wrangler dev` opens itself, by default on port 9229).
+//
+// For each URL: start the profiler, send the request, wait for the answer,
+// stop the profiler, and add the sampled time that is not "(idle)". Run it
+// against a NEW `wrangler dev` (a new isolate), so that the first URL is
+// the first load of the dictionary.
+//
+// Usage: node scripts/cpu-profile.mjs <inspector ws url> <url>...
+const [ws, ...urls] = process.argv.slice(2);
+if (!ws || urls.length === 0) {
+  console.error("usage: node scripts/cpu-profile.mjs ws://127.0.0.1:9229/ws <url>...");
+  process.exit(2);
+}
+
+// The inspector proxy of wrangler accepts only a local Origin.
+const socket = new WebSocket(ws, { headers: { Origin: "http://localhost" } });
+await new Promise((resolve, reject) => {
+  socket.onopen = resolve;
+  socket.onerror = reject;
+});
+let next = 1;
+const waiting = new Map();
+socket.onmessage = (event) => {
+  const message = JSON.parse(event.data);
+  const done = waiting.get(message.id);
+  if (done) {
+    waiting.delete(message.id);
+    done(message);
+  }
+};
+function send(method, params = {}) {
+  const id = next++;
+  socket.send(JSON.stringify({ id, method, params }));
+  return new Promise((resolve) => waiting.set(id, resolve));
+}
+
+/**
+ * Busy time from the samples: each sample that is not "(idle)" counts as
+ * the median gap between samples. A long gap (the sampler did not run) is
+ * not counted as busy time.
+ */
+function cpu(profile) {
+  const name = new Map(profile.nodes.map((n) => [n.id, n.callFrame.functionName]));
+  const gaps = profile.timeDeltas.slice(1).sort((a, b) => a - b);
+  const step = (gaps[Math.floor(gaps.length / 2)] ?? 0) / 1000;
+  let busy = 0;
+  let gc = 0;
+  for (const id of profile.samples) {
+    const fn = name.get(id);
+    if (fn === "(idle)") continue;
+    busy += 1;
+    if (fn === "(garbage collector)") gc += 1;
+  }
+  return { busy: busy * step, gc: gc * step, samples: profile.samples.length, step };
+}
+
+await send("Profiler.enable");
+await send("Profiler.setSamplingInterval", { interval: 50 });
+for (const url of urls) {
+  await send("Profiler.start");
+  const started = performance.now();
+  const response = await fetch(url);
+  const body = await response.text();
+  const wall = performance.now() - started;
+  // Let the last samples arrive before the profiler stops.
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const { result } = await send("Profiler.stop");
+  const t = cpu(result.profile);
+  console.log(
+    `${response.status}\t${body.length} B\twall ${wall.toFixed(1)} ms\tCPU ${t.busy.toFixed(2)} ms` +
+      ` (GC ${t.gc.toFixed(2)}; ${t.samples} samples of ${(t.step * 1000).toFixed(0)} µs)` +
+      `\t${new URL(url).pathname}${new URL(url).search}`,
+  );
+}
+// The inspector proxy does not finish the close handshake; do not wait.
+socket.close();
+process.exit(0);
