@@ -147,20 +147,23 @@ pub fn results<'a>(index: &'a Index, state: &SearchQuery) -> Results<'a> {
         meta.push_str(&format!(" · {}", state.domain));
     }
 
-    let empty = entries.is_empty().then(|| {
-        if state.q.is_empty() {
-            "No terms found.".to_owned()
-        } else {
-            format!("No terms found for \"{}\".", state.q)
-        }
-    });
     let pages = total.div_ceil(limit as usize) as u64;
-    let pager = (pages > 1).then(|| {
+    // A page after the last (any number in the address): back to the last.
+    let after = pages > 0 && page > pages;
+    let empty = entries.is_empty().then(|| match () {
+        _ if after => format!("No terms on this page. The last page is {pages}."),
+        _ if state.q.is_empty() => "No terms found.".to_owned(),
+        _ => format!("No terms found for \"{}\".", state.q),
+    });
+    let pager = (pages > 1 || after).then(|| {
         let at = |p: u64| state.with_page(i64::try_from(p).unwrap_or(1)).href("/");
         Pager {
-            prev: (page > 1).then(|| at(page - 1)),
+            prev: (page > 1).then(|| at(page.min(pages + 1) - 1)),
             next: (page < pages).then(|| at(page + 1)),
-            label: format!("{page} / {pages}"),
+            label: match after {
+                true => format!("– / {pages}"),
+                false => format!("{page} / {pages}"),
+            },
         }
     });
     Results {
@@ -240,6 +243,22 @@ mod tests {
         assert_eq!(none.meta, "no results for \"!!!\"");
         assert_eq!(none.empty.as_deref(), Some("No terms found for \"!!!\"."));
         assert!(none.pager.is_none() && none.cards.is_empty());
+    }
+
+    #[test]
+    fn a_page_after_the_last_leads_back_to_the_last() {
+        let index = test_index();
+        for (query, prev, last) in [
+            ("page=99999999999999999999", "/?page=68", 68),
+            ("letter=b&page=3", "/?letter=B", 1),
+        ] {
+            let r = results(index, &SearchQuery::parse(query));
+            let pager = r.pager.unwrap_or_else(|| panic!("no pager for {query}"));
+            assert_eq!(pager.prev.as_deref(), Some(prev), "{query}");
+            assert_eq!((pager.next, pager.label), (None, format!("– / {last}")));
+            let empty = format!("No terms on this page. The last page is {last}.");
+            assert_eq!(r.empty, Some(empty));
+        }
     }
 
     #[test]
