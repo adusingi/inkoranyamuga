@@ -1,15 +1,17 @@
 ---
 type: Readme
 title: Dictionary data folder
-description: Location of the locally built dictionary.json, which is not committed because RCHA holds the rights.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T12:43:52+09:00" }
+description: The dictionary entries as JSON, parsed from the RCHA publication.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T09:58:55+09:00" }
 ---
 
 # Dictionary data
 
-This folder holds `dictionary.json` after you build it. Git ignores the file.
+`dictionary.json` holds the 1,356 entries of *Inkoranyamuga y'ikoranabuhanga*
+(2026), which the Rwanda Cultural Heritage Academy (RCHA) published as a PDF.
+The scripts in [pipeline/](../pipeline/README.md) parsed the entries from that
+PDF.
 
-The dictionary content belongs to the Rwanda Cultural Heritage Academy (RCHA),
-and the publication states that all rights are reserved. The Apache License of
-this repository does not cover it. To build the file from your own copy of the
-PDF, read [pipeline/README.md](../pipeline/README.md).
+The seed script (`scripts/seed.ts`) and the Rust crate `ink-core` read this
+file. The Apache License of this repository covers the code, not the
+dictionary content.

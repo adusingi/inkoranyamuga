@@ -8,9 +8,8 @@ Dictionary content
 ------------------
 The dictionary entries come from "Inkoranyamuga y'ikoranabuhanga" (2026),
 published by the Rwanda Cultural Heritage Academy (RCHA),
-https://www.rwandaheritage.gov.rw/. RCHA holds all rights in that content.
-The content is NOT covered by the Apache License, and this repository does
-not include it. See data/README.md.
+https://www.rwandaheritage.gov.rw/. The file data/dictionary.json holds
+them. The Apache License covers the code, not that content.
 
 Inkoranyamuga is an independent project. It is not affiliated with, or
 endorsed by, RCHA.

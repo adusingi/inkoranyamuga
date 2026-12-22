@@ -7,3 +7,4 @@ docker-compose*.yml
 docs
 drizzle
 *.md
+target

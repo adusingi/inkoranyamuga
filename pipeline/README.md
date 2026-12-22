@@ -1,16 +1,16 @@
 ---
 type: Readme
 title: Dictionary data pipeline
-description: Scripts that build data/dictionary.json from a local copy of the RCHA PDF.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T12:43:52+09:00" }
+description: Scripts that build data/dictionary.json from the RCHA PDF.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T09:58:55+09:00" }
 ---
 
 # Dictionary data pipeline
 
 These scripts read the RCHA publication *Inkoranyamuga y'ikoranabuhanga* (2026)
-and write `data/dictionary.json`, which the seed script loads into PostgreSQL.
-The repository does not contain the PDF or its content, because RCHA holds all
-rights in them.
+and write `data/dictionary.json`. The repository contains this file, so you
+need the pipeline only to build it again. The repository does not contain the
+PDF.
 
 ## Requirements
 
@@ -36,7 +36,7 @@ PDF_PATH=/path/to/Inkoranyamuga_y_ikoranabuhanga.pdf ./pipeline/run.sh
 | `pipeline/build/dictionary.csv` | The parsed entries as CSV |
 | `pipeline/build/validation_report.json` | The QA summary (missing fields, duplicates) |
 
-Git ignores all of these files.
+Git ignores the files in `pipeline/build/`.
 
 ## Notes
 

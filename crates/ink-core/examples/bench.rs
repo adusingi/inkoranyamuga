@@ -1,0 +1,73 @@
+//! Times the index build and one search, natively or as Wasm.
+//!
+//! ```text
+//! cargo run --release -p ink-core --example bench
+//! cargo build --release -p ink-core --example bench --target wasm32-wasip1
+//! node scripts/bench-wasm.mjs
+//! ```
+
+use std::time::{Duration, Instant};
+
+use ink_core::{Dictionary, Index, SearchOptions};
+
+const DICTIONARY: &str = include_str!("../../../data/dictionary.json");
+const QUERIES: [&str; 5] = ["computer", "ordinateur", "ikoranabuhanga", "netwrok", "a"];
+const ROUNDS: usize = 200;
+
+/// The median of `rounds` runs of `f`.
+fn median(rounds: usize, mut f: impl FnMut()) -> Duration {
+    let mut times: Vec<Duration> = (0..rounds)
+        .map(|_| {
+            let start = Instant::now();
+            f();
+            start.elapsed()
+        })
+        .collect();
+    times.sort_unstable();
+    times[times.len() / 2]
+}
+
+fn main() -> Result<(), ink_core::LoadError> {
+    let parse = median(20, || {
+        std::hint::black_box(Dictionary::from_json(DICTIONARY).ok());
+    });
+    let dictionary = Dictionary::from_json(DICTIONARY)?;
+    let build = median(20, || {
+        std::hint::black_box(Index::new(dictionary.clone()));
+    });
+    let index = Index::new(dictionary);
+    println!("entries: {}", index.dictionary().entries.len());
+    println!(
+        "parse JSON: {:>9.3} ms (median of 20)",
+        parse.as_secs_f64() * 1e3
+    );
+    println!(
+        "build index: {:>8.3} ms (median of 20)",
+        build.as_secs_f64() * 1e3
+    );
+    let options = SearchOptions::default();
+    for q in QUERIES {
+        let total = index.search(q, &options).total;
+        let time = median(ROUNDS, || {
+            std::hint::black_box(index.search(std::hint::black_box(q), &options));
+        });
+        println!(
+            "search {q:>16}: {:>7.3} ms, {total} results (median of {ROUNDS})",
+            time.as_secs_f64() * 1e3
+        );
+    }
+    let time = median(ROUNDS, || {
+        std::hint::black_box(index.search(
+            "",
+            &SearchOptions {
+                letter: Some("I"),
+                ..options
+            },
+        ));
+    });
+    println!(
+        "browse letter I: {:>7.3} ms (median of {ROUNDS})",
+        time.as_secs_f64() * 1e3
+    );
+    Ok(())
+}

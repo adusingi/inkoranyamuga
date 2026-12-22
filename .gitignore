@@ -41,7 +41,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# dictionary data — RCHA content, all rights reserved; build it locally (see pipeline/README.md)
-/data/*
-!/data/README.md
+# pipeline output; data/dictionary.json is committed
 /pipeline/build/
+
+# Rust
+/target/

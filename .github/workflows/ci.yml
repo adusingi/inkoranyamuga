@@ -96,3 +96,36 @@ jobs:
           NEXT_PUBLIC_SITE_URL: https://inkoranyamuga.mobayilo.com
           # postgres only opens the connection on first query — build succeeds without a live DB
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/inkoranyamuga
+
+  # ── Rust workspace (crates/) ──────────────────────────────────────────────
+  rust:
+    name: Rust (fmt, clippy, tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+
+      - run: cargo fmt --check
+
+      - name: Clippy, native
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Clippy, wasm32
+        run: cargo clippy --workspace --lib --locked --target wasm32-unknown-unknown -- -D warnings
+
+      - run: cargo test --workspace --locked
+
+      - name: Rust files under 300 lines
+        run: |
+          long=$(find crates -name '*.rs' -exec wc -l {} + | awk '$2 != "total" && $1 >= 300')
+          if [ -n "$long" ]; then echo "$long"; exit 1; fi

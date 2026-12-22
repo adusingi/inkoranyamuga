@@ -1,0 +1,20 @@
+[package]
+name = "ink-core"
+description = "Dictionary types and trigram search of Inkoranyamuga, equal to the PostgreSQL pg_trgm search of the Next.js app."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+# The golden file stores PostgreSQL float8 scores; read them back exactly.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+
+[lints]
+workspace = true
