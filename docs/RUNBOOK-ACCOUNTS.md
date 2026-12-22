@@ -1,8 +1,8 @@
 ---
 type: Runbook
 title: RUNBOOK — accounts in the Worker (sign-in, keys, contact)
-description: Settings, secrets, local set-up, the rules of the import of the old API keys (steps in RUNBOOK-CLOUDFLARE), logs that must stay off for sign-in, and the rate limiting rule in the Cloudflare zone, for the account part of the Rust Worker.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T17:35:00+09:00" }
+description: Settings, secrets, local set-up, the rules of the import of the old API keys (steps in RUNBOOK-CUTOVER), logs that must stay off for sign-in, and the rate limiting rule in the Cloudflare zone, for the account part of the Rust Worker.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T18:05:00+09:00" }
 ---
 
 # RUNBOOK — accounts in the Worker
@@ -25,7 +25,7 @@ example.
 | `APP_DEPLOYMENT`, `MAILPIT_ENABLED`, `MAILPIT_URL` | variable | Local only: `development`, `true`, `http://127.0.0.1:8025`. Never in production: a missing `APP_DEPLOYMENT` is production, which refuses Mailpit. |
 
 Set a secret with `npx wrangler secret put <NAME> --env <preview|production>`
-(from `crates/ink-worker`; `docs/RUNBOOK-CLOUDFLARE.md`).
+(from `crates/ink-worker`; `docs/RUNBOOK-CLOUDFLARE.md`, `docs/RUNBOOK-CUTOVER.md`).
 
 ## Local set-up
 
@@ -39,7 +39,7 @@ with its own Mailpit (ports 8793 and 18026).
 ## Import of the old keys
 
 The steps, with the machine of each command, two exports (before and
-after the switch) and their checks: `docs/RUNBOOK-CLOUDFLARE.md`, Part C.
+after the switch) and their checks: `docs/RUNBOOK-CUTOVER.md`, Part C.
 The rules that hold for every run:
 
 - Before the import, the count of keys of the app in D1 must be `0`; if

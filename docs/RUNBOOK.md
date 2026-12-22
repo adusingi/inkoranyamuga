@@ -2,7 +2,7 @@
 type: Runbook
 title: RUNBOOK — Inkoranyamuga Online Dictionary
 description: How to set up, run, seed, deploy and troubleshoot Inkoranyamuga.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T17:35:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T18:05:00+09:00" }
 ---
 
 # RUNBOOK — Inkoranyamuga Online Dictionary
@@ -224,7 +224,8 @@ curl -sk 'https://localhost:8791/llms.txt'
 The environments `preview` and `production` of `wrangler.jsonc`, the
 preflight before a deploy, the smoke test after it, CPU time on
 Cloudflare, the comparison with the old site and the import of the old
-keys, step by step: `docs/RUNBOOK-CLOUDFLARE.md`.
+keys, step by step: `docs/RUNBOOK-CLOUDFLARE.md` (preview) and
+`docs/RUNBOOK-CUTOVER.md` (production and the keys).
 
 ### Accounts in the Worker (sign-in, keys, contact)
 

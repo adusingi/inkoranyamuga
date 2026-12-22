@@ -2,7 +2,7 @@
 type: Reference
 title: ink-worker accounts
 description: Sign-in by email (6-digit code or link), the API key page, the contact form and the key import of the Worker, with the order of the checks, the settings, what is logged, and every place where it differs from the Next.js app or from the kit README.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T17:50:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T18:05:00+09:00" }
 ---
 
 # ink-worker accounts
@@ -12,7 +12,7 @@ from the kit crates `passwordless-auth`, `passwordless-email`,
 `mail-delivery` and `api-tokens` (tag `v0.2.0`); this Worker only wires
 them. Local set-up, settings, the import and the logs:
 `docs/RUNBOOK-ACCOUNTS.md`; the import on Cloudflare, step by step:
-`docs/RUNBOOK-CLOUDFLARE.md`, Part C.
+`docs/RUNBOOK-CUTOVER.md`, Part C.
 
 ## Routes
 
@@ -207,6 +207,7 @@ A cron (`17 3 * * *`) runs the kit's `sql::prune` statements.
 
 `E2E_SERVE=1 bash scripts/e2e-accounts.sh` keeps the Worker and Mailpit
 running; then `BASE_URL=https://localhost:8793 npm run test:browser`.
+`bash scripts/accounts-browser.sh` does both and stops them (CI).
 
 ## Measurements
 

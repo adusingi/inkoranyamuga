@@ -290,20 +290,4 @@ jobs:
         run: npx playwright install --with-deps chromium
       - run: bash scripts/e2e.sh
       - name: e2e-accounts.sh, then the browser tests against its Worker and Mailpit
-        run: |
-          # E2E_SERVE=1 runs every check of e2e-accounts.sh, then keeps the
-          # Worker and Mailpit running for the browser tests.
-          set -m
-          E2E_SERVE=1 bash scripts/e2e-accounts.sh > "$RUNNER_TEMP/accounts.log" 2>&1 &
-          serve=$!
-          for _ in $(seq 1 900); do
-            grep -q '^Serving' "$RUNNER_TEMP/accounts.log" && break
-            kill -0 "$serve" 2>/dev/null || { cat "$RUNNER_TEMP/accounts.log"; echo "e2e-accounts.sh failed"; exit 1; }
-            sleep 1
-          done
-          cat "$RUNNER_TEMP/accounts.log"
-          grep -q '^Serving' "$RUNNER_TEMP/accounts.log" || { echo "e2e-accounts.sh did not finish"; exit 1; }
-          status=0
-          BASE_URL=https://localhost:8793 npm run test:browser || status=$?
-          kill -- "-$serve" 2>/dev/null || true
-          exit "$status"
+        run: bash scripts/accounts-browser.sh

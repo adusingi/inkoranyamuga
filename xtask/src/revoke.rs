@@ -1,6 +1,6 @@
 //! `cargo xtask import-keys --revokes <export.csv> <out.sql>`: the keys
 //! that a second export of the old `api_keys` table shows as revoked,
-//! revoked in D1 too (docs/RUNBOOK-CLOUDFLARE.md, the second export after
+//! revoked in D1 too (docs/RUNBOOK-CUTOVER.md, the second export after
 //! the switch). The report holds counts only.
 //!
 //! A row with a `revoked_at` becomes one `UPDATE` of the active row of the

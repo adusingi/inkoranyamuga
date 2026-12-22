@@ -117,7 +117,7 @@
         {
           "binding": "DB",
           "database_name": "inkoranyamuga",
-          // Placeholder until the database is made (docs/RUNBOOK-CLOUDFLARE.md).
+          // Placeholder until the database is made (docs/RUNBOOK-CUTOVER.md, B1).
           "database_id": "REPLACE-WITH-THE-PRODUCTION-D1-ID",
           "migrations_dir": "migrations"
         }

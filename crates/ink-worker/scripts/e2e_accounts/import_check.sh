@@ -1,6 +1,6 @@
 # Part of scripts/e2e-accounts.sh (sourced, after the first import): the
 # check file of `import-keys` and the revokes of a second export, on the
-# local D1 (docs/RUNBOOK-CLOUDFLARE.md, "Import of the old keys").
+# local D1 (docs/RUNBOOK-CUTOVER.md, Part C).
 
 # new_key_text: a made-up key in the old format; key_hash KEY: its SHA-256
 new_key_text() { python3 -I -c 'import base64, os; print("ink_live_" + base64.urlsafe_b64encode(os.urandom(24)).decode())'; }

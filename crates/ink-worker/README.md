@@ -2,7 +2,7 @@
 type: Readme
 title: ink-worker
 description: The Cloudflare Worker of Inkoranyamuga in Rust; it loads the dictionary from D1 once per isolate, answers the dictionary routes of the Next.js app with the same JSON behind the same key rules, draws the web pages, serves the agent surface (REST /api/v1, MCP, UTCP, A2A card, llms.txt) with rate limits and API keys, and the account pages (sign-in by email, API keys, contact); with its tests and its CPU and size measurements.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T17:45:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T18:05:00+09:00" }
 ---
 
 # ink-worker
@@ -53,7 +53,7 @@ SQL or data.
 | `scripts/e2e-agent.sh`, `scripts/e2e_agent.py` | Keys, limits and the agent surface under `wrangler dev`. |
 | `scripts/conformance.sh`, `scripts/conformance/` | The official MCP TypeScript client and python-utcp call the four tools. |
 | `scripts/cpu-profile.mjs`, `scripts/profile-top.mjs` | CPU time of each request from the V8 profiler; the time of each function in a kept profile. |
-| `scripts/preflight.sh`, `scripts/smoke.sh`, `scripts/compare.py`, `scripts/cpu-remote.mjs`, `scripts/deploy/` | Before and after a deploy to the `preview` or `production` environment ([RUNBOOK-CLOUDFLARE](../../docs/RUNBOOK-CLOUDFLARE.md)); tested by `npm run test:config` and `npm run test:scripts`. |
+| `scripts/preflight.sh`, `scripts/smoke.sh`, `scripts/compare.py`, `scripts/cpu-remote.mjs`, `scripts/deploy/` | Before and after a deploy to the `preview` or `production` environment ([RUNBOOK-CLOUDFLARE](../../docs/RUNBOOK-CLOUDFLARE.md), [RUNBOOK-CUTOVER](../../docs/RUNBOOK-CUTOVER.md)); tested by `npm run test:config` and `npm run test:scripts`. |
 
 ## Keys, limits and the origin
 
