@@ -156,3 +156,22 @@ fn a_malformed_key_is_counted_at_the_outer_level() {
     assert_eq!(refused.unwrap_err().1, INVALID);
     assert_eq!(counter.count_of("RATE_LIMIT_SITE", "client:203.0.113.8"), 1);
 }
+
+#[test]
+fn only_an_admitted_key_is_marked_used() {
+    let (counter, keys) = (Limiter::default(), Keys::default());
+    let key = keys.active();
+    let revoked = keys.add(caller::APP, true);
+    let bearer = format!("Bearer {key}");
+    assert!(gate(&counter, &keys, "203.0.113.9", Some(&bearer), None).is_ok());
+    assert_eq!(keys.used(), [1]);
+    let refused = format!("Bearer {revoked}");
+    assert!(gate(&counter, &keys, "203.0.113.9", Some(&refused), None).is_err());
+    // Over the legacy limit of the key: refused, not marked.
+    for _ in 1..caller::LEGACY.limit() {
+        assert!(gate(&counter, &keys, "203.0.113.9", Some(&bearer), None).is_ok());
+    }
+    let used = keys.used().len();
+    assert!(gate(&counter, &keys, "203.0.113.9", Some(&bearer), None).is_err());
+    assert_eq!(keys.used().len(), used);
+}

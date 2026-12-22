@@ -9,12 +9,13 @@
 //! | [`ANONYMOUS`] | `RATE_LIMIT_ANONYMOUS` | 30 a minute | client |
 //! | [`KEY`] | `RATE_LIMIT_KEY` | 120 a minute | key row id |
 //! | [`LEGACY`] | `RATE_LIMIT_LEGACY` | 30 a minute | key row id |
+//! | [`CONTACT`] | `RATE_LIMIT_CONTACT` | 5 a minute | client (contact messages) |
 //!
 //! Each level is a binding of its own in `wrangler.jsonc`, with the same
 //! name, limit and period. The client is `CF-Connecting-IP`.
 
 use agent_surface::Admission;
-use api_tokens::sql::{self, ActiveToken, FoundRow, Statement};
+use api_tokens::sql::{self, ActiveToken, FoundRow, Statement, TouchInterval};
 use api_tokens::{PresentedToken, TokenFormat};
 use ink_tools::Limits;
 use rate_limit::{
@@ -41,6 +42,10 @@ pub const ANONYMOUS: Level =
 pub const KEY: Level = Level::new("RATE_LIMIT_KEY", 120, Period::Sixty, OnFailure::Refuse);
 /// A key on the legacy routes (map decision D8).
 pub const LEGACY: Level = Level::new("RATE_LIMIT_LEGACY", 30, Period::Sixty, OnFailure::Refuse);
+
+/// Messages of the contact form from one client (ticket 05, decision
+/// 11). A counter failure refuses: no mail without a count.
+pub const CONTACT: Level = Level::new("RATE_LIMIT_CONTACT", 5, Period::Sixty, OnFailure::Refuse);
 
 /// The levels of the agent surface.
 const SURFACE_LEVELS: Levels = Levels {
@@ -86,6 +91,20 @@ pub trait Store {
     ///
     /// The database failed.
     async fn first_row(&self, statement: &Statement<'_>) -> Result<Option<FoundRow>, StoreError>;
+
+    /// An admitted request used `token`: the host writes "last used"
+    /// with [`touch`], after the reply (`wait_until` on a Worker). A
+    /// refused request never calls it.
+    fn used(&self, token: &ActiveToken);
+}
+
+/// The statement that writes "last used" of `token` at `now` (Unix
+/// seconds), or `None` when its last write is younger than the default
+/// interval of `api-tokens` (one hour), so the host saves the write.
+pub fn touch(token: &ActiveToken, now: i64) -> Option<Statement<'static>> {
+    sql::touch(APP, token, TouchInterval::default(), now)
+        .ok()
+        .flatten()
 }
 
 /// The format of the keys.
@@ -142,7 +161,10 @@ pub async fn surface(
     .await;
     let (admission, limits) = match admitted {
         Ok(Admitted::Anonymous) => (Admission::Anonymous, Limits::ANONYMOUS),
-        Ok(Admitted::Token(_)) => (Admission::Allowed, Limits::KEY),
+        Ok(Admitted::Token(token)) => {
+            store.used(&token);
+            (Admission::Allowed, Limits::KEY)
+        }
         Err(Denied::Limited(refusal)) => {
             let retry_after_secs = refusal.retry_after_secs();
             (
@@ -168,6 +190,19 @@ pub async fn surface(
 pub async fn page(counter: &impl Counter, address: Option<&str>) -> Result<(), u32> {
     let client = ClientKey::from_address(address);
     check_client(counter, &SITE, &client)
+        .await
+        .map_err(|refusal| refusal.retry_after_secs())
+}
+
+/// The send limit of the contact form: the client at [`CONTACT`].
+///
+/// # Errors
+///
+/// The seconds of `Retry-After` when the client sent its five messages
+/// of this minute, or the counter failed.
+pub async fn contact(counter: &impl Counter, address: Option<&str>) -> Result<(), u32> {
+    let client = ClientKey::from_address(address);
+    check_client(counter, &CONTACT, &client)
         .await
         .map_err(|refusal| refusal.retry_after_secs())
 }
@@ -226,7 +261,10 @@ pub async fn legacy(
     })
     .await;
     match admitted {
-        Ok(Admitted::Token(_)) => Ok(()),
+        Ok(Admitted::Token(token)) => {
+            store.used(&token);
+            Ok(())
+        }
         // `presented` is never `Ok(None)`; refuse if it ever is.
         Ok(Admitted::Anonymous) => Err(Refused::reply(auth::key_required())),
         Err(Denied::Limited(refusal)) => Err(limited(refusal.retry_after_secs())),

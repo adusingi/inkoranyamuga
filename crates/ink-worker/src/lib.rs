@@ -2,7 +2,7 @@
 //! once per isolate and answers the dictionary routes of the Next.js app
 //! with the same JSON (see [`routes`]).
 //!
-//! Only `glue.rs` and `kit_glue.rs` use the Workers runtime; they are
+//! Only `glue.rs`, `kit_glue.rs` and `account_glue/` use the Workers runtime; they are
 //! compiled for wasm32 only.
 //! Everything else runs and is tested natively:
 //! - [`account`]: sign-in, the keys of an account and the contact form.
@@ -27,6 +27,8 @@ pub mod params;
 pub mod routes;
 pub mod surface;
 
+#[cfg(target_arch = "wasm32")]
+mod account_glue;
 #[cfg(target_arch = "wasm32")]
 mod glue;
 #[cfg(target_arch = "wasm32")]

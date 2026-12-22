@@ -3,19 +3,24 @@
 //! response of the agent surface. Logs name a step or a level, never a
 //! key, an address or a query.
 
-use api_tokens::sql::{FoundRow, Statement, Value};
+use api_tokens::sql::{ActiveToken, FoundRow, Statement, Value};
 use js_sys::Uint8Array;
 use rate_limit::{Count, Counter, Key, Level};
 use serde::Deserialize;
 use wasm_bindgen::JsValue;
-use worker::{Env, Request, Response, console_error};
+use worker::{Context, Env, Request, Response, console_error};
 
 use crate::caller::{self, Refused, StoreError};
 use crate::surface::{self, ORIGIN_VAR};
 
 /// Counts each level with the rate-limit binding of the same name (the
 /// adapter of the `rate-limit` README, step 3).
-struct Bindings<'a>(&'a Env);
+pub(crate) struct Bindings<'a>(&'a Env);
+
+/// The counter of the rate-limit bindings.
+pub(crate) fn counter(env: &Env) -> Bindings<'_> {
+    Bindings(env)
+}
 
 impl Counter for Bindings<'_> {
     async fn count(&self, level: &Level, key: Key<'_>) -> Count {
@@ -44,8 +49,9 @@ struct Row {
     last_used_at: Option<i64>,
 }
 
-/// The key store in the D1 binding `DB`.
-struct D1Keys<'a>(&'a Env);
+/// The key store in the D1 binding `DB`; "last used" is written after
+/// the reply, with `wait_until` of the request.
+struct D1Keys<'a>(&'a Env, &'a Context);
 
 /// A parameter as D1 binds it: a number, a string, or a `Uint8Array`.
 fn js_value(value: &Value<'_>) -> JsValue {
@@ -59,6 +65,27 @@ fn js_value(value: &Value<'_>) -> JsValue {
 }
 
 impl caller::Store for D1Keys<'_> {
+    fn used(&self, token: &ActiveToken) {
+        let Some(statement) = caller::touch(token, crate::account_glue::now()) else {
+            return;
+        };
+        let env = self.0.clone();
+        self.1.wait_until(async move {
+            let params: Vec<JsValue> = statement.params().iter().map(js_value).collect();
+            let done = match env.d1("DB") {
+                Ok(db) => match db.prepare(statement.sql()).bind(&params) {
+                    Ok(prepared) => prepared.run().await.is_ok(),
+                    Err(_) => false,
+                },
+                Err(_) => false,
+            };
+            // A failure never fails the request, and the log holds no data.
+            if !done {
+                console_error!("key touch failed");
+            }
+        });
+    }
+
     async fn first_row(&self, statement: &Statement<'_>) -> Result<Option<FoundRow>, StoreError> {
         let failed = |_| {
             console_error!("key lookup failed");
@@ -94,12 +121,16 @@ pub(crate) async fn page_limit(req: &Request, env: &Env) -> worker::Result<Resul
 }
 
 /// The key gate of a legacy route.
-pub(crate) async fn legacy(req: &Request, env: &Env) -> worker::Result<Result<(), Refused>> {
+pub(crate) async fn legacy(
+    req: &Request,
+    env: &Env,
+    ctx: &Context,
+) -> worker::Result<Result<(), Refused>> {
     let headers = req.headers();
     let (authorization, x_api_key) = (headers.get("authorization")?, headers.get("x-api-key")?);
     Ok(caller::legacy(
         &Bindings(env),
-        &D1Keys(env),
+        &D1Keys(env, ctx),
         address(req)?.as_deref(),
         authorization.as_deref(),
         x_api_key.as_deref(),
@@ -108,7 +139,11 @@ pub(crate) async fn legacy(req: &Request, env: &Env) -> worker::Result<Result<()
 }
 
 /// The answer of a request to the agent surface.
-pub(crate) async fn surface(mut req: Request, env: &Env) -> worker::Result<Response> {
+pub(crate) async fn surface(
+    mut req: Request,
+    env: &Env,
+    ctx: &Context,
+) -> worker::Result<Response> {
     let configured = env.var(ORIGIN_VAR).ok().map(|v| v.to_string());
     if let Err(problem) = surface::origin(configured.as_deref()) {
         console_error!("{ORIGIN_VAR}: {problem:?}");
@@ -134,7 +169,7 @@ pub(crate) async fn surface(mut req: Request, env: &Env) -> worker::Result<Respo
         configured.as_deref(),
         address.as_deref(),
         &Bindings(env),
-        &D1Keys(env),
+        &D1Keys(env, ctx),
         async || {
             let index = crate::glue::load(env).await;
             if let Err(problem) = &index {

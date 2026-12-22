@@ -161,8 +161,10 @@ pub enum Notice {
     Refused,
     /// A `POST` from another site (403).
     CrossSite,
-    /// A body that is too large or not a form (400).
+    /// A body that is not a form (400).
     BadForm,
+    /// No `Content-Length`, or a body above the limit (413).
+    TooLarge,
     /// No mail provider, or the email failed (503).
     MailUnavailable,
     /// Signed out (200).
@@ -196,6 +198,13 @@ pub fn notice(origin: &str, which: Notice) -> PageReply {
             400,
             "Bad request",
             "The form is not valid.",
+            true,
+            ("/", "Back to Dictionary"),
+        ),
+        Notice::TooLarge => (
+            413,
+            "Too large",
+            "The form is too large.",
             true,
             ("/", "Back to Dictionary"),
         ),
@@ -241,4 +250,31 @@ pub fn notice(origin: &str, which: Notice) -> PageReply {
         link,
     };
     answer(&page, status, true, origin)
+}
+
+/// An empty `303 See Other` with the headers of an account page; the glue
+/// adds `Location`.
+pub fn see_other() -> PageReply {
+    PageReply {
+        status: 303,
+        headers: headers(Kind::Html, Cache::NoStore, false),
+        body: String::new(),
+    }
+}
+
+/// The 500 page of a setting that is missing or not valid (the log names
+/// it), and of a storage error.
+pub fn server_error(origin: &str, path: &str) -> PageReply {
+    error_page(500, origin, path)
+}
+
+/// The 405 page of an account path, with its own `Allow`.
+pub fn method_not_allowed(origin: &str, path: &str, allow: &'static str) -> PageReply {
+    let mut out = error_page(405, origin, path);
+    for header in &mut out.headers {
+        if header.0 == "allow" {
+            header.1 = allow;
+        }
+    }
+    out
 }

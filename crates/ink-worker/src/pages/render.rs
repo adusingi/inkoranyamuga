@@ -64,7 +64,11 @@ pub(super) fn error_page(status: u16, origin: &str, path: &str) -> PageReply {
             "The page you're looking for doesn't exist or has been moved.",
             None,
         ),
-        405 => ("Error", "This address only answers GET requests.", None),
+        405 => (
+            "Error",
+            "This address does not answer this request method.",
+            None,
+        ),
         429 => (
             "Too many requests",
             "Too many requests. Wait a moment, then try again.",
