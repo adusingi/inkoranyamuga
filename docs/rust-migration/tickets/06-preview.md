@@ -3,9 +3,9 @@ type: Ticket
 title: "06 — CI, preview and comparison with production"
 description: Continuous integration, a workers.dev preview, measurements on a deployed Worker, a real email test and a comparison with production.
 x-wayfinder-type: task
-x-wayfinder-status: claimed
+x-wayfinder-status: resolved
 x-wayfinder-blocked-by: ["05", "09"]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T23:10:43+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T23:12:43+09:00" }
 ---
 
 # 06 — CI, preview and comparison with production
@@ -22,7 +22,7 @@ Part of [the map](../map.md).
 
 ## Done when
 
-- [ ] The comparison report has no difference, or each difference is listed and accepted by the owner
+- [x] The comparison report has no difference, or each difference is listed and accepted by the owner
 - [x] The CPU numbers are below 10 ms, or the owner accepted another plan (above 10 ms; the owner accepted it, see "CPU time on Cloudflare")
 - [x] The owner confirmed that the emails arrived
 
@@ -100,3 +100,4 @@ The target of 10 ms is not reached: the first request of an isolate is far above
   with `=`, before any request. Corrected in kit 0.3.1; the preview runs a temporary build of
   kit 0.2.0 with only this correction, until ticket 07 step 3 brings 0.3.1. After it, the
   owner tested the emails and confirmed that they work.
+- **Accepted by the owner** (2026-12-22): the known differences A1, A2 and A3, with the less exact request limit.
