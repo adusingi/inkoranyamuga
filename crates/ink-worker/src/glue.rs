@@ -131,7 +131,7 @@ async fn page(page: &Page, req: &Request, env: &Env) -> worker::Result<Response>
     } else {
         None
     };
-    page_response(pages::render(page, &request, index.as_deref()), &method)
+    page_response(pages::render(page, &request, index.as_ref()), &method)
 }
 
 /// A page answer as a response; a HEAD gets no body.

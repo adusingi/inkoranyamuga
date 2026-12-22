@@ -1,17 +1,22 @@
 //! The pages of the API reference (`/api-docs/...`).
 
+use std::rc::Rc;
+
+use agent_surface::RestInput;
 use ink_core::Index;
 
 use super::docs::{self, Doc};
 use super::facts::{
-    ANONYMOUS, DEFAULT_LIMIT, LEGACY_MAX_RESULTS, LEGACY_PER_MINUTE, TOOLS, WITH_KEY,
+    ANONYMOUS, DEFAULT_LIMIT, LEGACY_MAX_RESULTS, LEGACY_PER_MINUTE, SITE_PER_MINUTE, WITH_KEY,
+    tools,
 };
 use super::headers::Cache;
 use super::home::thousands;
 use super::layout::Layout;
-use super::render::html;
+use super::prose::Scope;
+use super::render::{error_page, html};
 use super::templates::*;
-use super::{PageReply, PageRequest, endpoints, prose, view};
+use super::{PageReply, PageRequest, endpoints, legacy_prose, prose, view};
 
 fn docs_ctx(doc: Doc, origin: &str, index: &Index) -> DocsCtx {
     DocsCtx {
@@ -21,14 +26,26 @@ fn docs_ctx(doc: Doc, origin: &str, index: &Index) -> DocsCtx {
         count: thousands(view::counts(index).entries),
         anonymous: ANONYMOUS,
         with_key: WITH_KEY,
-        tools: TOOLS,
-        statuses: prose::statuses(),
+        tools: tools(),
+        statuses: prose::statuses(scope(doc)),
+    }
+}
+
+/// The statuses of `doc`: for an endpoint, those that its tool can give.
+fn scope(doc: Doc) -> Scope {
+    match doc {
+        Doc::Endpoint(which) => endpoints::tool(which).map_or(Scope::All, |tool| Scope::Rest {
+            query: matches!(tool.rest.input, RestInput::Query(q) if !q.is_empty()),
+            path: !tool.rest.path_params.is_empty(),
+        }),
+        _ => Scope::All,
     }
 }
 
 /// The answer of one page of the API reference.
-pub(super) fn doc_page(doc: Doc, req: &PageRequest<'_>, index: &Index) -> PageReply {
+pub(super) fn doc_page(doc: Doc, req: &PageRequest<'_>, shared: &Rc<Index>) -> PageReply {
     let origin = req.origin;
+    let index: &Index = shared;
     let docs = docs_ctx(doc, origin, index);
     let layout = match doc {
         Doc::Intro => Layout::new(
@@ -80,7 +97,8 @@ pub(super) fn doc_page(doc: Doc, req: &PageRequest<'_>, index: &Index) -> PageRe
                 docs,
                 legacy_per_minute: LEGACY_PER_MINUTE,
                 legacy_max_results: LEGACY_MAX_RESULTS,
-                too_many: prose::too_many(),
+                site_per_minute: SITE_PER_MINUTE,
+                too_many: prose::too_many(shared),
             },
             Cache::Public,
             true,
@@ -90,7 +108,8 @@ pub(super) fn doc_page(doc: Doc, req: &PageRequest<'_>, index: &Index) -> PageRe
             &DocErrors {
                 layout,
                 docs,
-                legacy_errors: prose::legacy_errors(),
+                v1_errors: prose::v1_errors(shared),
+                legacy_errors: legacy_prose::legacy_errors(),
             },
             Cache::Public,
             true,
@@ -124,22 +143,21 @@ pub(super) fn doc_page(doc: Doc, req: &PageRequest<'_>, index: &Index) -> PageRe
                 legacy_per_minute: LEGACY_PER_MINUTE,
                 legacy_max_results: LEGACY_MAX_RESULTS,
                 default_limit: DEFAULT_LIMIT,
-                routes: prose::legacy_routes(),
-                answers: prose::legacy_answers(index),
+                routes: legacy_prose::legacy_routes(),
+                answers: legacy_prose::legacy_answers(index),
             },
             Cache::Public,
             true,
             origin,
         ),
-        Doc::Endpoint(which) => html(
-            &DocEndpoint {
-                layout,
-                docs,
-                page: endpoints::endpoint(which, origin, index),
-            },
-            Cache::Public,
-            true,
-            origin,
-        ),
+        Doc::Endpoint(which) => match endpoints::endpoint(which, origin, shared) {
+            Some(page) => html(
+                &DocEndpoint { layout, docs, page },
+                Cache::Public,
+                true,
+                origin,
+            ),
+            None => error_page(500, origin, req.path),
+        },
     }
 }

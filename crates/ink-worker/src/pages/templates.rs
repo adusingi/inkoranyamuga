@@ -94,9 +94,9 @@ pub struct DocsCtx {
     pub count: String,
     pub anonymous: Tier,
     pub with_key: Tier,
-    pub tools: [&'static str; 4],
-    /// `(status, code, description)` of the status tables.
-    pub statuses: Vec<(&'static str, &'static str, &'static str)>,
+    pub tools: Vec<&'static str>,
+    /// `(status, error code, meaning)` of the status tables.
+    pub statuses: Vec<(&'static str, &'static str, String)>,
 }
 
 /// `/api-docs`.
@@ -129,6 +129,8 @@ pub struct DocRates {
     pub docs: DocsCtx,
     pub legacy_per_minute: u32,
     pub legacy_max_results: u32,
+    /// Requests per minute for one address, pages and API together.
+    pub site_per_minute: u32,
     pub too_many: Vec<Tab>,
 }
 
@@ -138,6 +140,8 @@ pub struct DocRates {
 pub struct DocErrors {
     pub layout: Layout,
     pub docs: DocsCtx,
+    /// The error answers of `/api/v1`.
+    pub v1_errors: Vec<Tab>,
     pub legacy_errors: Vec<Tab>,
 }
 

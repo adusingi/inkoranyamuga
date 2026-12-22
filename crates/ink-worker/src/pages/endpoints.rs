@@ -1,19 +1,19 @@
-//! The endpoint pages of `/api/v1`. The limits come from [`super::facts`];
-//! the example answers come from the dictionary through the code of the
-//! routes ([`super::view::json`]).
-//!
-//! `/api/v1` is built by ticket 03 with the kit crate `agent-surface`,
-//! whose answers have the envelope `{"success": true, "data": …}` (kit
-//! README). When the registry of ticket 03 exists, these pages take the
-//! parameters and examples from it.
+//! The endpoint pages of `/api/v1`. The path, the parameters and their
+//! descriptions come from the registry of `ink-tools`; the example
+//! answers come from the registry too ([`super::answers`]), so a page
+//! cannot show a field, a parameter or a path that the API does not have.
 
+use std::rc::Rc;
+
+use agent_surface::{ParamKind, RestInput, ToolDef};
 use ink_core::Index;
+use ink_tools::{Glossary, REGISTRY};
 
+use super::answers::{self, As};
 use super::docs::Endpoint;
 use super::facts::{ANONYMOUS, DEFAULT_LIMIT, WITH_KEY};
 use super::pretty::pretty;
 use super::snippets::{Seg, Tab, samples, text};
-use super::view::json;
 
 /// One parameter.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,8 +37,8 @@ pub struct EndpointPage {
     pub title: &'static str,
     /// `GET`.
     pub method: &'static str,
-    /// The path with its parameters, for example `/api/v1/terms/{entry_id}`.
-    pub path: &'static str,
+    /// The path with its parameters, for example `/api/v1/terms/{id}`.
+    pub path: String,
     /// The full address of the example request.
     pub url: String,
     /// The paragraphs under the title.
@@ -66,206 +66,145 @@ impl EndpointPage {
     }
 }
 
-fn param(
-    name: &'static str,
-    kind: &'static str,
-    default: Option<String>,
-    description: &str,
-) -> Param {
+/// The tool behind `which`.
+pub fn tool(which: Endpoint) -> Option<&'static ToolDef<Glossary>> {
+    REGISTRY.tool(match which {
+        Endpoint::ListTerms | Endpoint::SearchTerms => "search_terms",
+        Endpoint::GetTerm => "get_term",
+        Endpoint::TranslateTerm => "translate_term",
+        Endpoint::ListDomains => "list_domains",
+    })
+}
+
+/// A parameter of the registry. Path parameters are always required.
+fn param(p: &agent_surface::Param, in_path: bool) -> Param {
     Param {
+        name: p.name,
+        kind: match p.kind {
+            ParamKind::Integer => "integer",
+            ParamKind::Text | ParamKind::IdOrSlug => "string",
+        },
+        required: in_path || p.required,
+        default: match p.name {
+            "page" => Some("1".to_owned()),
+            "limit" => Some(DEFAULT_LIMIT.to_string()),
+            _ => None,
+        },
+        description: text(p.description),
+    }
+}
+
+/// The key headers that every endpoint reads.
+fn headers() -> Vec<Param> {
+    let header = |name, description: String| Param {
         name,
-        kind,
+        kind: "string",
         required: false,
-        default,
-        description: text(description),
-    }
-}
-
-fn required(name: &'static str, kind: &'static str, description: &str) -> Param {
-    Param {
-        required: true,
-        ..param(name, kind, None, description)
-    }
-}
-
-fn authorization() -> Param {
-    param(
-        "Authorization",
-        "string",
-        None,
-        &format!(
-            "Optional. `Bearer ink_live_…` with your free key. Without a key: {} requests per minute and at most {} results; with a key: {} and {}.",
-            ANONYMOUS.per_minute, ANONYMOUS.max_results, WITH_KEY.per_minute, WITH_KEY.max_results
+        default: None,
+        description: text(&description),
+    };
+    vec![
+        header(
+            "Authorization",
+            format!(
+                "Optional. `Bearer ink_live_…` with your free key; the word `Bearer` in any case. Without a key: {} requests per minute and at most {} results; with a key: {} and {}. A key that is not valid is a 401, also here.",
+                ANONYMOUS.per_minute, ANONYMOUS.max_results, WITH_KEY.per_minute, WITH_KEY.max_results
+            ),
         ),
-    )
+        header(
+            "X-API-Key",
+            "Optional. The key alone, instead of `Authorization`. Two different keys in the two headers are a 401.".to_owned(),
+        ),
+    ]
 }
 
-fn ok(data: &str) -> Tab {
+/// An answer tab.
+fn answer(label: &str, status: u16, body: &str) -> Tab {
     Tab {
-        label: "OK".to_owned(),
-        status: "200".to_owned(),
-        code: pretty(&format!("{{\"success\":true,\"data\":{data}}}")),
+        label: label.to_owned(),
+        status: status.to_string(),
+        code: pretty(body),
     }
 }
 
-fn limit_param() -> Param {
-    param(
-        "limit",
-        "integer",
-        Some(DEFAULT_LIMIT.to_string()),
-        &format!(
-            "Results per page: at most {} without a key, {} with a key. A larger value is reduced to your maximum.",
-            ANONYMOUS.max_results, WITH_KEY.max_results
-        ),
-    )
+/// The answer tab of `GET target`, with its real status.
+fn example(index: &Rc<Index>, label: &str, target: &str) -> Option<Tab> {
+    let res = answers::get(index, target, As::Anonymous)?;
+    Some(answer(
+        label,
+        res.status,
+        &String::from_utf8_lossy(&res.body),
+    ))
 }
 
 /// The page of `which`; `origin` is the site address, for the examples.
-pub fn endpoint(which: Endpoint, origin: &str, index: &Index) -> EndpointPage {
-    let page = |p: &str| param("page", "integer", Some("1".to_owned()), p);
-    match which {
-        Endpoint::ListTerms => {
-            let url = format!("{origin}/api/v1/terms?q=database&page=1&limit=2");
-            EndpointPage {
-                title: "List Terms",
-                method: "GET",
-                path: "/api/v1/terms",
-                url: url.clone(),
-                intro: vec![
-                    text(
-                        "Search and browse dictionary entries. With `q`, results are ranked by similarity to the Kinyarwanda headword, the English terms and the French terms, so a small typing error still finds the term. Without `q`, entries are in headword order.",
-                    ),
-                    text(
-                        "Combine `q` with `domain`, or `letter` with `domain`. A `letter` counts only when `q` is empty.",
-                    ),
-                ],
-                path_params: vec![],
-                query_params: vec![
-                    param(
-                        "q",
-                        "string",
-                        None,
-                        "Search query, in Kinyarwanda, English or French.",
-                    ),
-                    param(
-                        "domain",
-                        "string",
-                        None,
-                        "Exact domain name. `GET /api/v1/domains` lists the names.",
-                    ),
-                    param(
-                        "letter",
-                        "string",
-                        None,
-                        "One letter A–Z: entries whose headword starts with it.",
-                    ),
-                    page("Page number, from 1."),
-                    limit_param(),
-                ],
-                headers: vec![authorization()],
-                samples: samples(&url),
-                responses: vec![ok(&json::search(index, "database", 2))],
-            }
-        }
+/// `None` when the registry has no tool for it.
+pub fn endpoint(which: Endpoint, origin: &str, index: &Rc<Index>) -> Option<EndpointPage> {
+    let tool = tool(which)?;
+    let rest = &tool.rest;
+    let query = match rest.input {
+        RestInput::Query(params) => params,
+        RestInput::JsonBody => &[],
+    };
+    let mut path = rest.path.to_owned();
+    let mut query_params: Vec<Param> = query.iter().map(|p| param(p, false)).collect();
+    let mut intro = vec![text(tool.description)];
+    let (title, target, more) = match which {
+        Endpoint::ListTerms => (
+            "List Terms",
+            "/api/v1/terms?q=database&page=1&limit=2".to_owned(),
+            vec![],
+        ),
         Endpoint::SearchTerms => {
-            let url = format!("{origin}/api/v1/terms?q=server&limit=2");
-            EndpointPage {
-                title: "Search Terms",
-                method: "GET",
-                path: "/api/v1/terms?q={query}",
-                url: url.clone(),
-                intro: vec![
-                    text(
-                        "The search form of List Terms. Each result has a `score` from 0 to 1: the similarity of the headword counts twice, the English and French terms once each. Results with a similarity above 0.05 in any field are returned, best first.",
-                    ),
-                    text(
-                        "Search ignores case. It compares groups of three characters, so word order and small typing errors matter little.",
-                    ),
-                ],
-                path_params: vec![],
-                query_params: vec![
-                    required("q", "string", "The search query."),
-                    param("domain", "string", None, "Optionally narrow to one domain."),
-                    page("Page number, from 1."),
-                    limit_param(),
-                ],
-                headers: vec![authorization()],
-                samples: samples(&url),
-                responses: vec![ok(&json::search(index, "server", 2))],
-            }
+            path.push_str("?q={query}");
+            query_params.retain(|p| p.name != "letter");
+            intro = vec![
+                text(
+                    "The search form of List Terms. Each result has a `score` above 0 and at most 1: the similarity of the headword counts twice, the English and French terms once each. An entry is returned when one of these fields has a similarity above 0.05; the best come first.",
+                ),
+                text(
+                    "Search ignores case. It compares groups of three characters, so word order and small typing errors matter little. A `letter` counts only without `q`.",
+                ),
+            ];
+            (
+                "Search Terms",
+                "/api/v1/terms?q=server&limit=2".to_owned(),
+                vec![],
+            )
         }
         Endpoint::GetTerm => {
             let id = super::view::first(index).map_or("rcha-it-000001", |e| e.entry_id);
-            let url = format!("{origin}/api/v1/terms/{id}");
-            EndpointPage {
-                title: "Get Term Details",
-                method: "GET",
-                path: "/api/v1/terms/{entry_id}",
-                url: url.clone(),
-                intro: vec![
-                    text(
-                        "One dictionary entry by its `entry_id`: the Kinyarwanda headword, pronunciation, synonym, English and French terms, the Kinyarwanda definition, the page in the printed dictionary, and the domain.",
-                    ),
-                    text(
-                        "Ids are stable: you can store them and link to `/entry/{entry_id}` on this site.",
-                    ),
-                ],
-                path_params: vec![required(
-                    "entry_id",
-                    "string",
-                    &format!("The entry id, for example `{id}`."),
-                )],
-                query_params: vec![],
-                headers: vec![authorization()],
-                samples: samples(&url),
-                responses: json::entry(index, id)
-                    .map(|body| ok(&body))
-                    .into_iter()
-                    .collect(),
-            }
+            intro.push(text(
+                "Ids are stable: you can store them and link to `/entry/{id}` on this site.",
+            ));
+            (
+                "Get Term Details",
+                format!("/api/v1/terms/{id}"),
+                vec![("Not found", "/api/v1/terms/no-such-id")],
+            )
         }
-        Endpoint::TranslateTerm => {
-            let url = format!("{origin}/api/v1/translate?term=computer");
-            EndpointPage {
-                title: "Translate Term",
-                method: "GET",
-                path: "/api/v1/translate",
-                url: url.clone(),
-                intro: vec![text(
-                    "The Kinyarwanda entries of an exact English or French term. Case, spaces around the term, runs of spaces and the forms of the apostrophe do not matter. Some terms belong to more than one entry: all of them are returned.",
-                )],
-                path_params: vec![],
-                query_params: vec![required(
-                    "term",
-                    "string",
-                    "An English or French term, for example `computer`.",
-                )],
-                headers: vec![authorization()],
-                samples: samples(&url),
-                responses: vec![ok(&json::translate(index, "computer"))],
-            }
-        }
-        Endpoint::ListDomains => {
-            let url = format!("{origin}/api/v1/domains");
-            EndpointPage {
-                title: "List Domains",
-                method: "GET",
-                path: "/api/v1/domains",
-                url: url.clone(),
-                intro: vec![
-                    text(
-                        "All subject domains of the dictionary, by name. Use a `name` as the `domain` filter of List Terms.",
-                    ),
-                    text(
-                        "The list is small and changes only with a new edition of the data: you can keep it for a session.",
-                    ),
-                ],
-                path_params: vec![],
-                query_params: vec![],
-                headers: vec![authorization()],
-                samples: samples(&url),
-                responses: vec![ok(&json::domain_list(index))],
-            }
-        }
-    }
+        Endpoint::TranslateTerm => (
+            "Translate Term",
+            "/api/v1/translate?term=computer".to_owned(),
+            vec![("No exact match", "/api/v1/translate?term=hello%20world")],
+        ),
+        Endpoint::ListDomains => ("List Domains", "/api/v1/domains".to_owned(), vec![]),
+    };
+    let url = format!("{origin}{target}");
+    let responses = std::iter::once(("OK", target.as_str()))
+        .chain(more)
+        .filter_map(|(label, t)| example(index, label, t))
+        .collect();
+    Some(EndpointPage {
+        title,
+        method: "GET",
+        path,
+        url: url.clone(),
+        intro,
+        path_params: rest.path_params.iter().map(|p| param(p, true)).collect(),
+        query_params,
+        headers: headers(),
+        samples: samples(&url),
+        responses,
+    })
 }

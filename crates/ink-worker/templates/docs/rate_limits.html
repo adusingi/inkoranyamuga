@@ -4,7 +4,7 @@
 <div class="doc">
   <p class="eyebrow">Getting Started</p>
   <h1 class="doc-title">Rate Limits</h1>
-  <p class="doc-lead">Rate limits protect the service from abuse and keep response times low for everyone. Counts are per minute and per client (your key, or your address without a key).</p>
+  <p class="doc-lead">Rate limits protect the service from abuse and keep response times low for everyone. Each count is for one minute: your key, or your address without a key. Over all of these, one address may make at most {{ site_per_minute }} requests per minute to the site and the API together.</p>
 
   <section class="doc-section">
     <h2 class="doc-h2">Limits</h2>
@@ -16,17 +16,18 @@
             <tr><td>Without a key</td><td><strong class="strong">{{ docs.anonymous.per_minute }}</strong></td><td>{{ docs.anonymous.max_results }}</td></tr>
             <tr><td>With a free key</td><td><strong class="strong">{{ docs.with_key.per_minute }}</strong></td><td>{{ docs.with_key.max_results }}</td></tr>
             <tr><td>Legacy routes (key needed)</td><td><strong class="strong">{{ legacy_per_minute }}</strong></td><td>{{ legacy_max_results }}</td></tr>
+            <tr><td>One address, all pages and APIs</td><td><strong class="strong">{{ site_per_minute }}</strong></td><td>—</td></tr>
           </tbody>
         </table>
       </div>
-      <p>The limits of <code class="inline-code">/api/v1</code> apply to MCP and UTCP too: they call the same tools. A <code class="inline-code">limit</code> above your maximum is reduced to it.</p>
+      <p>The limits of <code class="inline-code">/api/v1</code> apply to MCP, UTCP, <code class="inline-code">llms.txt</code>, the agent card and the OpenAPI document too. A key counts for its owner, wherever the requests come from. A <code class="inline-code">limit</code> above your maximum is reduced to it; the answer gives the <code class="inline-code">limit</code> that was used and your <code class="inline-code">max_limit</code>.</p>
     </div>
   </section>
 
   <section class="doc-section">
     <h2 class="doc-h2">Handling 429 Too Many Requests</h2>
     <div class="doc-body">
-      <p>Over the limit, the API answers <code class="inline-code">429 Too Many Requests</code>. Wait for the number of seconds in the <code class="inline-code">Retry-After</code> header, or in the <code class="inline-code">retry_after</code> field of a legacy answer, then try again.</p>
+      <p>Over the limit, the API answers <code class="inline-code">429 Too Many Requests</code>. Wait for the number of seconds in the <code class="inline-code">Retry-After</code> header (the length of the count, so at most one minute), or in the <code class="inline-code">retry_after</code> field of a legacy answer, then try again. A web page over the limit is an HTML page with status 429 and the same header.</p>
       {% call m::code_tabs(too_many, "retry", "plain") %}{% endcall %}
     </div>
   </section>

@@ -15,6 +15,7 @@
 //! glue loads the dictionary only when [`Page::needs_index`] says so,
 //! then [`render`] makes the answer.
 
+mod answers;
 mod assets;
 #[cfg(test)]
 mod contrast;
@@ -25,6 +26,7 @@ mod facts;
 mod headers;
 mod home;
 mod layout;
+mod legacy_prose;
 mod pretty;
 mod prose;
 mod query;
@@ -139,13 +141,26 @@ pub fn route(method: &str, path: &str, query: &str) -> Option<Page> {
 pub(crate) fn test_index() -> &'static ink_core::Index {
     use std::sync::OnceLock;
     static INDEX: OnceLock<ink_core::Index> = OnceLock::new();
-    INDEX.get_or_init(|| {
-        let json = include_str!("../../../../data/dictionary.json");
-        match ink_core::Dictionary::from_json(json) {
-            Ok(dict) => ink_core::Index::new(dict),
-            Err(e) => panic!("data/dictionary.json: {e}"),
-        }
-    })
+    INDEX.get_or_init(test_build)
+}
+
+/// The dictionary of `data/dictionary.json` as the glue gives it, built
+/// once for each test thread.
+#[cfg(test)]
+pub(crate) fn test_shared() -> std::rc::Rc<ink_core::Index> {
+    thread_local! {
+        static SHARED: std::rc::Rc<ink_core::Index> = std::rc::Rc::new(test_build());
+    }
+    SHARED.with(std::rc::Rc::clone)
+}
+
+#[cfg(test)]
+fn test_build() -> ink_core::Index {
+    let json = include_str!("../../../../data/dictionary.json");
+    match ink_core::Dictionary::from_json(json) {
+        Ok(dict) => ink_core::Index::new(dict),
+        Err(e) => panic!("data/dictionary.json: {e}"),
+    }
 }
 
 #[cfg(test)]

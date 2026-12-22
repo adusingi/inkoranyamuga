@@ -9,7 +9,7 @@
   <section class="doc-section">
     <h2 class="doc-h2">API key format</h2>
     <div class="doc-body">
-      <p>Keys are prefixed strings. You make one at <a href="/get-api-key" class="text-link">/get-api-key</a> after you sign in with your email address:</p>
+      <p>A key is <code class="inline-code">ink_live_</code> and 32 characters (<code class="inline-code">A–Z</code>, <code class="inline-code">a–z</code>, <code class="inline-code">0–9</code>, <code class="inline-code">-</code> and <code class="inline-code">_</code>). You make one at <a href="/get-api-key" class="text-link">/get-api-key</a> after you sign in with your email address:</p>
       <pre class="key-sample">ink_live_a1b2c3d4e5f6...</pre>
       <p>The key is shown once, on that page; it is not sent by email. Treat it as a secret: never put it in client-side code, public repositories, or apps that you give to end users.</p>
     </div>
@@ -18,10 +18,10 @@
   <section class="doc-section">
     <h2 class="doc-h2">Passing the key</h2>
     <div class="doc-body">
-      <p>Send the key as a Bearer token. The legacy routes also accept the <code class="inline-code">X-API-Key</code> header.</p>
+      <p>Send the key as a Bearer token or in the <code class="inline-code">X-API-Key</code> header. On <code class="inline-code">/api/v1</code>, MCP and UTCP the word <code class="inline-code">Bearer</code> can be in any case, and a key that is not valid is a <code class="inline-code">401</code> with a <code class="inline-code">WWW-Authenticate</code> header, also where no key is needed. The legacy routes read <code class="inline-code">Bearer</code> only with a capital B.</p>
       <p class="eyebrow eyebrow-step">1. Bearer token</p>
       {% call m::code_tabs(bearer, "bearer", "plain") %}{% endcall %}
-      <p class="eyebrow eyebrow-step">2. X-API-Key header (legacy routes only)</p>
+      <p class="eyebrow eyebrow-step">2. X-API-Key header</p>
       {% call m::code_tabs(x_api_key, "xkey", "plain") %}{% endcall %}
     </div>
   </section>
