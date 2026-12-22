@@ -114,10 +114,14 @@ pub async fn serve(
         admission: &caller.admission,
         allowed_origins: &[],
     };
-    match REGISTRY.handle(&request, &cx).await {
+    let response = match REGISTRY.handle(&request, &cx).await {
         Some(answer) => answer.response,
         None => error(404, "not_found", "Not found"),
+    };
+    if let Some(token) = &caller.token {
+        caller::used_after(store, token, response.status);
     }
+    response
 }
 
 #[cfg(test)]

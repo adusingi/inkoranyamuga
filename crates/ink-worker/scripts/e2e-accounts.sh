@@ -109,6 +109,10 @@ r=$(post a 198.51.100.1 /get-api-key action=create "csrf=$csrf" "seen=$seen")
 key2=$(new_key)
 check "a replace makes a second key" "200 41" "$(status "$r") ${#key2}"
 check "the replaced key stops working" 401 "$(api "$key1" '/api/terms?q=computer')"
+check "a legacy 404 and a surface 404 with the new key" "404 404" \
+  "$(api "$key2" '/api/terms/rcha-it-999999') $(api "$key2" '/api/v1/nothing-here')"
+sleep 1
+check "mark nothing as used" 0 "$(sql "SELECT count(*) FROM api_tokens WHERE principal = 'reader.code@example.com' AND revoked_at IS NULL AND last_used_at IS NOT NULL")"
 check "the new key works" 200 "$(api "$key2" '/api/terms?q=computer')"
 check "a key without a name is called API key" yes "$(body_has '<p class="key-name">API key</p>')"
 check "the list shows the revoked key" yes "$(body_has 'key-state-off')"

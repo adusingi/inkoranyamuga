@@ -103,7 +103,11 @@ async fn reply(
         Plan::Reply(reply) => reply,
         Plan::Load(route) => answer(&route, env).await,
         Plan::Key(route) => match crate::kit_glue::legacy(req, env, ctx).await? {
-            Ok(()) => answer(&route, env).await,
+            Ok(token) => {
+                let reply = answer(&route, env).await;
+                crate::kit_glue::used_after(env, ctx, &token, reply.status);
+                reply
+            }
             Err(refused) => {
                 retry_after = refused.retry_after;
                 refused.reply

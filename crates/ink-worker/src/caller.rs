@@ -88,10 +88,19 @@ pub trait Store {
     /// The database failed.
     async fn first_row(&self, statement: &Statement<'_>) -> Result<Option<FoundRow>, StoreError>;
 
-    /// An admitted request used `token`: the host writes "last used"
-    /// with [`touch`], after the reply (`wait_until` on a Worker). A
-    /// refused request never calls it.
+    /// A request with `token` got a success answer: the host writes "last
+    /// used" with [`touch`], after the reply (`wait_until` on a Worker).
+    /// Only [`used_after`] calls it.
     fn used(&self, token: &ActiveToken);
+}
+
+/// Marks `token` as used when the answer of its request has a 2xx
+/// `status`; a refused, missing or failed answer (403, 404, 500, …) marks
+/// nothing (review L2).
+pub fn used_after(store: &impl Store, token: &ActiveToken, status: u16) {
+    if (200..300).contains(&status) {
+        store.used(token);
+    }
 }
 
 /// The statement that writes "last used" of `token` at `now` (Unix
@@ -121,14 +130,16 @@ async fn find_token(
     Ok(Some((TokenKey::new(&active.id().to_string()), active)))
 }
 
-/// The caller of a request to the agent surface: its admission and its
-/// result limits.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// The caller of a request to the agent surface: its admission, its
+/// result limits, and its active key (for [`used_after`]). No `Debug`:
+/// the key row holds the owner's address.
 pub struct Caller {
     /// The decision for `Registry::handle`.
     pub admission: Admission,
     /// The result limits of the caller.
     pub limits: Limits,
+    /// The active key that the request presented, if admitted with one.
+    pub token: Option<ActiveToken>,
 }
 
 /// The caller of a request to the agent surface, from the raw values of
@@ -155,10 +166,11 @@ pub async fn surface(
         async |token| find_token(store, token).await,
     )
     .await;
+    let mut key = None;
     let (admission, limits) = match admitted {
         Ok(Admitted::Anonymous) => (Admission::Anonymous, Limits::ANONYMOUS),
         Ok(Admitted::Token(token)) => {
-            store.used(&token);
+            key = Some(token);
             (Admission::Allowed, Limits::KEY)
         }
         Err(Denied::Limited(refusal)) => {
@@ -174,7 +186,11 @@ pub async fn surface(
         }
         Err(Denied::Lookup(error)) => return Err(error),
     };
-    Ok(Caller { admission, limits })
+    Ok(Caller {
+        admission,
+        limits,
+        token: key,
+    })
 }
 
 /// The limit of a web page (map decision N2): the client at [`SITE`],
@@ -218,14 +234,16 @@ impl Refused {
 ///
 /// # Errors
 ///
-/// The reply when the request must stop. A failed lookup is a 500.
+/// The reply when the request must stop. A failed lookup is a 500. On
+/// success, the active key: the host calls [`used_after`] with the status
+/// of the route's answer.
 pub async fn legacy(
     counter: &impl Counter,
     store: &impl Store,
     address: Option<&str>,
     authorization: Option<&str>,
     x_api_key: Option<&str>,
-) -> Result<(), Refused> {
+) -> Result<ActiveToken, Refused> {
     let client = ClientKey::from_address(address);
     let limited = |seconds| Refused {
         reply: auth::rate_limited(),
@@ -244,10 +262,7 @@ pub async fn legacy(
     })
     .await;
     match admitted {
-        Ok(Admitted::Token(token)) => {
-            store.used(&token);
-            Ok(())
-        }
+        Ok(Admitted::Token(token)) => Ok(token),
         // `presented` is never `Ok(None)`; refuse if it ever is.
         Ok(Admitted::Anonymous) => Err(Refused::reply(auth::key_required())),
         Err(Denied::Limited(refusal)) => Err(limited(refusal.retry_after_secs())),

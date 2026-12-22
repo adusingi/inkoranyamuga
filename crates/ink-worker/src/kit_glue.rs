@@ -120,12 +120,17 @@ pub(crate) async fn page_limit(req: &Request, env: &Env) -> worker::Result<Resul
     Ok(caller::page(&Bindings(env), address(req)?.as_deref()).await)
 }
 
+/// Marks `token` as used after a 2xx answer of a legacy route.
+pub(crate) fn used_after(env: &Env, ctx: &Context, token: &ActiveToken, status: u16) {
+    caller::used_after(&D1Keys(env, ctx), token, status);
+}
+
 /// The key gate of a legacy route.
 pub(crate) async fn legacy(
     req: &Request,
     env: &Env,
     ctx: &Context,
-) -> worker::Result<Result<(), Refused>> {
+) -> worker::Result<Result<ActiveToken, Refused>> {
     let headers = req.headers();
     let (authorization, x_api_key) = (headers.get("authorization")?, headers.get("x-api-key")?);
     Ok(caller::legacy(
