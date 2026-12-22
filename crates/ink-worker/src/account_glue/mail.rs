@@ -7,10 +7,7 @@ use mail_delivery::{DeliveryOutcome, MAX_RESPONSE_BYTES, PreparedRequest, Unknow
 use passwordless_email::{Branding, LinkOnly, SignIn};
 use worker::{Fetch, Headers, Method, Request, RequestInit, RequestRedirect};
 
-use crate::account::settings::BRAND;
-
-/// The accent colour of the email button: the accent of the site.
-const ACCENT: &str = "22c55e";
+use crate::account::settings::{BRAND, EMAIL_ACCENT};
 
 /// Sends one prepared request. A failure of the runtime is
 /// `Unknown(Network)`: never resend after it.
@@ -58,7 +55,7 @@ pub(crate) fn sign_in_email(
 ) -> Option<passwordless_email::Email> {
     let brand = Branding {
         name: BRAND,
-        accent: ACCENT,
+        accent: EMAIL_ACCENT,
     };
     match code {
         Some(code) => passwordless_email::render(SignIn {

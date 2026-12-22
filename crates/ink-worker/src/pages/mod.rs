@@ -20,7 +20,7 @@ mod answers;
 mod assets;
 pub mod contact_view;
 #[cfg(test)]
-mod contrast;
+pub(crate) mod contrast;
 mod doc_render;
 mod docs;
 mod endpoints;

@@ -25,6 +25,10 @@ pub const MASTER_KEY_VAR: &str = "AUTH_MASTER_KEY";
 pub const CONTACT_VAR: &str = "CONTACT_EMAIL";
 /// The name in the sign-in email.
 pub const BRAND: &str = "Inkoranyamuga";
+/// The accent of the sign-in email (`passwordless-email`): the button is
+/// white text on it, the link is it on white, so it needs 4.5:1 on white
+/// (WCAG AA). The green of the site family.
+pub const EMAIL_ACCENT: &str = "15803d";
 
 /// A setting that is missing or not valid: the name, for the log.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -109,6 +113,17 @@ pub fn contact_inbox(var: &impl Fn(&str) -> Option<String>) -> Result<String, Pr
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_email_accent_reaches_4_5_to_1_for_the_button_and_the_link() {
+        use crate::pages::contrast::{colour, ratio};
+        let accent = colour(&format!("#{EMAIL_ACCENT}"), None).unwrap_or_else(|| panic!("hex"));
+        let white = colour("#ffffff", None).unwrap_or_else(|| panic!("hex"));
+        // The button: white text on the accent. The link: the accent on
+        // the white card of passwordless-email.
+        let shown = ratio(accent, white);
+        assert!(shown >= 4.5, "{EMAIL_ACCENT}: {shown:.2}:1");
+    }
 
     fn vars(pairs: &[(&'static str, &'static str)]) -> impl Fn(&str) -> Option<String> {
         let pairs = pairs.to_vec();
