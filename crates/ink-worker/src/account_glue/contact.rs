@@ -10,8 +10,13 @@ use crate::account::contact::{self, ContactForm};
 use crate::account::delivery::{Sent, sent};
 use crate::account::{hex, settings};
 use crate::pages::account::{Notice, notice};
-use crate::pages::contact_view::{ContactOutcome, contact_page};
+use crate::pages::contact_view::{ContactOutcome, contact_page, form_from_query};
 use crate::pages::terms_count;
+
+/// `GET /contact`: the form, from the query.
+pub(crate) async fn form(call: &Call<'_>) -> worker::Result<Answer> {
+    page(call, form_from_query(&call.query), ContactOutcome::Form).await
+}
 
 /// The page with `form` and `outcome`; the term count comes from the
 /// dictionary of this isolate.

@@ -64,6 +64,16 @@ check "the sixth contact message in a minute is refused" "429 60" "$(status "$r"
 check "and keeps what the visitor typed" yes "$(body_has 'value="Sixth"')"
 check "the cron handler runs" 200 "$(curl -sk -o /dev/null -w '%{http_code}' "$ORIGIN/__scheduled?cron=17+3+*+*+*")"
 
+# --- 6a. every answer of an account path: strict-origin and no-store ---------
+rules() { echo "$(status "$1") $(header referrer-policy) $(header cache-control)"; }
+r=$(request rules 198.51.100.90 GET /sign-out)
+check "a 405 sends only the origin as referrer" "405 strict-origin no-store" "$(rules "$r")"
+r=$(post rules 198.51.100.90 /sign-in "email=$(head -c 5000 /dev/zero | tr '\0' a)@example.org")
+check "a 413 sends only the origin as referrer" "413 strict-origin no-store" "$(rules "$r")"
+r=$(request rules 198.51.100.90 GET "/contact?email=a%40example.org")
+check "the contact page sends only the origin as referrer" "200 strict-origin no-store" "$(rules "$r")"
+check "and keeps the address of its query" yes "$(body_has 'value="a@example.org"')"
+
 # --- 6b. the sign-in limit of one client --------------------------------------
 fresh_window
 for n in $(seq 1 10); do

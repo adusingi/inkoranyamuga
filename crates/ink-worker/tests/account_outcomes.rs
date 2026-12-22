@@ -3,9 +3,9 @@
 #![allow(clippy::unwrap_used, missing_docs, reason = "tests")]
 
 use ink_worker::account::contact::ContactForm;
-use ink_worker::pages::PageReply;
 use ink_worker::pages::account::{self as views, CodeState, Notice};
 use ink_worker::pages::contact_view::{ContactOutcome, contact_page};
+use ink_worker::pages::{self, PageReply, PageRequest};
 
 const ORIGIN: &str = "https://ink.test";
 
@@ -72,4 +72,44 @@ fn the_contact_page_names_no_count_without_a_dictionary() {
         ContactOutcome::Form,
     );
     assert!(with.body.contains("1,356 terms published by"));
+}
+
+#[test]
+fn every_answer_of_an_account_path_sends_only_the_origin_as_referrer() {
+    let link = PageRequest {
+        method: "GET",
+        path: "/sign-in/link",
+        query: "id=a&token=b",
+        origin: ORIGIN,
+    };
+    let answers = [
+        ("429", pages::too_many(&link, 60)),
+        ("500", views::server_error(ORIGIN, "/sign-in/link")),
+        (
+            "405",
+            views::method_not_allowed(ORIGIN, "/sign-out", "POST"),
+        ),
+        ("413", views::notice(ORIGIN, Notice::TooLarge)),
+        (
+            "contact",
+            contact_page(ORIGIN, None, ContactForm::default(), ContactOutcome::Form),
+        ),
+    ];
+    for (name, reply) in answers {
+        let status = reply.status;
+        let reply = views::finish(reply);
+        assert_eq!(reply.status, status, "{name}");
+        assert_eq!(
+            header(&reply, "referrer-policy"),
+            Some("strict-origin"),
+            "{name}"
+        );
+        assert_eq!(header(&reply, "cache-control"), Some("no-store"), "{name}");
+        let policies = reply
+            .headers
+            .iter()
+            .filter(|(n, _)| *n == "referrer-policy")
+            .count();
+        assert_eq!(policies, 1, "{name}: one policy header");
+    }
 }

@@ -35,11 +35,12 @@ export async function openPage(browser, options = {}) {
 /** Mailpit of the accounts tests (scripts/e2e-accounts.sh starts one). */
 export const MAILPIT = process.env.MAILPIT_URL || 'http://127.0.0.1:18026';
 
-/** The 6-digit code of the newest mail to `to`, waiting up to 10 s. */
-export async function codeFor(to) {
+/** The 6-digit code of the newest mail to `to`, waiting up to 10 s
+ * until `to` has at least `count` mails. */
+export async function codeFor(to, count = 1) {
   for (let i = 0; i < 50; i += 1) {
     const found = await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}`)).json();
-    if (found.messages?.length) {
+    if ((found.messages?.length ?? 0) >= count) {
       const message = await (await fetch(`${MAILPIT}/api/v1/message/${found.messages[0].ID}`)).json();
       const match = message.Text.match(/^(\d{6})$/m);
       if (match) return match[1];

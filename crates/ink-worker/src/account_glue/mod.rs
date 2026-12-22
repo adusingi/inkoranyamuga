@@ -20,7 +20,7 @@ use worker::{Env, Request, Response, console_error};
 
 use crate::account::form::{self, MAX_CONTACT_BYTES, MAX_FORM_BYTES, PostHeaders, Refusal};
 use crate::account::{Route, is_post, settings};
-use crate::pages::account::{Notice, method_not_allowed, notice, see_other, server_error};
+use crate::pages::account::{Notice, finish, method_not_allowed, notice, see_other, server_error};
 use crate::pages::{self, PageReply, PageRequest};
 
 /// What a handler reads of one request.
@@ -102,8 +102,7 @@ pub(crate) fn random() -> worker::Result<[u8; 32]> {
     Ok(bytes)
 }
 
-/// The answer of an account route. `GET /contact` is a plain page and
-/// never comes here.
+/// The answer of an account route, `GET /contact` too.
 pub(crate) async fn handle(route: Route, mut req: Request, env: &Env) -> worker::Result<Response> {
     let url = req.url()?;
     let method = req.inner().method();
@@ -189,9 +188,8 @@ pub(crate) async fn handle(route: Route, mut req: Request, env: &Env) -> worker:
         Route::Keys => keys::get(&call).await,
         Route::KeysPost => keys::post(&call).await,
         Route::Contact => contact::post(&call).await,
-        Route::ContactForm | Route::MethodNotAllowed(_) => {
-            Ok(server_error(&call.origin, &path).into())
-        }
+        Route::ContactForm => contact::form(&call).await,
+        Route::MethodNotAllowed(_) => Ok(server_error(&call.origin, &path).into()),
     };
     match answer {
         Ok(answer) => respond(answer, head),
@@ -202,16 +200,15 @@ pub(crate) async fn handle(route: Route, mut req: Request, env: &Env) -> worker:
     }
 }
 
-/// An answer as a response; a HEAD gets no body.
+/// An answer as a response; a HEAD gets no body. Every answer of an
+/// account path passes here, so [`finish`] applies to all of them (the
+/// 405, 413, 429 and 500 pages too).
 fn respond(answer: Answer, head: bool) -> worker::Result<Response> {
-    let body = if head {
-        String::new()
-    } else {
-        answer.page.body
-    };
-    let mut response = Response::ok(body)?.with_status(answer.page.status);
+    let page = finish(answer.page);
+    let body = if head { String::new() } else { page.body };
+    let mut response = Response::ok(body)?.with_status(page.status);
     let headers = response.headers_mut();
-    for (name, value) in answer.page.headers {
+    for (name, value) in page.headers {
         headers.set(name, value)?;
     }
     for cookie in &answer.cookies {

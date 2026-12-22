@@ -10,6 +10,23 @@ use crate::account::contact::{ContactForm, Invalid};
 /// The default message of the rotation form, as today.
 pub const ROTATION_MESSAGE: &str = "I need to rotate my API key for this account. Please revoke the current key and send instructions for issuing a new one.";
 
+/// The form of `GET /contact?…`: `mode=api-key-rotation` (with the
+/// default message of today) and a first `email`.
+pub fn form_from_query(query: &str) -> ContactForm {
+    let mut form = ContactForm::default();
+    for (name, value) in form_urlencoded::parse(query.as_bytes()) {
+        match &*name {
+            "mode" => form.rotation = value == "api-key-rotation",
+            "email" if form.email.is_empty() => form.email = value.into_owned(),
+            _ => {}
+        }
+    }
+    if form.rotation {
+        ROTATION_MESSAGE.clone_into(&mut form.message);
+    }
+    form
+}
+
 /// What the contact page shows after a `POST`, or on a `GET`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ContactOutcome {

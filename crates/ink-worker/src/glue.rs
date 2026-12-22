@@ -169,9 +169,9 @@ async fn fetch(req: Request, env: Env, ctx: Context) -> worker::Result<Response>
     if crate::surface::is_surface(req.path().as_str()) {
         return crate::kit_glue::surface(req, &env, &ctx).await;
     }
-    // Sign-in, keys and the contact `POST` (`GET /contact` is a page).
+    // Sign-in, keys and contact: one handler, one set of answer rules.
     let account = crate::account::route(&req.inner().method(), req.path().as_str());
-    if let Some(route) = account.filter(|r| *r != crate::account::Route::ContactForm) {
+    if let Some(route) = account {
         return crate::account_glue::handle(route, req, &env).await;
     }
     let found = req

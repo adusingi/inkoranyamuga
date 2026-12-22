@@ -6,11 +6,13 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
-import { BASE, MAILPIT, clientAddress, codeFor, launch, openPage } from './helpers.mjs';
+import { BASE, clientAddress, codeFor, launch, openPage } from './helpers.mjs';
+import { askEmail, linkFor, signedIn as signedInWith, unique } from './account-helpers.mjs';
 
 const https = BASE.startsWith('https://');
 const SHOTS = process.env.SCREENSHOT_DIR;
 let browser;
+const signedIn = (options) => signedInWith(browser, options);
 before(async () => { browser = await launch(); if (SHOTS) mkdirSync(SHOTS, { recursive: true }); });
 after(async () => { await browser.close(); });
 
@@ -19,40 +21,6 @@ after(async () => { await browser.close(); });
 async function focusedId(page, want) {
   await page.waitForFunction((id) => document.activeElement?.id === id, want, { timeout: 2000 }).catch(() => {});
   return page.evaluate(() => document.activeElement?.id ?? '');
-}
-
-const unique = (name) => `${name}.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.org`;
-
-/** The sign-in link of the newest mail to `to`. */
-async function linkFor(to) {
-  await codeFor(to); // waits for the mail
-  const found = await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}`)).json();
-  const message = await (await fetch(`${MAILPIT}/api/v1/message/${found.messages[0].ID}`)).json();
-  return message.Text.match(/(https:\/\/\S+\/sign-in\/link\?id=\S+&token=[0-9a-f]{64})/)[1];
-}
-
-/** Asks for a sign-in email in `page`; gives the address. */
-async function askEmail(page, name) {
-  const address = unique(name);
-  await page.goto(`${BASE}/get-api-key`);
-  await page.fill('#key-email', address);
-  await page.click('text=Send sign-in email');
-  await page.waitForURL(/\/sign-in\/code/);
-  return address;
-}
-
-/** A signed-in page of a new account, by the code flow. */
-async function signedIn(options = {}) {
-  const opened = await openPage(browser, options);
-  await opened.page.setExtraHTTPHeaders({ 'CF-Connecting-IP': clientAddress() });
-  const address = unique('reader');
-  await opened.page.goto(`${BASE}/get-api-key`);
-  await opened.page.fill('#key-email', address);
-  await opened.page.click('text=Send sign-in email');
-  await opened.page.fill('#code', await codeFor(address));
-  await opened.page.click('button:has-text("Sign in")');
-  await opened.page.waitForURL(`${BASE}/get-api-key`);
-  return { ...opened, address };
 }
 
 test('sign-in and a new key by keyboard only', { skip: !https }, async () => {

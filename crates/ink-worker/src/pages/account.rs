@@ -1,10 +1,10 @@
 //! The pages of sign-in (`crate::account`), in the frame of the site
 //! (the key page: `keys_view.rs`; the contact page: `contact_view.rs`).
-//! Every answer is `no-store`. The sign-in pages are not indexed and send
-//! `Referrer-Policy: strict-origin`: a `Referer` is only the origin, so
-//! the address of the confirm page, which holds the link token, never
-//! leaves the page, not even to this site (script, styles, the next
-//! page). The `passwordless-auth` README asks for `no-referrer`, but with
+//! Every answer of an account path gets `no-store` and
+//! `Referrer-Policy: strict-origin` ([`finish`]): a `Referer` is only the
+//! origin, so the address of the confirm page, which holds the link
+//! token, never leaves the page, not even to this site (script, styles,
+//! the next page). The sign-in pages are not indexed. The `passwordless-auth` README asks for `no-referrer`, but with
 //! it Chromium sends `Origin: null` on the form `POST` (Fetch standard,
 //! "append a request `Origin` header"), and `request_is_same_origin` then
 //! refuses every confirm and code `POST`. With `strict-origin` the
@@ -30,7 +30,14 @@ pub const REFUSED: &str = "This code or link does not work. Check it, or ask for
 pub const SENT: &str = "If the address can receive email, a sign-in email is on its way. \
 Enter the code from it below, or open its link.";
 
-/// Renders `template` with `status` and the headers of an account page.
+/// The referrer policy of every answer of an account path: a `Referer`
+/// is only the origin, so an address with a link token or an email
+/// address in its query never leaves the page, and a form `POST` keeps
+/// its `Origin` (see the module documentation).
+pub const REFERRER_POLICY: &str = "strict-origin";
+
+/// Renders `template` with `status` and the headers of an account page;
+/// the sign-in pages are not indexed.
 pub(super) fn answer(
     template: &impl Template,
     status: u16,
@@ -40,19 +47,23 @@ pub(super) fn answer(
     let Ok(body) = template.render() else {
         return error_page(500, origin, "/");
     };
-    let mut out = PageReply {
+    PageReply {
         status,
         headers: headers(Kind::Html, Cache::NoStore, !sign_in),
         body,
-    };
-    if sign_in {
-        for header in &mut out.headers {
-            if header.0 == "referrer-policy" {
-                header.1 = "strict-origin";
-            }
-        }
     }
-    out
+}
+
+/// The rules of every answer of an account path, also of the 405, 413,
+/// 429 and 500 pages: [`REFERRER_POLICY`] and `no-store`. The Worker
+/// applies it in one place, where an account answer becomes a response.
+pub fn finish(mut reply: PageReply) -> PageReply {
+    reply
+        .headers
+        .retain(|(name, _)| *name != "referrer-policy" && *name != "cache-control");
+    reply.headers.push(("referrer-policy", REFERRER_POLICY));
+    reply.headers.push(("cache-control", "no-store"));
+    reply
 }
 
 /// `/get-api-key` signed out, and `/sign-in` with an error: the email form.

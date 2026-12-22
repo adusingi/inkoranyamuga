@@ -95,7 +95,7 @@ fn the_sign_in_pages_are_strict_and_send_only_the_origin_as_referrer() {
     for (name, reply) in &pages {
         strict(name, reply);
         assert_eq!(
-            header(reply, "referrer-policy"),
+            header(&views::finish(reply.clone()), "referrer-policy"),
             Some("strict-origin"),
             "{name}"
         );

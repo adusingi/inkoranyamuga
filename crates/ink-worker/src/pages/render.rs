@@ -5,7 +5,7 @@ use std::rc::Rc;
 use askama::Template;
 use ink_core::Index;
 
-use super::contact_view::{ContactOutcome, ROTATION_MESSAGE, contact_page};
+use super::contact_view::{ContactOutcome, contact_page, form_from_query};
 use super::doc_render::doc_page;
 use super::facts::{ANONYMOUS, DEFAULT_LIMIT, WITH_KEY};
 use super::headers::{Cache, Kind, headers};
@@ -14,7 +14,6 @@ use super::layout::Layout;
 use super::query::SearchQuery;
 use super::templates::*;
 use super::{Page, PageReply, PageRequest, seo, view};
-use crate::account::contact::ContactForm;
 
 /// The publication of RCHA.
 const SOURCE_PDF: &str = "https://www.rwandaheritage.gov.rw/fileadmin/user_upload/RCHA/Publications/Published_Books/Inkoranyamuga_y_ikoranabuhanga.pdf";
@@ -197,20 +196,12 @@ pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Rc<Index>>) -> 
                 origin,
             )
         }
-        Page::Contact(query) => {
-            let mut form = ContactForm::default();
-            for (name, value) in form_urlencoded::parse(query.as_bytes()) {
-                match &*name {
-                    "mode" => form.rotation = value == "api-key-rotation",
-                    "email" if form.email.is_empty() => form.email = value.into_owned(),
-                    _ => {}
-                }
-            }
-            if form.rotation {
-                ROTATION_MESSAGE.clone_into(&mut form.message);
-            }
-            contact_page(origin, Some(count), form, ContactOutcome::Form)
-        }
+        Page::Contact(query) => contact_page(
+            origin,
+            Some(count),
+            form_from_query(query),
+            ContactOutcome::Form,
+        ),
         Page::Doc(doc) => doc_page(*doc, req, shared),
         Page::Sitemap => reply(
             200,
