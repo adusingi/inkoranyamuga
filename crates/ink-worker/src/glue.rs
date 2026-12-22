@@ -1,0 +1,83 @@
+//! The Workers runtime around [`crate::routes`]: the `fetch` event, the D1
+//! query and the response. No logic is here that a native test could run.
+
+use std::rc::Rc;
+
+use ink_core::Index;
+use worker::{Context, Env, Request, Response, console_error, event};
+
+use crate::cache::Cache;
+use crate::chunks::{self, ChunkRow, LoadProblem};
+use crate::routes::{self, Plan, Reply};
+
+thread_local! {
+    /// The index of this isolate (see [`crate::cache`]).
+    static INDEX: Cache<Index> = Cache::default();
+}
+
+/// The current stored index: from the cache, or from D1 with the I/O of
+/// this request.
+async fn load(env: &Env) -> Result<Rc<Index>, LoadProblem> {
+    let cache = INDEX.with(Cache::clone);
+    let fetch = || async {
+        let db = env.d1("DB").map_err(|_| LoadProblem::Storage)?;
+        let result = db
+            .prepare(chunks::SELECT_CURRENT)
+            .all()
+            .await
+            .map_err(|_| LoadProblem::Storage)?;
+        result
+            .results::<ChunkRow>()
+            .map_err(|_| LoadProblem::Storage)
+    };
+    cache.get_or_load(fetch, |rows| chunks::index(&rows)).await
+}
+
+async fn reply(req: &Request, env: &Env) -> worker::Result<(Reply, bool)> {
+    let url = req.url()?;
+    // `Request::method` maps an unknown method to GET; read the real one.
+    let method = req.inner().method();
+    let authorization = req.headers().get("authorization")?;
+    let x_api_key = req.headers().get("x-api-key")?;
+    let request = routes::Request {
+        method: &method,
+        path: url.path(),
+        query: url.query().unwrap_or(""),
+        authorization: authorization.as_deref(),
+        x_api_key: x_api_key.as_deref(),
+    };
+    let reply = match routes::plan(&request) {
+        Plan::Reply(reply) => reply,
+        Plan::Load(route) => {
+            let index = load(env).await;
+            if let Err(problem) = &index {
+                // The log names the step; the client gets the generic body.
+                console_error!("dictionary load failed: {problem}");
+            }
+            routes::answer(&route, index.as_deref().ok())
+        }
+    };
+    Ok((reply, method == "HEAD"))
+}
+
+/// Every request.
+#[event(fetch)]
+async fn fetch(req: Request, env: Env, _ctx: Context) -> worker::Result<Response> {
+    let (reply, head) = match reply(&req, &env).await {
+        Ok(found) => found,
+        Err(_) => {
+            console_error!("request failed in the runtime");
+            (Reply::error(500, "Internal error"), false)
+        }
+    };
+    let mut response = if head {
+        Response::empty()?
+    } else {
+        Response::ok(reply.body)?
+    }
+    .with_status(reply.status);
+    response
+        .headers_mut()
+        .set("content-type", "application/json")?;
+    Ok(response)
+}

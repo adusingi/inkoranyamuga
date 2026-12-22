@@ -1,0 +1,131 @@
+//! The stored index from its D1 pieces (`migrations/0001_dictionary.sql`).
+
+use std::fmt;
+
+use ink_core::Index;
+use serde::Deserialize;
+
+/// The one statement that reads the current version: the pointer row and
+/// its pieces together, so a seed that runs at the same time cannot mix
+/// two versions.
+pub const SELECT_CURRENT: &str = "SELECT c.version AS version, c.seq AS seq, c.body AS body, \
+     d.chunks AS chunks, d.bytes AS bytes \
+     FROM dictionary_current d JOIN dictionary_chunks c ON c.version = d.version \
+     WHERE d.id = 1 ORDER BY c.seq";
+
+/// One row of [`SELECT_CURRENT`].
+#[derive(Debug, Clone, Deserialize)]
+pub struct ChunkRow {
+    /// The data version.
+    pub version: String,
+    /// The position of the piece, from 0.
+    pub seq: u32,
+    /// The piece.
+    pub body: String,
+    /// The number of pieces of the version.
+    pub chunks: u32,
+    /// The length of the joined text in bytes.
+    pub bytes: u64,
+}
+
+/// Why the dictionary did not load. The client never sees it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LoadProblem {
+    /// D1 failed, or a row did not have the expected columns.
+    Storage,
+    /// No version is current: the database is not seeded.
+    NotSeeded,
+    /// The pieces do not make the whole text of the version.
+    Incomplete,
+    /// The text is not a valid stored index.
+    Invalid,
+}
+
+impl fmt::Display for LoadProblem {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Storage => "the D1 query failed",
+            Self::NotSeeded => "no dictionary version is current (run the seed)",
+            Self::Incomplete => "the pieces do not make the whole text",
+            Self::Invalid => "the stored text is not a valid index",
+        })
+    }
+}
+
+/// The text of the rows, which must be pieces 0, 1, 2 … of one version,
+/// all of them, with the length that the pointer row gives.
+///
+/// # Errors
+///
+/// [`LoadProblem::NotSeeded`] without rows; [`LoadProblem::Incomplete`]
+/// otherwise.
+pub fn join(rows: &[ChunkRow]) -> Result<String, LoadProblem> {
+    let first = rows.first().ok_or(LoadProblem::NotSeeded)?;
+    let complete = rows.len() == first.chunks as usize
+        && (0u32..).zip(rows).all(|(seq, row)| {
+            row.seq == seq && row.version == first.version && row.chunks == first.chunks
+        });
+    if !complete {
+        return Err(LoadProblem::Incomplete);
+    }
+    let text: String = rows.iter().map(|r| r.body.as_str()).collect();
+    if text.len() as u64 != first.bytes {
+        return Err(LoadProblem::Incomplete);
+    }
+    Ok(text)
+}
+
+/// The index of the rows.
+///
+/// # Errors
+///
+/// The problems of [`join`], and [`LoadProblem::Invalid`].
+pub fn index(rows: &[ChunkRow]) -> Result<Index, LoadProblem> {
+    Index::from_stored_json(&join(rows)?).map_err(|_| LoadProblem::Invalid)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn row(seq: u32, body: &str, chunks: u32, bytes: u64) -> ChunkRow {
+        ChunkRow {
+            version: "v1".to_owned(),
+            seq,
+            body: body.to_owned(),
+            chunks,
+            bytes,
+        }
+    }
+
+    #[test]
+    fn the_pieces_join_in_order() {
+        let rows = [row(0, "ab", 2, 3), row(1, "c", 2, 3)];
+        assert_eq!(join(&rows), Ok("abc".to_owned()));
+    }
+
+    #[test]
+    fn a_missing_or_foreign_piece_is_refused() {
+        assert_eq!(join(&[]), Err(LoadProblem::NotSeeded));
+        let cases = [
+            vec![row(0, "ab", 2, 3)],
+            vec![row(0, "ab", 2, 3), row(2, "c", 2, 3)],
+            vec![row(0, "ab", 2, 4), row(1, "c", 2, 4)],
+            vec![row(0, "ab", 1, 3), row(1, "c", 1, 3)],
+            vec![
+                row(0, "ab", 2, 3),
+                ChunkRow {
+                    version: "v2".to_owned(),
+                    ..row(1, "c", 2, 3)
+                },
+            ],
+        ];
+        for rows in cases {
+            assert_eq!(join(&rows), Err(LoadProblem::Incomplete), "{rows:?}");
+        }
+        assert_eq!(
+            index(&[row(0, "{}", 1, 2)]).err(),
+            Some(LoadProblem::Invalid)
+        );
+    }
+}
