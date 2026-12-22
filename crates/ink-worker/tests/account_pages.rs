@@ -1,5 +1,5 @@
 //! The pages of sign-in, keys and contact, rendered natively: the strict
-//! policy with no inline code, `no-store`, no referrer to other sites on
+//! policy with no inline code, `no-store`, only the origin as referrer on
 //! sign-in pages,
 //! escaping of every value, the hidden fields and the focus after an
 //! error.
@@ -72,7 +72,7 @@ fn rows() -> Vec<KeyRow> {
 }
 
 #[test]
-fn the_sign_in_pages_are_strict_and_send_no_referrer_to_other_sites() {
+fn the_sign_in_pages_are_strict_and_send_only_the_origin_as_referrer() {
     let confirm = Confirm {
         principal: EVIL,
         id: "abc",
@@ -93,7 +93,7 @@ fn the_sign_in_pages_are_strict_and_send_no_referrer_to_other_sites() {
         strict(name, reply);
         assert_eq!(
             header(reply, "referrer-policy"),
-            Some("same-origin"),
+            Some("strict-origin"),
             "{name}"
         );
         assert_eq!(header(reply, "x-robots-tag"), Some("noindex"), "{name}");

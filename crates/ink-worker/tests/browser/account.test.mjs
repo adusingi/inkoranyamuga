@@ -104,7 +104,16 @@ test('the confirm button waits for a user action, and works without JavaScript',
   await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': clientAddress() });
   const link = await linkFor(await askEmail(page, 'link'));
   await context.close();
+  // Every request from the confirm page (script, styles, the POST, the
+  // next page) may carry the origin as Referer, never the address with
+  // its link token (Referrer-Policy: strict-origin).
+  const referers = [];
+  const watch = (page) => page.on('request', async (request) => {
+    const referer = (await request.allHeaders()).referer;
+    if (referer) referers.push(referer);
+  });
   const fresh = await openPage(browser);
+  watch(fresh.page);
   await fresh.page.goto(link);
   assert.ok(await fresh.page.locator('#confirm-sign-in').isDisabled(), 'disabled at first');
   await fresh.page.keyboard.press('Shift');
@@ -112,12 +121,15 @@ test('the confirm button waits for a user action, and works without JavaScript',
   await fresh.context.close();
   // A new confirm page in a browser without JavaScript: the button works.
   const noScript = await openPage(browser, { javaScriptEnabled: false });
+  watch(noScript.page);
   await noScript.page.goto(link);
   assert.ok(await noScript.page.locator('#confirm-sign-in').isEnabled(), 'enabled without JavaScript');
   await noScript.page.click('#confirm-sign-in');
   await noScript.page.waitForURL(`${BASE}/get-api-key`);
   assert.ok(await noScript.page.locator('h1:has-text("Your API keys")').isVisible());
   await noScript.context.close();
+  assert.ok(referers.length > 0, 'the requests carry a Referer');
+  for (const referer of referers) assert.equal(referer, `${BASE}/`, 'only the origin');
 });
 
 test('a refused contact message keeps the text and moves the focus to the field', { skip: !https }, async () => {

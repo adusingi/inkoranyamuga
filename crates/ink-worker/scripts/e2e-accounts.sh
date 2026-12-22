@@ -129,7 +129,7 @@ link=$(mail reader.link@example.com link); query="${link#*\?}"
 r=$(request other 198.51.100.4 GET "/sign-in/link?$query")
 check "the confirm page opens" 200 "$(status "$r")"
 check "its button names the address" yes "$(body_has 'Sign in as reader.link@example.com')"
-check "it sends no referrer to other sites" "same-origin" "$(header referrer-policy)"
+check "it sends only the origin as referrer" "strict-origin" "$(header referrer-policy)"
 check "it keeps the strict policy" yes "$(header content-security-policy | grep -q "script-src 'self';" && echo yes || echo no)"
 check "a GET does not sign in" no "$(jar_has other __Host-session)"
 id=$(field id); token=$(field token); principal=$(field principal); nonce=$(field nonce)

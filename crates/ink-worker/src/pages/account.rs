@@ -1,12 +1,14 @@
 //! The pages of sign-in (`crate::account`), in the frame of the site
 //! (the key page: `keys_view.rs`; the contact page: `contact_view.rs`).
 //! Every answer is `no-store`. The sign-in pages are not indexed and send
-//! `Referrer-Policy: same-origin`: no other site ever gets their address,
-//! which holds the link token on the confirm page. The `passwordless-auth`
-//! README asks for `no-referrer`, but with it Chromium sends `Origin: null`
-//! on the form `POST` (Fetch standard, "append a request `Origin`
-//! header"), and `request_is_same_origin` then refuses every confirm and
-//! code `POST` (tests/browser/account.test.mjs).
+//! `Referrer-Policy: strict-origin`: a `Referer` is only the origin, so
+//! the address of the confirm page, which holds the link token, never
+//! leaves the page, not even to this site (script, styles, the next
+//! page). The `passwordless-auth` README asks for `no-referrer`, but with
+//! it Chromium sends `Origin: null` on the form `POST` (Fetch standard,
+//! "append a request `Origin` header"), and `request_is_same_origin` then
+//! refuses every confirm and code `POST`. With `strict-origin` the
+//! `Origin` stays (tests/browser/account.test.mjs proves both).
 
 use askama::Template;
 
@@ -44,7 +46,7 @@ pub(super) fn answer(
     if sign_in {
         for header in &mut out.headers {
             if header.0 == "referrer-policy" {
-                header.1 = "same-origin";
+                header.1 = "strict-origin";
             }
         }
     }
