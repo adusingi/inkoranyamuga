@@ -5,7 +5,7 @@ description: The four tools in one registry, served as REST, OpenAPI, MCP, UTCP,
 x-wayfinder-type: task
 x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["02", "kit v0.2.0"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T14:18:59+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T14:28:21+09:00" }
 ---
 
 # 03 — Key check, REST /api/v1 and the agent surface
@@ -53,9 +53,7 @@ Part of [the map](../map.md).
 - `PUBLIC_ORIGIN` Worker variable, no value in `wrangler.jsonc`;
   `npm run dev` and the scripts pass `--var`. Missing or not an origin:
   the surface answers 500 and the log says `PUBLIC_ORIGIN: Missing`.
-- Kit dependency: `rev = "651c325b…"` (0.2.0) in the workspace. CI can
-  build only after the kit is pushed; then `rev` becomes
-  `tag = "v0.2.0"`.
+- Kit dependency: `tag = "v0.2.0"` in the workspace.
 
 ### Legacy routes against `api-tokens`
 

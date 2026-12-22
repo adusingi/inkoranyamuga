@@ -5,7 +5,7 @@ version = 4
 [[package]]
 name = "agent-surface"
 version = "0.2.0"
-source = "git+https://github.com/adusingi/mobayilo-backend-kit?rev=651c325b85284064fcf101478dae5b75e6ad606b#651c325b85284064fcf101478dae5b75e6ad606b"
+source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.2.0#961ba2c364507b7bf37b716d3989d542c807bafa"
 dependencies = [
  "base64",
  "form_urlencoded",
@@ -18,7 +18,7 @@ dependencies = [
 [[package]]
 name = "api-tokens"
 version = "0.2.0"
-source = "git+https://github.com/adusingi/mobayilo-backend-kit?rev=651c325b85284064fcf101478dae5b75e6ad606b#651c325b85284064fcf101478dae5b75e6ad606b"
+source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.2.0#961ba2c364507b7bf37b716d3989d542c807bafa"
 dependencies = [
  "getrandom",
  "sha2",
@@ -557,7 +557,7 @@ checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 [[package]]
 name = "rate-limit"
 version = "0.2.0"
-source = "git+https://github.com/adusingi/mobayilo-backend-kit?rev=651c325b85284064fcf101478dae5b75e6ad606b#651c325b85284064fcf101478dae5b75e6ad606b"
+source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.2.0#961ba2c364507b7bf37b716d3989d542c807bafa"
 
 [[package]]
 name = "ref-cast"

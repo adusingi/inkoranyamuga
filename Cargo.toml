@@ -20,9 +20,9 @@ serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 schemars = { version = "1.2.3", default-features = false, features = ["derive", "std"] }
 # mobayilo-backend-kit 0.2.0 (map decision D4).
-agent-surface = { git = "https://github.com/adusingi/mobayilo-backend-kit", rev = "651c325b85284064fcf101478dae5b75e6ad606b" }
-api-tokens = { git = "https://github.com/adusingi/mobayilo-backend-kit", rev = "651c325b85284064fcf101478dae5b75e6ad606b" }
-rate-limit = { git = "https://github.com/adusingi/mobayilo-backend-kit", rev = "651c325b85284064fcf101478dae5b75e6ad606b" }
+agent-surface = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.2.0" }
+api-tokens = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.2.0" }
+rate-limit = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.2.0" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
