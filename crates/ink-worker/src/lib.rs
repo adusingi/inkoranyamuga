@@ -2,7 +2,8 @@
 //! once per isolate and answers the dictionary routes of the Next.js app
 //! with the same JSON (see [`routes`]).
 //!
-//! Only `glue.rs` uses the Workers runtime; it is compiled for wasm32 only.
+//! Only `glue.rs` and `kit_glue.rs` use the Workers runtime; they are
+//! compiled for wasm32 only.
 //! Everything else runs and is tested natively:
 //! - [`routes`]: the routes as plain functions, request in, reply out.
 //! - [`params`]: the query string, read as `URLSearchParams` and `parseInt`.
@@ -25,3 +26,5 @@ pub mod surface;
 
 #[cfg(target_arch = "wasm32")]
 mod glue;
+#[cfg(target_arch = "wasm32")]
+mod kit_glue;

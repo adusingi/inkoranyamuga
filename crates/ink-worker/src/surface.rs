@@ -68,7 +68,7 @@ pub fn origin(configured: Option<&str>) -> Result<&str, OriginProblem> {
 }
 
 /// The JSON error of the surface (`{"success": false, "error": …}`).
-fn error(status: u16, code: &str, message: &str) -> Response {
+pub fn error(status: u16, code: &str, message: &str) -> Response {
     let body = serde_json::json!({
         "success": false,
         "error": { "code": code, "message": message },
