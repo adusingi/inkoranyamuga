@@ -2,7 +2,7 @@
 type: Readme
 title: ink-worker
 description: The Cloudflare Worker of Inkoranyamuga in Rust; it loads the dictionary from D1 once per isolate, answers the dictionary routes of the Next.js app with the same JSON behind the same key rules, draws the web pages, serves the agent surface (REST /api/v1, MCP, UTCP, A2A card, llms.txt) with rate limits and API keys, and the account pages (sign-in by email, API keys, contact); with its tests and its CPU and size measurements.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T18:05:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T17:38:11+09:00" }
 ---
 
 # ink-worker

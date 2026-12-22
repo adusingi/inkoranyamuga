@@ -2,7 +2,7 @@
 type: Runbook
 title: RUNBOOK — the Worker on Cloudflare (preview and production)
 description: The set-up and the steps in order to put the Rust Worker on Cloudflare as a workers.dev preview, each with the machine, the command, the check and the way back; CPU time, the comparison, the smoke test, and the way back of the whole Worker.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T18:00:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T17:38:11+09:00" }
 ---
 
 # RUNBOOK — the Worker on Cloudflare

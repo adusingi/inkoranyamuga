@@ -2,7 +2,7 @@
 type: Reference
 title: ink-worker accounts
 description: Sign-in by email (6-digit code or link), the API key page, the contact form and the key import of the Worker, with the order of the checks, the settings, what is logged, and every place where it differs from the Next.js app or from the kit README.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T18:05:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T17:38:11+09:00" }
 ---
 
 # ink-worker accounts
@@ -64,8 +64,8 @@ level refuses when its counter fails (no mail without a count):
 The network level counts only a request that its client level let pass,
 so one client cannot use up the budget of its network (review M1). Over a
 limit: a 429 page with `Retry-After: 60`, the same for every typed
-address. A Cloudflare rate limiting rule in the zone is a second wall
-(`docs/RUNBOOK-ACCOUNTS.md`).
+address. The daily limits come before the cutover
+(`docs/RUNBOOK-ACCOUNTS.md`, "Daily limits").
 
 ## Sign-in
 
@@ -164,7 +164,8 @@ names no term count.
   50 a day to one address), and more when it reaches several Cloudflare
   locations. Two clients of a shared /48 can use up its 30 a minute, and
   then nobody of that /48 can sign in or send a message for that time.
-  The rule in the zone (`docs/RUNBOOK-ACCOUNTS.md`) is the second wall.
+  The daily limits (`docs/RUNBOOK-ACCOUNTS.md`) must close this before
+  the cutover.
 - **Two creates at the same time.** The guard (`seen`) reads the list,
   then the create batch runs: two steps. Two equal `POST`s at the same
   moment can both pass it; the later batch then revokes the key of the

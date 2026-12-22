@@ -2,7 +2,7 @@
 type: Runbook
 title: RUNBOOK — accounts in the Worker (sign-in, keys, contact)
 description: Settings, secrets, local set-up, the rules of the import of the old API keys (steps in RUNBOOK-CUTOVER), logs that must stay off for sign-in, and the rate limiting rule in the Cloudflare zone, for the account part of the Rust Worker.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T18:05:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T17:38:11+09:00" }
 ---
 
 # RUNBOOK — accounts in the Worker
@@ -69,14 +69,18 @@ URL or the referrer (for example `ClientRequestURI`,
 `Referrer-Policy: strict-origin`, but a log of the request URL itself
 still holds the token.
 
-## A second wall: a rate limiting rule in the zone
+## Daily limits, before the domain goes live
 
-The Worker limits `POST /sign-in` and `POST /contact` per client and per
-IPv6 /48 (`ACCOUNTS.md`). Before the domain goes live, there must be a
-Cloudflare rate limiting rule in the zone as a second wall in front of the Worker (dashboard:
-Security, rate limiting rules): the expression matches the method
-`POST` and the paths `/sign-in` and `/contact`, counted by IP, with
-the period, the requests per period and the duration that the plan
-offers. See the Cloudflare documentation, "Rate limiting rules". The step
-is in `docs/rust-migration/tickets/07-cutover.md`, before the route goes
-live.
+The Worker limits `POST /sign-in` and `POST /contact` per minute, per
+client and per IPv6 /48 (`ACCOUNTS.md`). That does not limit a day. Two
+changes in the code must be live before the cutover (ticket 07, step 3):
+
+- the update to version 0.3.0 of the shared crates, whose sign-in limits
+  count the emails of one network in 24 hours (default 200);
+- a daily limit for the messages of the contact form, which those crates
+  do not count.
+
+A rate limiting rule in the Cloudflare zone does not replace them. On the
+plan of the zone (Free, 2026-12-22) there is one rule for the whole
+domain, it matches only the path, it counts single IP addresses for 10
+seconds, and it would also act on the other sites of the domain.

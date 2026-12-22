@@ -2,7 +2,7 @@
 type: Runbook
 title: RUNBOOK — Inkoranyamuga Online Dictionary
 description: How to set up, run, seed, deploy and troubleshoot Inkoranyamuga.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T18:05:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T17:38:23+09:00" }
 ---
 
 # RUNBOOK — Inkoranyamuga Online Dictionary
@@ -230,8 +230,8 @@ keys, step by step: `docs/RUNBOOK-CLOUDFLARE.md` (preview) and
 ### Accounts in the Worker (sign-in, keys, contact)
 
 Settings, secrets, local set-up with Mailpit, the import of the old keys
-with its check, the logs that must stay off, and the rate limiting rule
-of the zone: `docs/RUNBOOK-ACCOUNTS.md`.
+with its check, the logs that must stay off, and the daily limits
+before the cutover: `docs/RUNBOOK-ACCOUNTS.md`.
 
 ---
 

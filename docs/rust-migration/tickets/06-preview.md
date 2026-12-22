@@ -5,7 +5,7 @@ description: Continuous integration, a workers.dev preview, measurements on a de
 x-wayfinder-type: task
 x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["05", "09"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T18:15:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T17:38:11+09:00" }
 ---
 
 # 06 — CI, preview and comparison with production
@@ -64,3 +64,9 @@ Cloudflare and the owner.
 live `wrangler tail`; that `wrangler secret put` keeps a `--var` value;
 the CPU time of a deployed Worker; the real emails.
 
+
+### CTO review of the part without Cloudflare
+
+All checks run again: formatting, clippy native and wasm32, audit, deny, documentation, 235 tests, configuration and script tests, the deploy dry-run of both environments, `e2e.sh` 74 of 74, `e2e-agent.sh` 77 and 2 checks, the smoke test in both modes 49 of 49, the MCP and UTCP clients, accounts 114 of 114, browser tests 26 of 26, Next.js lint and types. `actionlint` has one note, on `deploy.yml`, which this ticket does not change and ticket 07 edits. The workflow did not run on GitHub yet.
+
+The rule in the Cloudflare zone is replaced by daily limits in the code (ticket 07, step 3).

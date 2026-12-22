@@ -2,7 +2,7 @@
 type: Runbook
 title: RUNBOOK — production Worker and import of the old keys
 description: The steps in order to put the production Worker on Cloudflare without a route, and to import the old API keys with two exports, one before and one after the switch, each with the machine, the command, the check and the way back.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T18:00:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T17:38:11+09:00" }
 ---
 
 # RUNBOOK — production Worker and import of the old keys
@@ -61,11 +61,11 @@ Production takes `PUBLIC_ORIGIN` from `wrangler.jsonc`; do not give
 - **Way back:** `npx wrangler rollback --env production`, or
   `npx wrangler delete --env production` (nothing routes to it yet).
 
-### B4. Second wall in the zone [dashboard]
+### B4. Daily limits [computer]
 
-The rate limiting rule on `POST /sign-in` and `POST /contact`
-(`docs/RUNBOOK-ACCOUNTS.md`, "A second wall"). It must exist before the
-route (ticket 07, step 3).
+The two daily limits of `docs/RUNBOOK-ACCOUNTS.md` ("Daily limits") are in
+the deployed version. They must be there before the route (ticket 07,
+step 3).
 
 ## Part C — Import of the old keys (ticket 07)
 
