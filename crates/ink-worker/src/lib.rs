@@ -5,6 +5,7 @@
 //! Only `glue.rs` and `kit_glue.rs` use the Workers runtime; they are
 //! compiled for wasm32 only.
 //! Everything else runs and is tested natively:
+//! - [`account`]: sign-in, the keys of an account and the contact form.
 //! - [`routes`]: the routes as plain functions, request in, reply out.
 //! - [`params`]: the query string, read as `URLSearchParams` and `parseInt`.
 //! - [`body`]: the JSON bodies, in the field order of today.
@@ -15,6 +16,7 @@
 //! - [`chunks`]: the stored index from its D1 pieces.
 //! - [`cache`]: the index of one isolate; a failed load is not stored.
 
+pub mod account;
 pub mod auth;
 pub mod body;
 pub mod cache;

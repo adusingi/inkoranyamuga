@@ -5,6 +5,7 @@ use std::rc::Rc;
 use askama::Template;
 use ink_core::Index;
 
+use super::contact_view::{ContactOutcome, ROTATION_MESSAGE, contact_page};
 use super::doc_render::doc_page;
 use super::facts::{ANONYMOUS, DEFAULT_LIMIT, WITH_KEY};
 use super::headers::{Cache, Kind, headers};
@@ -13,6 +14,7 @@ use super::layout::Layout;
 use super::query::SearchQuery;
 use super::templates::*;
 use super::{Page, PageReply, PageRequest, seo, view};
+use crate::account::contact::ContactForm;
 
 /// The publication of RCHA.
 const SOURCE_PDF: &str = "https://www.rwandaheritage.gov.rw/fileadmin/user_upload/RCHA/Publications/Published_Books/Inkoranyamuga_y_ikoranabuhanga.pdf";
@@ -106,21 +108,7 @@ pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Rc<Index>>) -> 
     };
     let Some(shared) = index else {
         return match page {
-            Page::GetApiKey => html(
-                &KeyPage {
-                    layout: Layout::new(
-                        "Get an API Key — Inkoranyamuga",
-                        "Sign in with your email address to get a free key for the Inkoranyamuga API.",
-                        origin,
-                        "/get-api-key",
-                    ),
-                    anonymous: ANONYMOUS,
-                    with_key: WITH_KEY,
-                },
-                Cache::NoStore,
-                true,
-                origin,
-            ),
+            Page::GetApiKey => super::account::sign_in_form(origin, 200, None, "", "/get-api-key"),
             Page::Robots => reply(200, Kind::Text, Cache::Public, true, seo::robots(origin)),
             Page::MethodNotAllowed => error_page(405, origin, req.path),
             _ => error_page(404, origin, req.path),
@@ -206,31 +194,18 @@ pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Rc<Index>>) -> 
             )
         }
         Page::Contact(query) => {
-            let (mut rotation, mut email) = (false, String::new());
+            let mut form = ContactForm::default();
             for (name, value) in form_urlencoded::parse(query.as_bytes()) {
                 match &*name {
-                    "mode" => rotation = value == "api-key-rotation",
-                    "email" if email.is_empty() => email = value.into_owned(),
+                    "mode" => form.rotation = value == "api-key-rotation",
+                    "email" if form.email.is_empty() => form.email = value.into_owned(),
                     _ => {}
                 }
             }
-            let layout = Layout::new(
-                "Contact — Inkoranyamuga",
-                "Submit a correction or new term suggestion for the Inkoranyamuga Kinyarwanda IT dictionary.",
-                origin,
-                "/contact",
-            );
-            html(
-                &ContactPage {
-                    layout,
-                    count,
-                    rotation,
-                    email,
-                },
-                Cache::NoStore,
-                true,
-                origin,
-            )
+            if form.rotation {
+                ROTATION_MESSAGE.clone_into(&mut form.message);
+            }
+            contact_page(origin, count, form, ContactOutcome::Form)
         }
         Page::Doc(doc) => doc_page(*doc, req, shared),
         Page::Sitemap => reply(
@@ -244,4 +219,10 @@ pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Rc<Index>>) -> 
             render(page, req, None)
         }
     }
+}
+
+/// The number of terms as the pages show it (`1,356`), for the contact
+/// page after a `POST`.
+pub fn terms_count(index: &Index) -> String {
+    thousands(view::counts(index).entries)
 }

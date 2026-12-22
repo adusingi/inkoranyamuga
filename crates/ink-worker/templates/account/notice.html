@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block main %}
+<main class="narrow narrow-xl">
+  <h1 class="page-title page-title-key">{{ heading }}</h1>
+  <div class="panel-card stack-5">
+    <p class="notice{% if bad %} notice-bad{% endif %}" role="{% if bad %}alert{% else %}status{% endif %}">{{ text }}</p>
+    <p class="card-text"><a href="{{ link.0 }}" class="text-link">{{ link.1 }}</a></p>
+  </div>
+</main>
+{% endblock %}

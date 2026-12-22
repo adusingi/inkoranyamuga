@@ -26,24 +26,37 @@
       <p class="hero-text">{% if rotation %}Already have a key but need it rotated? Use this form and we will review the request tied to your registered account.{% else %}Found an error or want to suggest a new term? This independent project reviews each submission. It is not affiliated with RCHA, so it cannot change the official publication.{% endif %}</p>
     </div>
     <div class="form-card">
+      {% if sent -%}
+      <div class="stack-5">
+        <div class="stack-2">
+          <p class="card-heading" role="status">Message sent</p>
+          <p class="card-text">{% if rotation %}Thank you — we will review your API key rotation request.{% else %}Thank you — we'll review your suggestion.{% endif %}</p>
+        </div>
+        <a href="{% if rotation %}/contact?mode=api-key-rotation{% else %}/contact{% endif %}" class="text-link submit-another" autofocus>Submit another</a>
+      </div>
+      {% else -%}
       <form method="post" action="/contact" class="contact-form">
         <input type="hidden" name="purpose" value="{% if rotation %}api_key_rotation{% else %}dictionary_feedback{% endif %}">
+        {% if let Some(text) = problem -%}
+        <p class="notice notice-bad" id="contact-error" role="alert">{{ text }}</p>
+        {% endif -%}
         {% if !rotation -%}
         <div class="field-row">
-          <div class="field"><label class="field-label" for="entry-id">Entry ID</label><input id="entry-id" name="entryId" type="text" placeholder="rcha-it-000001" class="input" aria-describedby="entry-id-hint"><p class="field-hint" id="entry-id-hint">e.g. rcha-it-000001</p></div>
-          <div class="field"><label class="field-label" for="suggested-term">Suggested term</label><input id="suggested-term" name="suggestedTerm" type="text" placeholder="Kinyarwanda term" class="input" aria-describedby="suggested-term-hint"><p class="field-hint" id="suggested-term-hint">Kinyarwanda correction or new term</p></div>
+          <div class="field"><label class="field-label" for="entry-id">Entry ID</label><input id="entry-id" name="entryId" type="text" placeholder="rcha-it-000001" class="input" aria-describedby="entry-id-hint" value="{{ form.entry_id }}"><p class="field-hint" id="entry-id-hint">e.g. rcha-it-000001</p></div>
+          <div class="field"><label class="field-label" for="suggested-term">Suggested term</label><input id="suggested-term" name="suggestedTerm" type="text" placeholder="Kinyarwanda term" class="input" aria-describedby="suggested-term-hint" value="{{ form.suggested_term }}"><p class="field-hint" id="suggested-term-hint">Kinyarwanda correction or new term</p></div>
         </div>
         {% endif -%}
         <div class="field-row">
-          <div class="field"><label class="field-label" for="contact-name">Your name<span class="required-tag">required</span></label><input id="contact-name" name="name" type="text" placeholder="Name" required minlength="2" autocomplete="name" class="input"></div>
-          <div class="field"><label class="field-label" for="contact-email">Your email<span class="required-tag">required</span></label><input id="contact-email" name="email" type="email" placeholder="you@example.com" required autocomplete="email" class="input" value="{{ email }}"></div>
+          <div class="field"><label class="field-label" for="contact-name">Your name<span class="required-tag">required</span></label><input id="contact-name" name="name" type="text" placeholder="Name" required minlength="2" autocomplete="name" class="input" value="{{ form.name }}"{% if invalid == "contact-name" %} aria-invalid="true" aria-describedby="contact-error" autofocus{% endif %}></div>
+          <div class="field"><label class="field-label" for="contact-email">Your email<span class="required-tag">required</span></label><input id="contact-email" name="email" type="email" placeholder="you@example.com" required autocomplete="email" class="input" value="{{ form.email }}"{% if invalid == "contact-email" %} aria-invalid="true" aria-describedby="contact-error" autofocus{% endif %}></div>
         </div>
-        <div class="field"><label class="field-label" for="contact-message">Message<span class="required-tag">required</span></label><textarea id="contact-message" name="message" rows="5" required minlength="10" class="input textarea" aria-describedby="contact-message-hint" placeholder="{% if rotation %}Explain why you need your API key rotated...{% else %}Describe the correction or new term in as much detail as possible...{% endif %}">{% if rotation %}I need to rotate my API key for this account. Please revoke the current key and send instructions for issuing a new one.{% endif %}</textarea><p class="field-hint" id="contact-message-hint">{% if rotation %}Tell us why you need a new key. We will review the request before rotating it.{% else %}Describe the correction or new term you'd like to suggest{% endif %}</p></div>
+        <div class="field"><label class="field-label" for="contact-message">Message<span class="required-tag">required</span></label><textarea id="contact-message" name="message" rows="5" required minlength="10" class="input textarea" aria-describedby="contact-message-hint{% if invalid == "contact-message" %} contact-error{% endif %}"{% if invalid == "contact-message" %} aria-invalid="true" autofocus{% endif %} placeholder="{% if rotation %}Explain why you need your API key rotated...{% else %}Describe the correction or new term in as much detail as possible...{% endif %}">{{ form.message }}</textarea><p class="field-hint" id="contact-message-hint">{% if rotation %}Tell us why you need a new key. We will review the request before rotating it.{% else %}Describe the correction or new term you'd like to suggest{% endif %}</p></div>
         <div class="form-actions">
-          <button type="submit" class="button-submit">Send message</button>
+          <button type="submit" class="button-submit"{% if invalid == "contact-submit" %} autofocus aria-describedby="contact-error"{% endif %}>Send message</button>
           <p class="form-note">{% if rotation %}Forwarded to the API key support inbox{% else %}Sent to the maintainers for review{% endif %}</p>
         </div>
       </form>
+      {% endif -%}
     </div>
   </main>
 </div>

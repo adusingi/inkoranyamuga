@@ -22,6 +22,9 @@ schemars = { version = "1.2.3", default-features = false, features = ["derive", 
 # mobayilo-backend-kit 0.2.0 (map decision D4).
 agent-surface = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.2.0" }
 api-tokens = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.2.0" }
+mail-delivery = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.2.0" }
+passwordless-auth = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.2.0" }
+passwordless-email = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.2.0" }
 rate-limit = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.2.0" }
 
 [workspace.lints.rust]

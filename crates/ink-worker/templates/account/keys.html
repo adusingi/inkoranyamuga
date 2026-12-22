@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block main %}
+<main class="narrow narrow-xl">
+  {% let back = ("/api-docs", "API Docs", "") %}{% include "partials/back.html" %}
+  <h1 class="page-title page-title-key">Your API keys</h1>
+  <p class="page-lead">Signed in as <span class="account-address">{{ principal }}</span>. With a key: {{ with_key.per_minute }} requests/minute and up to {{ with_key.max_results }} results per request.</p>
+  <div class="stack-5">
+    {% if let Some(token) = new_key -%}
+    <div class="panel-card stack-2 key-new">
+      <p class="card-heading" id="new-key-heading" role="status">Your new key</p>
+      <label for="new-key" class="field-label">API key</label>
+      <input id="new-key" class="input input-square key-text" readonly value="{{ token }}" aria-describedby="new-key-note" autofocus>
+      <p class="card-text" id="new-key-note">Copy it now; it is not shown again. A key that you made before no longer works.</p>
+    </div>
+    {% endif -%}
+    {% if let Some(note) = notice -%}
+    <p class="notice{% if note.bad %} notice-bad{% endif %}" id="key-notice" role="{% if note.bad %}alert{% else %}status{% endif %}" tabindex="-1"{% if new_key.is_none() %} autofocus{% endif %}>{{ note.text }}</p>
+    {% endif -%}
+    <div class="panel-card stack-5">
+      <h2 class="card-heading">Make a key</h2>
+      <form method="post" action="/get-api-key" class="stack-5">
+        <input type="hidden" name="action" value="create">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="seen" value="{{ seen }}">
+        <div>
+          <label for="key-name" class="field-label">Name<span class="optional-tag">optional</span></label>
+          <input id="key-name" name="name" type="text" maxlength="100" placeholder="API key" class="input input-square" value="{{ name }}" aria-describedby="key-name-hint{% if has_active %} key-replace-note{% endif %}">
+          <p class="field-hint" id="key-name-hint">Helps you tell your keys apart, for example "laptop" or "CI".</p>
+        </div>
+        {% if has_active -%}
+        <p class="notice notice-warn" id="key-replace-note">Your current key stops working when you make a new one.</p>
+        {% endif -%}
+        <button type="submit" class="button-block">{% if has_active %}Replace my key{% else %}Make a key{% endif %}</button>
+      </form>
+    </div>
+    <section class="panel-card stack-5" aria-labelledby="key-list-heading">
+      <h2 class="card-heading" id="key-list-heading">Your keys</h2>
+      {% if keys.is_empty() -%}
+      <p class="card-text">You have no key yet.</p>
+      {% else -%}
+      <ul class="key-list">
+        {% for key in keys -%}
+        <li class="key-row">
+          <div class="key-head">
+            <p class="key-name">{{ key.name }}</p>
+            {% if key.revoked.is_some() %}<span class="key-state key-state-off">revoked</span>{% else %}<span class="key-state">active</span>{% endif %}
+          </div>
+          <dl class="key-facts">
+            <div><dt>Key</dt><dd class="key-text">{{ key.hint }}</dd></div>
+            <div><dt>Created</dt><dd>{{ key.created }}</dd></div>
+            <div><dt>Last used</dt><dd>{{ key.last_used }}</dd></div>
+            {% if let Some(date) = key.revoked %}<div><dt>Revoked</dt><dd>{{ date }}</dd></div>{% endif %}
+          </dl>
+          {% if key.revoked.is_none() -%}
+          <form method="post" action="/get-api-key" class="key-revoke">
+            <input type="hidden" name="action" value="revoke">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="id" value="{{ key.id }}">
+            <button type="submit" class="button-outline">Revoke<span class="visually-hidden"> the key {{ key.name }}, {{ key.hint }}</span></button>
+          </form>
+          {% endif -%}
+        </li>
+        {% endfor -%}
+      </ul>
+      {% endif -%}
+    </section>
+    <form method="post" action="/sign-out" class="sign-out">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button type="submit" class="button-outline">Sign out</button>
+    </form>
+  </div>
+</main>
+{% endblock %}

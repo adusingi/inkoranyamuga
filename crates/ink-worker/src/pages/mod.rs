@@ -15,8 +15,10 @@
 //! glue loads the dictionary only when [`Page::needs_index`] says so,
 //! then [`render`] makes the answer.
 
+pub mod account;
 mod answers;
 mod assets;
+pub mod contact_view;
 #[cfg(test)]
 mod contrast;
 mod doc_render;
@@ -25,6 +27,7 @@ mod endpoints;
 mod facts;
 mod headers;
 mod home;
+pub mod keys_view;
 mod layout;
 mod legacy_prose;
 mod pretty;
@@ -38,7 +41,7 @@ mod themes;
 mod view;
 
 pub use headers::CSP;
-pub use render::{render, too_many};
+pub use render::{render, terms_count, too_many};
 
 /// A page that a path names.
 #[derive(Debug, Clone, PartialEq, Eq)]

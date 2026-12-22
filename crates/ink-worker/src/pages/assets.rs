@@ -58,6 +58,7 @@ assets! {
     JS_START = "assets/js/start.js";
     JS_UI = "assets/js/ui.js";
     JS_SEARCH = "assets/js/search.js";
+    JS_CONFIRM = "assets/js/confirm.js";
     FONT_DISPLAY = "assets/fonts/cormorant-garamond-latin-v4001.woff2";
     FONT_MONO = "assets/fonts/inconsolata-latin-v3001.woff2";
     FAVICON = "favicon.ico";
