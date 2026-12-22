@@ -3,3 +3,4 @@
 /.wrangler/
 /.dev.vars
 /scripts/conformance/node_modules/
+__pycache__/
