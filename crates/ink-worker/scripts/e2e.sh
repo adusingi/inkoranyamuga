@@ -31,8 +31,8 @@ check() { # $1 = name, $2 = expected, $3 = actual
 d1() { CI=true npx wrangler d1 "$@" --local --persist-to "$STATE"; }
 
 start_worker() { # $1 = log name
-  npx wrangler dev --port "$PORT" --ip 127.0.0.1 --persist-to "$STATE" \
-    --show-interactive-dev-session=false > "$WORK/wrangler-$1.log" 2>&1 &
+  npx wrangler dev --port "$PORT" --ip 127.0.0.1 --inspector-port "${INSPECTOR_PORT:-9229}" \
+    --persist-to "$STATE" --var "PUBLIC_ORIGIN:$ORIGIN" --show-interactive-dev-session=false > "$WORK/wrangler-$1.log" 2>&1 &
   PIDS+=("$!")
   for _ in $(seq 1 180); do
     curl -s -o /dev/null "$ORIGIN/nowhere" && return 0
