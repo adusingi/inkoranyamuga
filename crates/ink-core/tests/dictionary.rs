@@ -67,8 +67,8 @@ fn the_dictionary_has_40_raw_domains_and_19_names() {
 
 #[test]
 fn translate_returns_every_entry_of_a_term_once() {
-    let index = Index::new(Dictionary::from_json(DICTIONARY).unwrap());
-    let dict = index.dictionary();
+    let dict = Dictionary::from_json(DICTIONARY).unwrap();
+    let index = Index::new(dict.clone());
 
     // English terms of more than one entry, case and space ignored.
     let mut keys: Vec<(String, u32)> = dict
@@ -117,13 +117,13 @@ fn translate_returns_every_entry_of_a_term_once() {
             .windows(2)
             .all(|w| w[0].headword_kin <= w[1].headword_kin)
     );
-    let has = |e: &&ink_core::Entry| {
+    let has = |e: &ink_core::Entry| {
         e.english_terms
             .iter()
             .chain(&e.french_terms)
             .any(|t| t.trim().to_lowercase() == "computer")
     };
-    assert!(found.iter().all(has));
+    assert!(found.iter().all(|e| has(&e.to_entry())));
     assert_eq!(found.len(), dict.entries.iter().filter(|e| has(e)).count());
 
     // French works too, and a part of a term does not match.
@@ -140,9 +140,10 @@ const QUOTES: [char; 7] = ['\'', '‘', '’', '‚', '‛', '`', '´'];
 
 #[test]
 fn translate_treats_quotes_and_runs_of_space_as_equal() {
-    let index = Index::new(Dictionary::from_json(DICTIONARY).unwrap());
+    let dict = Dictionary::from_json(DICTIONARY).unwrap();
+    let index = Index::new(dict.clone());
     let mut quoted = 0;
-    for e in &index.dictionary().entries {
+    for e in &dict.entries {
         for term in e.english_terms.iter().chain(&e.french_terms) {
             if !term.contains(QUOTES) {
                 continue;

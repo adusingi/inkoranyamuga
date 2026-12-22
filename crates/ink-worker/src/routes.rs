@@ -119,18 +119,17 @@ pub fn answer(route: &Route, index: Option<&Index>) -> Reply {
             },
         );
     };
-    let dict = index.dictionary();
     match route {
         Route::Terms(query) => {
             let query = TermsQuery::parse(query);
             let page = index.search(&query.q, &query.options());
-            Reply::ok(body::search_page(dict, &page))
+            Reply::ok(body::search_page(index, &page))
         }
-        Route::Term(id) => dict.entries.iter().find(|e| e.entry_id == *id).map_or_else(
+        Route::Term(id) => index.entries().find(|e| e.entry_id == id).map_or_else(
             || Reply::error(404, "Entry not found"),
-            |e| Reply::ok(body::entry(dict, e)),
+            |e| Reply::ok(body::entry(index, &e)),
         ),
-        Route::Domains => Reply::ok(body::domains(dict)),
+        Route::Domains => Reply::ok(body::domains(index.domains())),
     }
 }
 

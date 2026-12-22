@@ -1,7 +1,7 @@
 //! The JSON bodies of the routes, with the fields in the order of the
 //! Next.js app (the column order of its SQL) and its number format.
 
-use ink_core::{Dictionary, Entry, Hit, SearchPage};
+use ink_core::{Domain, EntryView, Hit, Index, SearchPage, Terms};
 use serde::{Serialize, Serializer};
 
 /// A score as `JSON.stringify` writes a JavaScript number: a whole number
@@ -28,8 +28,8 @@ struct Row<'a> {
     headword_kin: &'a str,
     pronunciation: Option<&'a str>,
     synonym_kin: Option<&'a str>,
-    english_terms: &'a [String],
-    french_terms: &'a [String],
+    english_terms: Terms<'a>,
+    french_terms: Terms<'a>,
     definition_kin: &'a str,
     source_page: Option<i32>,
     source_year: Option<i32>,
@@ -40,18 +40,18 @@ struct Row<'a> {
 }
 
 impl<'a> Row<'a> {
-    fn new(dict: &'a Dictionary, entry: &'a Entry, score: Option<f64>) -> Self {
+    fn new(index: &'a Index, entry: &EntryView<'a>, score: Option<f64>) -> Self {
         Self {
-            entry_id: &entry.entry_id,
-            headword_kin: &entry.headword_kin,
-            pronunciation: entry.pronunciation.as_deref(),
-            synonym_kin: entry.synonym_kin.as_deref(),
-            english_terms: &entry.english_terms,
-            french_terms: &entry.french_terms,
-            definition_kin: &entry.definition_kin,
+            entry_id: entry.entry_id,
+            headword_kin: entry.headword_kin,
+            pronunciation: entry.pronunciation,
+            synonym_kin: entry.synonym_kin,
+            english_terms: entry.english_terms,
+            french_terms: entry.french_terms,
+            definition_kin: entry.definition_kin,
             source_page: entry.source_page,
             source_year: entry.source_year,
-            domain_name: dict.domain(entry.domain_id).map(|d| d.name.as_str()),
+            domain_name: index.domain(entry.domain_id).map(|d| d.name.as_str()),
             score: score.map(JsNumber),
         }
     }
@@ -85,12 +85,12 @@ fn to_json(value: &impl Serialize) -> String {
 }
 
 /// The body of the search routes.
-pub fn search_page(dict: &Dictionary, page: &SearchPage<'_>) -> String {
+pub fn search_page(index: &Index, page: &SearchPage<'_>) -> String {
     to_json(&Page {
         data: page
             .hits
             .iter()
-            .map(|h: &Hit<'_>| Row::new(dict, h.entry, h.score))
+            .map(|h: &Hit<'_>| Row::new(index, &h.entry, h.score))
             .collect(),
         total: page.total,
         page: page.page,
@@ -99,15 +99,14 @@ pub fn search_page(dict: &Dictionary, page: &SearchPage<'_>) -> String {
 }
 
 /// The body of `/api/terms/{id}`.
-pub fn entry(dict: &Dictionary, entry: &Entry) -> String {
-    to_json(&Row::new(dict, entry, None))
+pub fn entry(index: &Index, entry: &EntryView<'_>) -> String {
+    to_json(&Row::new(index, entry, None))
 }
 
 /// The body of the domain routes: `ORDER BY name`. The production database
 /// (`en_US.utf8` on musl) compares names by bytes, as `str` does.
-pub fn domains(dict: &Dictionary) -> String {
-    let mut data: Vec<DomainRow<'_>> = dict
-        .domains
+pub fn domains(domains: &[Domain]) -> String {
+    let mut data: Vec<DomainRow<'_>> = domains
         .iter()
         .map(|d| DomainRow {
             id: d.id,

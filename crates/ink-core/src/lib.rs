@@ -18,6 +18,7 @@
 //! # Ok::<(), ink_core::LoadError>(())
 //! ```
 
+mod codec;
 mod dictionary;
 mod domains;
 mod index;
@@ -28,9 +29,11 @@ mod stored;
 mod text;
 mod translate;
 mod trigram;
+mod view;
 
 pub use dictionary::{Dictionary, Domain, Entry, LoadError};
 pub use index::Index;
 pub use search::{Hit, SearchOptions, SearchPage};
 pub use text::js_trim;
 pub use trigram::similarity;
+pub use view::{EntryView, Terms, TermsIter};

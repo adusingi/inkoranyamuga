@@ -24,6 +24,9 @@ serde_json.workspace = true
 # Only the glue (src/glue.rs) uses the Workers runtime.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 worker = { version = "0.9.0", features = ["d1"] }
+# `TextEncoder` and the D1 row as JavaScript values (src/glue.rs).
+js-sys = "0.3.107"
+wasm-bindgen = "0.2.130"
 
 [dev-dependencies]
 serde_json = { workspace = true, features = ["raw_value"] }

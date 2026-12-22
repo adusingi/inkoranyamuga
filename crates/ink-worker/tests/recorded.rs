@@ -43,7 +43,7 @@ struct Rows<'a> {
 /// The index as the Worker has it: read from the stored form.
 fn index() -> Index {
     let built = Index::new(Dictionary::from_json(DICTIONARY).unwrap());
-    Index::from_stored_json(&built.to_stored_json()).unwrap()
+    Index::from_stored(built.to_stored()).unwrap()
 }
 
 fn get(index: &Index, path: &str) -> (u16, String) {

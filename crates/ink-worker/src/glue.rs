@@ -4,12 +4,41 @@
 use std::rc::Rc;
 
 use ink_core::Index;
+use js_sys::{JsString, Uint8Array};
+use serde::Deserialize;
+use wasm_bindgen::prelude::wasm_bindgen;
+use worker::d1::serde_wasm_bindgen;
 use worker::{Context, Env, Request, Response, console_error, event};
 
 use crate::cache::Cache;
 use crate::chunks::{self, ChunkRow, LoadProblem};
 use crate::pages::{self, Page, PageRequest};
 use crate::routes::{self, Plan, Reply};
+
+#[wasm_bindgen]
+extern "C" {
+    /// The `TextEncoder` of the runtime.
+    type TextEncoder;
+    #[wasm_bindgen(constructor)]
+    fn new() -> TextEncoder;
+    /// UTF-8 bytes of a JavaScript string, encoded natively.
+    #[wasm_bindgen(method)]
+    fn encode(this: &TextEncoder, text: &JsString) -> Uint8Array;
+}
+
+/// One row of [`chunks::SELECT_CURRENT`], with the piece still in
+/// JavaScript. `String` would copy it with a JavaScript loop over each
+/// character, which is slow in a new isolate; [`TextEncoder`] and one copy
+/// into Wasm memory are not.
+#[derive(Deserialize)]
+struct JsRow {
+    version: String,
+    seq: u32,
+    #[serde(with = "serde_wasm_bindgen::preserve")]
+    body: JsString,
+    chunks: u32,
+    bytes: u64,
+}
 
 thread_local! {
     /// The index of this isolate (see [`crate::cache`]).
@@ -27,9 +56,18 @@ async fn load(env: &Env) -> Result<Rc<Index>, LoadProblem> {
             .all()
             .await
             .map_err(|_| LoadProblem::Storage)?;
-        result
-            .results::<ChunkRow>()
-            .map_err(|_| LoadProblem::Storage)
+        let rows = result
+            .results::<JsRow>()
+            .map_err(|_| LoadProblem::Storage)?;
+        let encoder = TextEncoder::new();
+        let rows = rows.into_iter().map(|row| ChunkRow {
+            body: encoder.encode(&row.body).to_vec(),
+            version: row.version,
+            seq: row.seq,
+            chunks: row.chunks,
+            bytes: row.bytes,
+        });
+        Ok(rows.collect::<Vec<_>>())
     };
     cache.get_or_load(fetch, |rows| chunks::index(&rows)).await
 }

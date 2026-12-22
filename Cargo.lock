@@ -320,9 +320,11 @@ dependencies = [
  "askama",
  "form_urlencoded",
  "ink-core",
+ "js-sys",
  "percent-encoding",
  "serde",
  "serde_json",
+ "wasm-bindgen",
  "worker",
 ]
 

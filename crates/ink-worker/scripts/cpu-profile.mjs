@@ -8,6 +8,10 @@
 // the first load of the dictionary.
 //
 // Usage: node scripts/cpu-profile.mjs <inspector ws url> <url>...
+// With CPU_PROFILE_OUT=<file>, the profile of the first URL is written
+// there (open it in the devtools, or sum it with scripts/profile-top.mjs).
+import { writeFileSync } from "node:fs";
+
 const [ws, ...urls] = process.argv.slice(2);
 if (!ws || urls.length === 0) {
   console.error("usage: node scripts/cpu-profile.mjs ws://127.0.0.1:9229/ws <url>...");
@@ -36,15 +40,22 @@ function send(method, params = {}) {
   return new Promise((resolve) => waiting.set(id, resolve));
 }
 
+/** The sample step of the last profile with enough samples, in ms. */
+let knownStep = null;
+
 /**
  * Busy time from the samples: each sample that is not "(idle)" counts as
  * the median gap between samples. A long gap (the sampler did not run) is
- * not counted as busy time.
+ * not counted as busy time. A short request has only a few samples, often
+ * with long idle gaps, so its median gap is not the step: it uses the step
+ * of the last profile with at least 20 gaps.
  */
 function cpu(profile) {
   const name = new Map(profile.nodes.map((n) => [n.id, n.callFrame.functionName]));
   const gaps = profile.timeDeltas.slice(1).sort((a, b) => a - b);
-  const step = (gaps[Math.floor(gaps.length / 2)] ?? 0) / 1000;
+  let step = (gaps[Math.floor(gaps.length / 2)] ?? 0) / 1000;
+  if (gaps.length >= 20) knownStep = step;
+  else step = knownStep ?? step;
   let busy = 0;
   let gc = 0;
   for (const id of profile.samples) {
@@ -68,6 +79,10 @@ for (const url of urls) {
   await new Promise((resolve) => setTimeout(resolve, 50));
   const { result } = await send("Profiler.stop");
   const t = cpu(result.profile);
+  if (process.env.CPU_PROFILE_OUT && url === urls[0] && !globalThis.written) {
+    writeFileSync(process.env.CPU_PROFILE_OUT, JSON.stringify(result.profile));
+    globalThis.written = true;
+  }
   console.log(
     `${response.status}\t${body.length} B\twall ${wall.toFixed(1)} ms\tCPU ${t.busy.toFixed(2)} ms` +
       ` (GC ${t.gc.toFixed(2)}; ${t.samples} samples of ${(t.step * 1000).toFixed(0)} µs)` +

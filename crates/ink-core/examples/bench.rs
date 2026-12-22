@@ -30,9 +30,9 @@ fn median(rounds: usize, mut f: impl FnMut()) -> Duration {
 fn main() -> Result<(), ink_core::LoadError> {
     // The first load of a new Worker isolate: one run, before any warm-up,
     // from the stored form that the Worker reads from D1.
-    let stored = Index::new(Dictionary::from_json(DICTIONARY)?).to_stored_json();
+    let stored = Index::new(Dictionary::from_json(DICTIONARY)?).to_stored();
     let start = Instant::now();
-    let cold = Index::from_stored_json(&stored)?;
+    let cold = Index::from_stored(stored.clone())?;
     let first = start.elapsed();
     std::hint::black_box(&cold);
     println!(
@@ -41,11 +41,34 @@ fn main() -> Result<(), ink_core::LoadError> {
         first.as_secs_f64() * 1e3
     );
     let parse_stored = median(20, || {
-        std::hint::black_box(Index::from_stored_json(&stored).ok());
+        std::hint::black_box(Index::from_stored(stored.clone()).ok());
     });
     println!(
         "read stored form: {:>4.3} ms (median of 20)",
         parse_stored.as_secs_f64() * 1e3
+    );
+    let bytes = stored.clone().into_bytes();
+    let utf8 = median(20, || {
+        std::hint::black_box(String::from_utf8(bytes.clone()).ok());
+    });
+    println!(
+        "check UTF-8 of the stored form (with a copy): {:>4.3} ms (median of 20)",
+        utf8.as_secs_f64() * 1e3
+    );
+    // The first `translate` of an isolate builds the term list.
+    let start = Instant::now();
+    std::hint::black_box(cold.translate("computer"));
+    println!(
+        "first translate, cold: {:>7.3} ms",
+        start.elapsed().as_secs_f64() * 1e3
+    );
+    let with_list = median(20, || {
+        let index = Index::from_stored(stored.clone()).ok();
+        std::hint::black_box(index.map(|i| i.translate("computer").len()));
+    });
+    println!(
+        "read stored form + first translate: {:>4.3} ms (median of 20)",
+        with_list.as_secs_f64() * 1e3
     );
     let parse = median(20, || {
         std::hint::black_box(Dictionary::from_json(DICTIONARY).ok());
@@ -55,7 +78,7 @@ fn main() -> Result<(), ink_core::LoadError> {
         std::hint::black_box(Index::new(dictionary.clone()));
     });
     let index = Index::new(dictionary);
-    println!("entries: {}", index.dictionary().entries.len());
+    println!("entries: {}", index.len());
     println!(
         "parse JSON: {:>9.3} ms (median of 20)",
         parse.as_secs_f64() * 1e3

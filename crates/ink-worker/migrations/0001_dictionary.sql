@@ -24,7 +24,7 @@ CREATE TABLE entries (
   source_year    INTEGER
 );
 
--- The stored form of the search index (`ink_core::Index::to_stored_json`),
+-- The stored form of the search index (`ink_core::Index::to_stored`),
 -- cut into pieces: one SQL statement may have at most 100,000 bytes.
 -- `version` is a hash of the whole text; the pieces of one version, in
 -- `seq` order (0, 1, 2 …), join to that text.

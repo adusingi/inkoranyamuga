@@ -2,12 +2,12 @@
 type: Readme
 title: ink-worker
 description: The Cloudflare Worker of Inkoranyamuga in Rust; it loads the dictionary from D1 once per isolate and answers the dictionary routes of the Next.js app with the same JSON, with its tests and its CPU and size measurements.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T10:52:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T11:30:35+09:00" }
 ---
 
 # ink-worker
 
-The Worker reads the stored search index (`ink_core::Index::to_stored_json`)
+The Worker reads the stored search index (`ink_core::Index::to_stored`)
 from D1 at the first request of an isolate, keeps it in memory, and
 answers:
 
@@ -30,16 +30,17 @@ SQL or data.
 | `src/params.rs`, `src/body.rs`, `src/auth.rs` | Query string (`URLSearchParams`, `parseInt`), JSON bodies, key gate. |
 | `src/chunks.rs` | The D1 query and the check of the pieces. |
 | `src/cache.rs` | The index of one isolate. |
-| `src/glue.rs` | The only wasm32 file: `fetch` event, D1, response. |
+| `src/glue.rs` | The only wasm32 file: `fetch` event, D1 (each piece copied with `TextEncoder`), response. |
 | `migrations/0001_dictionary.sql` | Tables `domains`, `entries` (ids of production), `dictionary_chunks`, `dictionary_current`. |
 | `tests/recorded/production.json` | 35 answers of the live site (`scripts/recorded/record.py`). |
 | `scripts/e2e.sh`, `scripts/cpu.sh` | End-to-end test and CPU measurement under `wrangler dev`. |
+| `scripts/cpu-profile.mjs`, `scripts/profile-top.mjs` | CPU time of each request from the V8 profiler; the time of each function in a kept profile. |
 
 ## Data in D1
 
 `cargo xtask seed` writes `target/seed/dictionary.sql` from
 `data/dictionary.json`: upserts of the 19 domains and 1,356 entries, then
-the stored index in 9 pieces of at most 90,000 bytes per statement (D1
+the stored index in 8 pieces of at most 90,000 bytes per statement (D1
 accepts 100,000), named by a hash of the text, then the pointer row
 `dictionary_current`, then a delete of the pieces of other versions. Each
 upsert writes only a changed row, so a second run changes nothing. The
@@ -48,8 +49,16 @@ say that a file runs as one transaction.
 
 The Worker reads the pointer row and its pieces in ONE statement, so a seed
 that runs at the same time cannot mix versions. It checks the number of
-pieces, their order and the length, and `Index::from_stored_json` checks
-the text.
+pieces, their order and the length, that the joined bytes are UTF-8, and
+`Index::from_stored` checks the text.
+
+The pieces come from D1 as JavaScript strings. The glue does not let
+wasm-bindgen copy them as `String`: that copy runs a JavaScript loop over
+each character up to the first non-ASCII one, which was 1.0–3.1 ms of the
+first request in a new isolate. It keeps each piece as a `JsString`,
+encodes it with the runtime's `TextEncoder` and copies the bytes into Wasm
+in one step (0.2–0.5 ms). D1 gives a BLOB as an array of numbers, not as
+bytes (D1 Worker API, "Type conversion"), so the pieces stay TEXT.
 
 ## Isolate rules
 
@@ -69,7 +78,7 @@ the text.
 
 ```bash
 cargo test -p ink-worker          # native: routes, recorded answers, cache, pieces
-bash scripts/e2e.sh               # from crates/ink-worker; wrangler dev on port 8791
+bash scripts/e2e.sh               # from crates/ink-worker; wrangler dev on port 8791 (E2E_PORT)
 ```
 
 `tests/recorded.rs` compares 33 recorded answers by status and body text;
@@ -89,41 +98,54 @@ Cloudflare machine is slower, so they cannot prove that a request stays
 under the 10 ms CPU limit of the free plan; a measurement of a deployed
 Worker (Workers Logs `cpuTime`) is still open.**
 
-**CPU time per request** (`bash scripts/cpu.sh 6`): the V8 CPU profiler of
-the devtools inspector that `wrangler dev` opens (port 9229) samples the
-Worker isolate during one request; CPU time = the samples that are not
-`(idle)` × the median sample gap (about 65 µs). The profiler itself adds a
-little time. Six new isolates:
+**CPU time per request** (`E2E_PORT=8793 INSPECTOR_PORT=9233 bash
+scripts/cpu.sh 10`): the V8 CPU profiler of the devtools inspector that
+`wrangler dev` opens samples the Worker isolate during one request; CPU
+time = the samples that are not `(idle)` × the median sample gap (about
+78 µs). A request with fewer than 20 gaps uses the gap of the last longer
+request (before this rule, a short request with long idle gaps could show
+more CPU than wall time). The profiler itself adds a little time. Ten new
+isolates, stored form 2:
 
 | Request | CPU time |
 | --- | --- |
-| First request of an isolate (`q=computer`: D1 query, read the stored index, search) | 7.6–9.3 ms |
-| Then `q=computer` | 0.8–0.9 ms |
-| `q=ikoranabuhanga&limit=100` (50 KB body) | 1.0–1.2 ms |
-| `page=14&limit=100` (browse) | 0.2 ms |
-| `/api/internal/domains` | 0.1 ms |
+| First request of an isolate (`q=computer`: D1 query, copy, read the stored index, search) | 4.45–5.30 ms, median 4.71 ms |
+| Then `q=computer` | 0.47–0.78 ms |
+| `q=ikoranabuhanga&limit=100` (50 KB body) | 0.78–1.19 ms |
+| `page=14&limit=100` (browse) | 0.16–0.31 ms |
+| `/api/internal/domains` | 0.08–0.24 ms |
 
-The first request is near the 10 ms limit. In one profile: reading the
-JSON into Rust values about 2.3 ms, the rest of the index build and the
-search about 1.5 ms, the trigram decode 0.8 ms, the copy of the 754 KB of
-text from JavaScript into Wasm 1.0 ms, the D1 client in JavaScript about
-1 ms, V8 itself 0.8 ms. The stored form already skips the trigram
-extraction (2.4–2.9 ms in Node.js, see `crates/ink-core/README.md`). A
-format without JSON would save about 0.5 ms (a measured split of the same
-fields, cold, in Node.js: 0.96 ms), because most of the cost is the 13,000
-strings that each format allocates; so the format stays JSON. The Workers
-documentation allows an isolate to go over the limit now and then; the
-first request of an isolate is such a case, but this is not proven on
-Cloudflare.
+A second run of ten rounds gave 4.39–5.54 ms, median 4.53 ms, for the
+first request. With stored form 1 (JSON) it was 7.6–10.9 ms.
 
-**Start-up** (`npx wrangler check startup`): 4.9 ms active CPU (Wasm
+Where the first request goes (`CPU_PROFILE_DIR=… bash scripts/cpu.sh`,
+then `node scripts/profile-top.mjs <profile>`), by the source of each
+sample in four profiles of 4.4–4.7 ms: the Wasm module and its
+JavaScript glue (read and check the stored text, check UTF-8, search, JSON
+body) 2.5–2.9 ms, of which the Rust code of the `fetch` closure about
+2.1 ms; the D1 client (`cloudflare-internal:d1-api`) 0.3–0.5 ms;
+`TextEncoder` 0.1–0.2 ms; V8 itself and garbage collection 0.7–0.9 ms;
+URL parsing and the rest 0.2–0.3 ms.
+As Wasm in Node.js, a cold read of the stored text is 0.94–1.01 ms and the
+UTF-8 check 0.2 ms (`crates/ink-core/README.md`).
+
+**`translate`** (ticket 03 adds its route): its first call checks the
+stored term order. Measured with a temporary call in the search route
+(not committed), it added 1.3–1.5 ms to the first request (5.85–6.64 ms
+in 7 of 8 rounds; one round of 10.1 ms had every request twice as slow).
+When the list was built at the first call, it added 2.3–4.5 ms.
+
+The Workers documentation allows an isolate to go over the limit now and
+then; this is not proven on Cloudflare.
+
+**Start-up** (`npx wrangler check startup`): 4.5 ms active CPU (Wasm
 compile and instantiation; the limit for start-up is 1 s).
 
 **Wall time** under `wrangler dev`, with local D1 and the local proxy (not
-a CPU time; for comparison only): first request of an isolate 19–23 ms,
-others 1.1–2.3 ms.
+a CPU time; for comparison only): first request of an isolate 16–21 ms,
+others 1.1–2.0 ms.
 
-**Size:** `build/index_bg.wasm` 564,639 B raw, 210,925 B gzip -9;
-`wrangler deploy --dry-run` reports a total upload of 588.83 KiB, gzip
-220.00 KiB (the free plan accepts 3 MB compressed). The stored index is
-753,801 B in D1 (9 pieces); the seed file is about 2.6 MB.
+**Size:** `build/index_bg.wasm` 519,007 B raw, 195,328 B gzip -9;
+`wrangler deploy --dry-run` reports a total upload of 544.82 KiB, gzip
+204.14 KiB (the free plan accepts 3 MB compressed). The stored index is
+721,369 B in D1 (8 pieces); the seed file is about 2.5 MB.
