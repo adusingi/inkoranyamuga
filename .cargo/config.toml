@@ -1,0 +1,3 @@
+# `cargo xtask <task>` runs the repository tasks of xtask/ (see its README).
+[alias]
+xtask = "run --quiet --package xtask --"
