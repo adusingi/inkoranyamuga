@@ -24,6 +24,7 @@ mod index;
 mod pg_ctype;
 mod pg_ctype_tables;
 mod search;
+mod stored;
 mod text;
 mod translate;
 mod trigram;

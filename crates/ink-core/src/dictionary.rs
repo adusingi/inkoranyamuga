@@ -53,19 +53,35 @@ pub struct Dictionary {
     pub domains: Vec<Domain>,
 }
 
-/// The JSON is not an array of dictionary entries.
+/// The JSON is not an array of dictionary entries, or not a valid stored
+/// form (see [`Dictionary::to_stored_json`]).
 #[derive(Debug)]
-pub struct LoadError(serde_json::Error);
+pub struct LoadError(pub(crate) LoadProblem);
+
+/// What [`LoadError`] found.
+#[derive(Debug)]
+pub(crate) enum LoadProblem {
+    /// The text is not JSON of the expected shape.
+    Json(serde_json::Error),
+    /// The stored form is JSON, but breaks one of its rules.
+    Stored(&'static str),
+}
 
 impl fmt::Display for LoadError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "invalid dictionary JSON: {}", self.0)
+        match &self.0 {
+            LoadProblem::Json(e) => write!(f, "invalid dictionary JSON: {e}"),
+            LoadProblem::Stored(rule) => write!(f, "invalid stored dictionary: {rule}"),
+        }
     }
 }
 
 impl std::error::Error for LoadError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        Some(&self.0)
+        match &self.0 {
+            LoadProblem::Json(e) => Some(e),
+            LoadProblem::Stored(_) => None,
+        }
     }
 }
 
@@ -105,7 +121,8 @@ impl Dictionary {
     ///
     /// [`LoadError`] when the JSON does not have the shape of the file.
     pub fn from_json(json: &str) -> Result<Self, LoadError> {
-        let raw: Vec<RawEntry> = serde_json::from_str(json).map_err(LoadError)?;
+        let raw: Vec<RawEntry> =
+            serde_json::from_str(json).map_err(|e| LoadError(LoadProblem::Json(e)))?;
 
         let mut names: Vec<String> = raw.iter().map(|e| normalize_domain(&e.domain)).collect();
         js_sort(&mut names);

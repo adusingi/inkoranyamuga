@@ -25,11 +25,10 @@ impl Index {
     /// ```
     pub fn translate(&self, term: &str) -> Vec<&Entry> {
         let key = term_key(term);
-        let start = self
-            .terms
-            .partition_point(|(k, _)| k.as_str() < key.as_str());
+        let terms = self.terms();
+        let start = terms.partition_point(|(k, _)| k.as_str() < key.as_str());
         let mut found: Vec<&Entry> = Vec::new();
-        for (k, i) in &self.terms[start..] {
+        for (k, i) in &terms[start..] {
             if *k != key {
                 break;
             }

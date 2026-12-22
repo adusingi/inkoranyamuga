@@ -90,7 +90,16 @@ fn all_headwords_are_in_the_database_order() {
 
 #[test]
 fn every_case_gives_the_postgres_result() {
-    let index = index();
+    every_case_matches(&index());
+}
+
+/// The index that the Worker reads from D1 gives the same results.
+#[test]
+fn every_case_gives_the_postgres_result_from_the_stored_form() {
+    every_case_matches(&Index::from_stored_json(&index().to_stored_json()).unwrap());
+}
+
+fn every_case_matches(index: &Index) {
     let golden = golden();
     let cases = golden["cases"].as_array().unwrap();
     assert!(cases.len() >= 300, "{} cases", cases.len());

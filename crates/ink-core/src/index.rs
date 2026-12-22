@@ -2,12 +2,14 @@
 //! times without work per entry other than the trigram comparison.
 
 use std::ops::Range;
+use std::sync::OnceLock;
 
 use crate::dictionary::{Dictionary, Entry};
 use crate::pg_ctype::to_lower;
 use crate::trigram::{Trigram, extract};
 
 /// The three searched fields of an entry, as ranges into [`Index::trigrams`].
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Fields {
     /// `headword_kin`.
     pub(crate) headword: Range<u32>,
@@ -31,20 +33,21 @@ pub struct Index {
     /// For each entry: the lower case of the first headword character, as
     /// `ILIKE 'x%'` compares it; `None` for an empty headword.
     pub(crate) first_lower: Vec<Option<char>>,
-    /// `(trimmed lower-case term, entry position)` for English and French
-    /// terms, sorted by term, then headword order.
-    pub(crate) terms: Vec<(String, u32)>,
+    /// `(term key, entry position)` for English and French terms, sorted by
+    /// key, then headword order. Built at the first [`Index::translate`]:
+    /// search does not need it, and a Worker builds the index in the CPU
+    /// time of a request.
+    terms: OnceLock<Vec<(String, u32)>>,
 }
 
 /// Index positions fit in `u32`: the dictionary has far fewer entries.
-fn pos(i: usize) -> u32 {
+pub(crate) fn pos(i: usize) -> u32 {
     u32::try_from(i).unwrap_or(u32::MAX)
 }
 
 impl Index {
     /// Builds the index.
     pub fn new(dictionary: Dictionary) -> Self {
-        let entries = &dictionary.entries;
         let mut trigrams = Vec::new();
         let mut scratch = Vec::new();
         let mut text = String::new();
@@ -54,8 +57,8 @@ impl Index {
             trigrams.extend_from_slice(&scratch);
             start..pos(trigrams.len())
         };
-        let mut fields = Vec::with_capacity(entries.len());
-        for e in entries {
+        let mut fields = Vec::with_capacity(dictionary.entries.len());
+        for e in &dictionary.entries {
             let headword = push(&e.headword_kin, &mut trigrams);
             join(&e.english_terms, &mut text);
             let english = push(&text, &mut trigrams);
@@ -67,7 +70,18 @@ impl Index {
                 french,
             });
         }
+        Self::with_trigrams(dictionary, trigrams, fields)
+    }
 
+    /// Builds the index from trigram sets that [`Index::new`] computed
+    /// before (the stored form). The caller keeps `fields` in entry order
+    /// and inside `trigrams`.
+    pub(crate) fn with_trigrams(
+        dictionary: Dictionary,
+        trigrams: Vec<Trigram>,
+        fields: Vec<Fields>,
+    ) -> Self {
+        let entries = &dictionary.entries;
         // PostgreSQL sorts the headwords with the database collation; on
         // the musl image `en_US.utf8` compares bytes, as `str` does here.
         // The id breaks ties between equal headwords.
@@ -86,22 +100,6 @@ impl Index {
             .map(|e| e.headword_kin.chars().next().map(to_lower))
             .collect();
 
-        let mut terms: Vec<(String, u32)> = entries
-            .iter()
-            .enumerate()
-            .flat_map(|(i, e)| {
-                e.english_terms
-                    .iter()
-                    .chain(&e.french_terms)
-                    .map(move |t| (term_key(t), pos(i)))
-            })
-            .collect();
-        terms.sort_by(|a, b| {
-            a.0.cmp(&b.0)
-                .then(rank[a.1 as usize].cmp(&rank[b.1 as usize]))
-        });
-        terms.dedup();
-
         Self {
             dictionary,
             trigrams,
@@ -109,7 +107,7 @@ impl Index {
             rank,
             by_headword,
             first_lower,
-            terms,
+            terms: OnceLock::new(),
         }
     }
 
@@ -126,6 +124,30 @@ impl Index {
     /// The entry at a position.
     pub(crate) fn entry(&self, i: u32) -> &Entry {
         &self.dictionary.entries[i as usize]
+    }
+
+    /// The term list of [`Index::translate`], built at the first call.
+    pub(crate) fn terms(&self) -> &[(String, u32)] {
+        self.terms.get_or_init(|| {
+            let mut terms: Vec<(String, u32)> = self
+                .dictionary
+                .entries
+                .iter()
+                .enumerate()
+                .flat_map(|(i, e)| {
+                    e.english_terms
+                        .iter()
+                        .chain(&e.french_terms)
+                        .map(move |t| (term_key(t), pos(i)))
+                })
+                .collect();
+            terms.sort_by(|a, b| {
+                a.0.cmp(&b.0)
+                    .then(self.rank[a.1 as usize].cmp(&self.rank[b.1 as usize]))
+            });
+            terms.dedup();
+            terms
+        })
     }
 }
 
