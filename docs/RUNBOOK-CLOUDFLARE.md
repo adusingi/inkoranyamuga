@@ -2,7 +2,7 @@
 type: Runbook
 title: RUNBOOK — the Worker on Cloudflare (preview and production)
 description: The set-up and the steps in order to put the Rust Worker on Cloudflare as a workers.dev preview, each with the machine, the command, the check and the way back; CPU time, the comparison, the smoke test, a new D1 migration on a deployed Worker, and the way back of the whole Worker.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T23:14:20+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T23:25:11+09:00" }
 ---
 
 # RUNBOOK — the Worker on Cloudflare
@@ -233,8 +233,14 @@ About 460 requests to each site, one every 2.5 seconds, about 20 minutes.
 After an interruption (Ctrl-C, network), run the same command again: it
 goes on where it stopped. It stops at the first 401 of a request with a
 key and after three server errors in a row; it waits on a 429. The keys
-are never printed. `--with-429` adds, at the end, up to 40 requests
-without a pause to `/api/domains`, to see both 429 answers; use it once.
+are never printed. `--with-429` adds, at the end, up to 60 requests
+without a pause to `/api/domains` on one kept connection for each site,
+and compares the bodies of the first 429 of each site; use it once. The
+count before the 429 and `Retry-After` are an accepted difference (A3). A
+site without a 429 in 60 requests is a real difference, and the output
+says so. One connection, because the limits of Cloudflare are
+approximate: requests on new connections can pass the limit (`ACCOUNTS.md`,
+"Mail limits").
 
 - **Check:** the report `.wrangler/compare/report.md` lists no real
   difference, or the owner accepts each one (ticket 06, "Done when"). The

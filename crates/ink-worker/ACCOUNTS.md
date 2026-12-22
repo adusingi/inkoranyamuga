@@ -2,14 +2,14 @@
 type: Reference
 title: ink-worker accounts
 description: Sign-in by email (6-digit code or link), the API key page, the contact form and the key import of the Worker, with the order of the checks, the minute and daily limits, the settings, what is logged, and every place where it differs from the Next.js app or from the kit README.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T23:14:20+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T23:25:11+09:00" }
 ---
 
 # ink-worker accounts
 
 Ticket 05 (`docs/rust-migration/tickets/05-accounts.md`). The rules come
 from the kit crates `passwordless-auth`, `passwordless-email`,
-`mail-delivery`, `api-tokens` and `rate-limit` (tag `v0.3.0`); this
+`mail-delivery`, `api-tokens` and `rate-limit` (tag `v0.3.1`); this
 Worker only wires them. Local set-up, settings, the import and the logs:
 `docs/RUNBOOK-ACCOUNTS.md`; the import on Cloudflare, step by step:
 `docs/RUNBOOK-CUTOVER.md`, Part C.
@@ -73,6 +73,15 @@ counter key is the client key of the network's address
 (`mail_limits::network_counter`: `client:2001:db8:77::/64` for the /48
 `2001:db8:77::/48`), the key of before kit 0.3.0. Over a limit: a 429
 page with `Retry-After: 60`, the same for every typed address.
+
+**The minute limits are approximate** (Cloudflare documentation, the
+rate-limit binding, "Accuracy"). Each running copy of the Worker counts
+with its own local count and shares it with the other copies in the
+background, and each Cloudflare location counts on its own. So requests
+on separate connections, which can reach different copies, can pass the
+number; a flood on one connection is stopped (seen on the preview:
+`docs/rust-migration/reviews/06-comparison.md`). The daily limits below
+are exact: each is one guarded insert in D1.
 
 **Daily limits** (D1, the last 24 hours, one guarded insert each, so
 parallel requests cannot pass a limit together; the counts are for all
