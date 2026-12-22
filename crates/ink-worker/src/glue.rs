@@ -118,6 +118,10 @@ async fn page(page: &Page, req: &Request, env: &Env) -> worker::Result<Response>
         query: url.query().unwrap_or(""),
         origin: &origin,
     };
+    // The site limit first: a refused page loads no dictionary.
+    if let Err(seconds) = crate::kit_glue::page_limit(req, env).await? {
+        return page_response(pages::too_many(&request, seconds), &method);
+    }
     let index = if page.needs_index() {
         let index = load(env).await;
         if let Err(problem) = &index {
@@ -127,7 +131,11 @@ async fn page(page: &Page, req: &Request, env: &Env) -> worker::Result<Response>
     } else {
         None
     };
-    let reply = pages::render(page, &request, index.as_deref());
+    page_response(pages::render(page, &request, index.as_deref()), &method)
+}
+
+/// A page answer as a response; a HEAD gets no body.
+fn page_response(reply: pages::PageReply, method: &str) -> worker::Result<Response> {
     let body = if method == "HEAD" {
         String::new()
     } else {

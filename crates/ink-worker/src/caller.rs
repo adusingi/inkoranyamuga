@@ -159,6 +159,19 @@ pub async fn surface(
     Ok(Caller { admission, limits })
 }
 
+/// The limit of a web page (map decision N2): the client at [`SITE`],
+/// the outer level of the API too, so one client has one budget.
+///
+/// # Errors
+///
+/// The seconds of `Retry-After` when the client is over the limit.
+pub async fn page(counter: &impl Counter, address: Option<&str>) -> Result<(), u32> {
+    let client = ClientKey::from_address(address);
+    check_client(counter, &SITE, &client)
+        .await
+        .map_err(|refusal| refusal.retry_after_secs())
+}
+
 /// A refused legacy request: the reply of today, and `Retry-After` for a
 /// 429.
 #[derive(Debug, Clone, PartialEq, Eq)]

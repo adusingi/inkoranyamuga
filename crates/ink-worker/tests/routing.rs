@@ -7,7 +7,9 @@ use ink_tools::REGISTRY;
 use ink_worker::pages::{Page, route};
 use ink_worker::surface::is_surface;
 
-const METHODS: [&str; 8] = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "BREW"];
+const METHODS: [&str; 8] = [
+    "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "BREW",
+];
 
 /// Every path that the registry serves: the documents, MCP, the API
 /// prefix, and each tool route with its example values.
@@ -32,14 +34,26 @@ fn every_registry_path_and_method_reaches_the_agent_surface() {
     for path in registry_paths() {
         assert!(is_surface(&path), "{path} is not on the surface");
         for method in METHODS {
-            assert_eq!(route(method, &path, ""), None, "{method} {path} became a page");
+            assert_eq!(
+                route(method, &path, ""),
+                None,
+                "{method} {path} became a page"
+            );
         }
     }
 }
 
 #[test]
 fn the_pages_stay_pages() {
-    for path in ["/", "/results", "/about", "/llms", "/mcp/", "/utcp.json", "/.well-known/x"] {
+    for path in [
+        "/",
+        "/results",
+        "/about",
+        "/llms",
+        "/mcp/",
+        "/utcp.json",
+        "/.well-known/x",
+    ] {
         assert!(!is_surface(path), "{path}");
         assert!(route("GET", path, "").is_some(), "{path}");
     }

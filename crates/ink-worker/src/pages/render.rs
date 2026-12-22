@@ -39,7 +39,20 @@ pub(super) fn html(
     }
 }
 
-/// The 404, 405 and 500 pages.
+/// The 429 page of a client over the site limit, `/results` included:
+/// its status stays 429, because the search script shows a message for
+/// it. `no-store`, the security headers and `Retry-After`.
+pub fn too_many(req: &PageRequest<'_>, retry_after_secs: u32) -> PageReply {
+    let mut out = error_page(429, req.origin, req.path);
+    // The binding has only two periods (`rate_limit::Period`).
+    out.headers.push((
+        "retry-after",
+        if retry_after_secs <= 10 { "10" } else { "60" },
+    ));
+    out
+}
+
+/// The 404, 405, 429 and 500 pages.
 fn error_page(status: u16, origin: &str, path: &str) -> PageReply {
     let (eyebrow, message, retry) = match status {
         404 => (
@@ -48,6 +61,11 @@ fn error_page(status: u16, origin: &str, path: &str) -> PageReply {
             None,
         ),
         405 => ("Error", "This address only answers GET requests.", None),
+        429 => (
+            "Too many requests",
+            "Too many requests. Wait a moment, then try again.",
+            None,
+        ),
         _ => (
             "Server Error",
             "Something went wrong on our end.",

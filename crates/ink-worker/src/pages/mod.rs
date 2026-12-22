@@ -36,7 +36,7 @@ mod themes;
 mod view;
 
 pub use headers::CSP;
-pub use render::render;
+pub use render::{render, too_many};
 
 /// A page that a path names.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -87,6 +87,12 @@ fn address(req: &Request) -> worker::Result<Option<String>> {
     req.headers().get("cf-connecting-ip")
 }
 
+/// The site limit of a web page: `Err` holds the seconds of
+/// `Retry-After`.
+pub(crate) async fn page_limit(req: &Request, env: &Env) -> worker::Result<Result<(), u32>> {
+    Ok(caller::page(&Bindings(env), address(req)?.as_deref()).await)
+}
+
 /// The key gate of a legacy route.
 pub(crate) async fn legacy(req: &Request, env: &Env) -> worker::Result<Result<(), Refused>> {
     let headers = req.headers();
