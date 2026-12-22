@@ -56,8 +56,9 @@
 .key-text { font-family: var(--font-mono); overflow-wrap: anywhere; }
 .key-copy-row { display: flex; align-items: stretch; gap: 8px; }
 .key-copy-row .input { flex: 1; min-width: 0; }
-.key-copy { flex: none; border: 1px solid var(--line); background: transparent; }
-.key-copy:hover { border-color: var(--accent); color: var(--accent); }
+/* The outlined copy buttons of a new key and of the Entry ID. */
+.key-copy, .entry-copy { flex: none; border: 1px solid var(--line); background: transparent; }
+.key-copy:hover, .entry-copy:hover { border-color: var(--accent); color: var(--accent); }
 input.key-text { font-size: 13px; color: var(--accent-strong); }
 
 .key-list { display: grid; gap: 12px; }

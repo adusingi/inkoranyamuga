@@ -1,6 +1,6 @@
-// The theme switcher, the text-size buttons and the code tabs. Loaded with
-// `defer` on every page. The content security policy allows scripts from
-// this site only, so nothing here is inline.
+// The theme switcher, the text-size buttons, the copy buttons and the
+// code tabs. Loaded with `defer` on every page. The content security
+// policy allows scripts from this site only, so nothing here is inline.
 (() => {
   'use strict';
   const root = document.documentElement;
@@ -109,18 +109,54 @@
   });
   syncSizes();
 
-  // ── Code tabs and copy buttons ────────────────────────────────────────
-  const copy = (button, text, done) => {
-    if (!navigator.clipboard) return;
-    const label = button.textContent;
-    navigator.clipboard.writeText(text).then(() => {
-      button.textContent = done;
-      button.dataset.copied = '';
-      setTimeout(() => {
-        button.textContent = label;
+  // ── Copy buttons ──────────────────────────────────────────────────────
+  // A copy button shows `done` in its label (`[data-copy-label]`, else the
+  // whole button) for a moment, and says it in the live region that
+  // `data-copy-status` names. When the copy fails, the element that
+  // `data-copy-select` names is selected, so that it can be copied by hand.
+  const byId = (id) => (id ? document.getElementById(id) : null);
+  const selectText = (element) => {
+    if (!element) return;
+    if (typeof element.select === 'function') {
+      element.select();
+      return;
+    }
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  };
+  const shown = new WeakMap(); // button → [its own label, the restore timer]
+  const copy = (button, copied, done) => {
+    const label = button.querySelector('[data-copy-label]') || button;
+    const status = byId(button.dataset.copyStatus);
+    const [own, timer] = shown.get(button) || [label.textContent, 0];
+    clearTimeout(timer);
+    const show = (text, said) => {
+      label.textContent = text;
+      if (status) status.textContent = said;
+      const later = setTimeout(() => {
+        label.textContent = own;
         delete button.dataset.copied;
+        if (status) status.textContent = '';
+        shown.delete(button);
       }, 1800);
-    }, () => {});
+      shown.set(button, [own, later]);
+    };
+    const failed = () => {
+      delete button.dataset.copied;
+      selectText(byId(button.dataset.copySelect));
+      show(own, 'Not copied. The text is selected: copy it by hand.');
+    };
+    if (!navigator.clipboard) {
+      failed();
+      return;
+    }
+    navigator.clipboard.writeText(copied).then(() => {
+      button.dataset.copied = '';
+      show(done, done);
+    }, failed);
   };
 
   document.querySelectorAll('[data-tabs]').forEach((box) => {
@@ -146,13 +182,13 @@
     const button = box.querySelector('[data-copy]');
     if (button) {
       button.addEventListener('click', () => {
-        const shown = panels.find((panel) => !panel.hidden);
-        if (shown) copy(button, shown.textContent, 'Copied!');
+        const panel = panels.find((p) => !p.hidden);
+        if (panel) copy(button, panel.textContent, 'Copied!');
       });
     }
   });
 
   document.querySelectorAll('[data-copy-text]').forEach((button) => {
-    button.addEventListener('click', () => copy(button, button.dataset.copyText, '✓'));
+    button.addEventListener('click', () => copy(button, button.dataset.copyText, button.dataset.copyDone || '✓'));
   });
 })();
