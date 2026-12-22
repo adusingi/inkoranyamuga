@@ -15,6 +15,7 @@
 //! - [`surface`]: the agent surface of `ink-tools` behind [`caller`].
 //! - [`chunks`]: the stored index from its D1 pieces.
 //! - [`cache`]: the index of one isolate; a failed load is not stored.
+//! - [`robots`]: `noindex, nofollow` on every answer of the preview.
 
 pub mod account;
 pub mod auth;
@@ -25,6 +26,7 @@ pub mod chunks;
 pub mod mail_limits;
 pub mod pages;
 pub mod params;
+pub mod robots;
 pub mod routes;
 pub mod surface;
 

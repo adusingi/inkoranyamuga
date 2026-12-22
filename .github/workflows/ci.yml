@@ -6,10 +6,22 @@ on:
   pull_request:
     branches: [main, development]
 
+# Read the repository, nothing more. Actions are pinned to a commit SHA
+# (the tag is in the comment).
+permissions:
+  contents: read
+
 # Cancel any in-progress run for the same branch/PR when a new commit is pushed.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Mailpit for scripts/e2e-accounts.sh: pinned by version and SHA-256
+  # (the digest of the release asset on GitHub).
+  MAILPIT_VERSION: v1.35.1
+  MAILPIT_SHA256: f4c0d62fcb32faa9747037990dc7667a255224055c9ed482511448fd85e94e20
 
 jobs:
   # ── Detect which areas of the repo changed ────────────────────────────────
@@ -17,13 +29,15 @@ jobs:
   # Skip the expensive build when only docs or unrelated files changed.
   changes:
     name: Detect changes
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
       app: ${{ steps.paths.outputs.app }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Determine changed areas
         id: paths
@@ -60,21 +74,24 @@ jobs:
 
           echo "app=$app" >> "$GITHUB_OUTPUT"
 
-  # ── Typecheck, lint, build ────────────────────────────────────────────────
+  # ── Next.js: typecheck, lint, build (until ticket 08 removes it) ──────────
   check:
     name: Typecheck, lint, build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     needs: changes
     if: needs.changes.outputs.app == 'true'
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: "11"
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
           cache: "pnpm"
@@ -100,14 +117,17 @@ jobs:
   # ── Rust workspace (crates/) ──────────────────────────────────────────────
   rust:
     name: Rust (fmt, clippy, tests)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Toolchain from rust-toolchain.toml
         run: rustup toolchain install
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -132,3 +152,142 @@ jobs:
         run: |
           long=$(find crates xtask -name '*.rs' -exec wc -l {} + | awk '$2 != "total" && $1 >= 300')
           if [ -n "$long" ]; then echo "$long"; exit 1; fi
+
+  # ── Supply chain: RustSec advisories, licences, sources ───────────────────
+  supply-chain:
+    name: Supply chain (audit, deny)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: cargo-audit@0.23.0,cargo-deny@0.22.3
+      - run: cargo audit
+      - run: cargo deny check
+
+  # ── Worker: configuration, deploy dry-run, Wasm size, script tests ───────
+  worker-build:
+    name: Worker (environments, dry-run, size, scripts)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: crates/ink-worker
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: worker-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: worker-build@0.9.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: crates/ink-worker/package-lock.json
+      - run: npm ci
+      - name: Every environment has every binding, limit and variable
+        run: npm run test:config
+      - name: Script tests (cpu-remote parser, compare.py against fake sites, preflight against a fake wrangler)
+        run: npm run test:scripts
+      - name: Deploy dry-run, preview and production (no Cloudflare login)
+        run: |
+          npx wrangler deploy --dry-run --env preview --outdir "$RUNNER_TEMP/dry-preview"
+          npx wrangler deploy --dry-run --env production --outdir "$RUNNER_TEMP/dry-production"
+      - name: Wasm size (gzip -9 under 1,000,000 bytes)
+        run: |
+          raw=$(wc -c < build/index_bg.wasm)
+          gz=$(gzip -9 -c build/index_bg.wasm | wc -c)
+          echo "index_bg.wasm: ${raw} bytes, ${gz} bytes gzip -9" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$gz" -lt 1000000 ] || { echo "the Wasm is over the limit"; exit 1; }
+
+  # ── Worker end to end: wrangler dev, local D1, keys, limits, agent surface ─
+  worker-e2e:
+    name: Worker e2e (routes, agent surface, smoke)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: crates/ink-worker
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: worker-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: worker-build@0.9.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: crates/ink-worker/package-lock.json
+      - run: npm ci
+      - run: bash scripts/e2e.sh
+      - run: bash scripts/e2e-agent.sh
+
+  # ── Worker accounts and browser tests, with a real Mailpit ───────────────
+  worker-accounts:
+    name: Worker accounts e2e and browser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: crates/ink-worker
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: worker-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
+        with:
+          tool: worker-build@0.9.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: crates/ink-worker/package-lock.json
+      - name: Mailpit, pinned by version and checksum
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/mailpit.tar.gz" \
+            "https://github.com/axllent/mailpit/releases/download/${MAILPIT_VERSION}/mailpit-linux-amd64.tar.gz"
+          echo "${MAILPIT_SHA256}  $RUNNER_TEMP/mailpit.tar.gz" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/mailpit.tar.gz" -C "$RUNNER_TEMP/bin" mailpit
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - run: npm ci
+      - name: Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - run: bash scripts/e2e.sh
+      - name: e2e-accounts.sh, then the browser tests against its Worker and Mailpit
+        run: bash scripts/accounts-browser.sh

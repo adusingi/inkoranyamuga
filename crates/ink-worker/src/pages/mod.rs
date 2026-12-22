@@ -44,8 +44,9 @@ mod view;
 pub use headers::CSP;
 pub use render::{render, terms_count, too_many};
 
-/// A page that a path names.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// A page that a path names. Its `Debug` shows the kind and the length of
+/// a query or id, never the text.
+#[derive(Clone, PartialEq, Eq)]
 pub enum Page {
     /// `/` with its query string.
     Home(String),
@@ -55,10 +56,6 @@ pub enum Page {
     Entry(String),
     /// `/about`.
     About,
-    /// `/contact` with its query string.
-    Contact(String),
-    /// `/get-api-key`.
-    GetApiKey,
     /// An API page.
     Doc(docs::Doc),
     /// `/sitemap.xml`.
@@ -74,15 +71,14 @@ pub enum Page {
 impl Page {
     /// Whether the page shows data of the dictionary.
     pub fn needs_index(&self) -> bool {
-        !matches!(
-            self,
-            Self::GetApiKey | Self::Robots | Self::NotFound | Self::MethodNotAllowed
-        )
+        !matches!(self, Self::Robots | Self::NotFound | Self::MethodNotAllowed)
     }
 }
 
-/// The parts of a request that the pages read.
-#[derive(Debug, Clone, Copy)]
+/// The parts of a request that the pages read. Its `Debug` shows the
+/// method, the path and the length of the query only: a query can hold an
+/// address or a sign-in token.
+#[derive(Clone, Copy)]
 pub struct PageRequest<'a> {
     /// The method as the client sent it.
     pub method: &'a str,
@@ -94,8 +90,9 @@ pub struct PageRequest<'a> {
     pub origin: &'a str,
 }
 
-/// A page answer.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// A page answer. Its `Debug` shows the status, the header names and the
+/// length of the body only: the body of the key page holds a new key.
+#[derive(Clone, PartialEq, Eq)]
 pub struct PageReply {
     /// The HTTP status.
     pub status: u16,
@@ -105,11 +102,57 @@ pub struct PageReply {
     pub body: String,
 }
 
+impl std::fmt::Debug for Page {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let (kind, bytes) = match self {
+            Self::Home(query) => ("Home", Some(query.len())),
+            Self::Results(query) => ("Results", Some(query.len())),
+            Self::Entry(id) => ("Entry", Some(id.len())),
+            Self::About => ("About", None),
+            Self::Doc(_) => ("Doc", None),
+            Self::Sitemap => ("Sitemap", None),
+            Self::Robots => ("Robots", None),
+            Self::NotFound => ("NotFound", None),
+            Self::MethodNotAllowed => ("MethodNotAllowed", None),
+        };
+        let mut out = f.debug_struct(kind);
+        if let Some(bytes) = bytes {
+            out.field("bytes", &bytes);
+        }
+        out.finish()
+    }
+}
+
+impl std::fmt::Debug for PageRequest<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PageRequest")
+            .field("method", &self.method)
+            .field("path_bytes", &self.path.len())
+            .field("query_bytes", &self.query.len())
+            .field("origin", &self.origin)
+            .finish()
+    }
+}
+
+impl std::fmt::Debug for PageReply {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let names: Vec<&str> = self.headers.iter().map(|(name, _)| *name).collect();
+        f.debug_struct("PageReply")
+            .field("status", &self.status)
+            .field("headers", &names)
+            .field("body_bytes", &self.body.len())
+            .finish()
+    }
+}
+
 /// The page of a request, or `None` for a path of the API (`/api/…`),
-/// which [`crate::routes`] answers, or of the agent surface (`/mcp`,
-/// `/llms.txt`, …), which [`crate::surface`] answers for every method.
+/// which [`crate::routes`] answers, of the agent surface (`/mcp`,
+/// `/llms.txt`, …), which [`crate::surface`] answers for every method, or
+/// of the account handler (`/contact`, `/get-api-key`, `/sign-in…`), which
+/// [`crate::account::route`] names for every method.
 pub fn route(method: &str, path: &str, query: &str) -> Option<Page> {
-    if path == "/api" || path.starts_with("/api/") || crate::surface::is_surface(path) {
+    let api = path == "/api" || path.starts_with("/api/");
+    if api || crate::surface::is_surface(path) || crate::account::route(method, path).is_some() {
         return None;
     }
     if method != "GET" && method != "HEAD" {
@@ -119,8 +162,6 @@ pub fn route(method: &str, path: &str, query: &str) -> Option<Page> {
         "/" => Page::Home(query.to_owned()),
         "/results" => Page::Results(query.to_owned()),
         "/about" => Page::About,
-        "/contact" => Page::Contact(query.to_owned()),
-        "/get-api-key" => Page::GetApiKey,
         "/sitemap.xml" => Page::Sitemap,
         "/robots.txt" => Page::Robots,
         path => {
@@ -172,12 +213,50 @@ mod tests {
     use super::*;
 
     #[test]
+    fn debug_shows_no_query_no_id_and_no_body() {
+        let secret = "ink_live_SECRETSECRETSECRETSECRETSECRET12";
+        let query = format!("email=a%40example.org&token={secret}");
+        let request = PageRequest {
+            method: "GET",
+            path: "/entry/x",
+            query: &query,
+            origin: "https://ink.test",
+        };
+        let reply = PageReply {
+            status: 200,
+            headers: vec![("cache-control", "no-store")],
+            body: format!("<input value=\"{secret}\">"),
+        };
+        let page = Page::Home(query.clone());
+        let entry = Page::Entry(secret.to_owned());
+        for text in [
+            format!("{request:?}"),
+            format!("{reply:?}"),
+            format!("{page:?}"),
+            format!("{entry:?}"),
+        ] {
+            assert!(
+                !text.contains("SECRET") && !text.contains("example"),
+                "{text}"
+            );
+        }
+        assert!(format!("{reply:?}").contains("cache-control"));
+    }
+
+    #[test]
     fn paths_name_pages_and_leave_the_api_alone() {
         assert_eq!(route("GET", "/api/terms", ""), None);
         assert_eq!(route("POST", "/api", ""), None);
         assert_eq!(route("GET", "/", "q=x"), Some(Page::Home("q=x".to_owned())));
         assert_eq!(route("HEAD", "/about", ""), Some(Page::About));
-        assert_eq!(route("POST", "/contact", ""), Some(Page::MethodNotAllowed));
+        for (method, path) in [
+            ("GET", "/contact"),
+            ("POST", "/contact"),
+            ("GET", "/get-api-key"),
+            ("PUT", "/sign-in"),
+        ] {
+            assert_eq!(route(method, path, ""), None, "{method} {path}");
+        }
         assert_eq!(
             route("GET", "/entry/rcha%2Dit-000001", ""),
             Some(Page::Entry("rcha-it-000001".to_owned()))
@@ -192,6 +271,6 @@ mod tests {
             assert_eq!(route("GET", missing, ""), Some(Page::NotFound), "{missing}");
         }
         assert!(matches!(route("GET", "/api-docs", ""), Some(Page::Doc(_))));
-        assert!(!Page::GetApiKey.needs_index() && Page::About.needs_index());
+        assert!(!Page::Robots.needs_index() && Page::About.needs_index());
     }
 }

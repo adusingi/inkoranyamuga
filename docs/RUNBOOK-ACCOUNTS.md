@@ -1,8 +1,8 @@
 ---
 type: Runbook
 title: RUNBOOK — accounts in the Worker (sign-in, keys, contact)
-description: Settings, secrets, local set-up, the import of the old API keys with its check, logs that must stay off for sign-in, and the rate limiting rule in the Cloudflare zone, for the account part of the Rust Worker.
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T16:46:26+09:00" }
+description: Settings, secrets, local set-up, the rules of the import of the old API keys (steps in RUNBOOK-CUTOVER), logs that must stay off for sign-in, and the rate limiting rule in the Cloudflare zone, for the account part of the Rust Worker.
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T17:38:11+09:00" }
 ---
 
 # RUNBOOK — accounts in the Worker
@@ -24,8 +24,8 @@ example.
 | `EMAIL_FROM`, `EMAIL_FROM_NAME` | variable | In `wrangler.jsonc`: `noreply@mobayilo.com`, `Inkoranyamuga`. |
 | `APP_DEPLOYMENT`, `MAILPIT_ENABLED`, `MAILPIT_URL` | variable | Local only: `development`, `true`, `http://127.0.0.1:8025`. Never in production: a missing `APP_DEPLOYMENT` is production, which refuses Mailpit. |
 
-Set a secret with `npx wrangler secret put <NAME>` (from
-`crates/ink-worker`).
+Set a secret with `npx wrangler secret put <NAME> --env <preview|production>`
+(from `crates/ink-worker`; `docs/RUNBOOK-CLOUDFLARE.md`, `docs/RUNBOOK-CUTOVER.md`).
 
 ## Local set-up
 
@@ -38,29 +38,26 @@ with its own Mailpit (ports 8793 and 18026).
 
 ## Import of the old keys
 
-Once, before any key is made in the Worker, and after key changes in the
-old app have stopped. `SHOW timezone;` in the old database must say
-`UTC`, because the old times have no zone. Both files stay outside the
-repository. The SQL is a new file (mode 0600); revoked keys are not
-imported; the report holds counts only.
+The steps, with the machine of each command, two exports (before and
+after the switch) and their checks: `docs/RUNBOOK-CUTOVER.md`, Part C.
+The rules that hold for every run:
 
-```bash
-umask 077    # new files of this shell get mode 0600 (owner only), api_keys.csv too
-mkdir -p ~/import
-docker exec -i -e PGOPTIONS='-c datestyle=ISO' <db-container> psql -U postgres -d inkoranyamuga \
-  -c "\copy (SELECT key_hash, key_prefix, name, email, created_at, revoked_at FROM api_keys ORDER BY id) TO STDOUT WITH (FORMAT csv, HEADER true)" \
-  > ~/import/api_keys.csv
-cargo xtask import-keys ~/import/api_keys.csv ~/import/api_keys.sql
-cd crates/ink-worker
-npx wrangler d1 execute DB --remote --file ~/import/api_keys.sql
-npx wrangler d1 execute DB --remote --command "SELECT count(*) AS keys FROM api_tokens WHERE app = 'inkoranyamuga'"
-```
-
-On a first import, `keys` must be equal to "statements written" in the
-report of `import-keys`. If it is not, stop: a digest was already stored
-(for another address or app) and the database did not take that row. Find
-the row before the switch. A second run of the same file changes nothing.
-Delete both files after the check.
+- Before the import, the count of keys of the app in D1 must be `0`; if
+  not, stop.
+- `SHOW timezone;` in the old database must say `UTC`, because the old
+  times have no zone.
+- The export goes over `ssh` straight into a file on the computer with
+  the repository; no copy stays on the server.
+- `cargo xtask import-keys <export.csv> <out.sql>` writes the import and
+  its check (`<out>.check.sql`: one `SELECT` of counts and row numbers of
+  the export, never an address, a hint or a hash). `--revokes` writes the
+  revokes of a later export and their check. Each file is new, mode 0600,
+  and outside the repository; revoked keys are not imported; the report
+  holds counts only.
+- The check runs with `wrangler d1 execute … --command`: a remote `--file`
+  returns no rows. `failed_rows` (or `active_rows` for revokes) must be
+  empty.
+- Delete every file after the checks.
 
 ## Logs: never with the link token
 
@@ -72,14 +69,18 @@ URL or the referrer (for example `ClientRequestURI`,
 `Referrer-Policy: strict-origin`, but a log of the request URL itself
 still holds the token.
 
-## A second wall: a rate limiting rule in the zone
+## Daily limits, before the domain goes live
 
-The Worker limits `POST /sign-in` and `POST /contact` per client and per
-IPv6 /48 (`ACCOUNTS.md`). Before the domain goes live, there must be a
-Cloudflare rate limiting rule in the zone as a second wall in front of the Worker (dashboard:
-Security, rate limiting rules): the expression matches the method
-`POST` and the paths `/sign-in` and `/contact`, counted by IP, with
-the period, the requests per period and the duration that the plan
-offers. See the Cloudflare documentation, "Rate limiting rules". The step
-is in `docs/rust-migration/tickets/07-cutover.md`, before the route goes
-live.
+The Worker limits `POST /sign-in` and `POST /contact` per minute, per
+client and per IPv6 /48 (`ACCOUNTS.md`). That does not limit a day. Two
+changes in the code must be live before the cutover (ticket 07, step 3):
+
+- the update to version 0.3.0 of the shared crates, whose sign-in limits
+  count the emails of one network in 24 hours (default 200);
+- a daily limit for the messages of the contact form, which those crates
+  do not count.
+
+A rate limiting rule in the Cloudflare zone does not replace them. On the
+plan of the zone (Free, 2026-12-22) there is one rule for the whole
+domain, it matches only the path, it counts single IP addresses for 10
+seconds, and it would also act on the other sites of the domain.

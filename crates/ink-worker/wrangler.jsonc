@@ -1,7 +1,15 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "inkoranyamuga",
+  // The top level is the LOCAL Worker of `wrangler dev` and the e2e
+  // scripts. Deploys use an environment: `--env preview` or
+  // `--env production` (docs/RUNBOOK-CLOUDFLARE.md). A deploy without
+  // `--env` must fail and must never touch a real Worker: its name is not
+  // the name of a real Worker, it has no workers.dev address, and its D1
+  // id is not a real id.
+  "name": "inkoranyamuga-local",
   "main": "build/index.js",
+  "workers_dev": false,
+  "preview_urls": false,
   "compatibility_date": "2026-12-01",
   // worker-build compiles the crate to Wasm and writes build/index.js.
   // The templates and the hashes of public/ are compiled in: watch them too.
@@ -14,16 +22,18 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "inkoranyamuga",
-      // Local mode needs no id. The id of the remote database comes with
-      // the deploy ticket.
+      "database_name": "inkoranyamuga-local",
+      // Local mode only; not the id of a remote database.
+      "database_id": "local-only-not-a-d1-id",
       "migrations_dir": "migrations"
     }
   ],
 
   // One binding per level of src/caller.rs and src/mail_limits.rs
   // (tests/schema.rs checks the names, limits and periods). Namespace ids
-  // 1001 to 1005 belong to other Workers of the account.
+  // 1001 to 1005 belong to other Workers of the account. Production uses
+  // 2031 to 2037 too; preview has 2131 to 2137, so that its requests never
+  // count in production.
   "ratelimits": [
     { "name": "RATE_LIMIT_SITE", "namespace_id": "2031", "simple": { "limit": 300, "period": 60 } },
     { "name": "RATE_LIMIT_ANONYMOUS", "namespace_id": "2032", "simple": { "limit": 30, "period": 60 } },
@@ -42,7 +52,7 @@
   // same-origin check, agent surface) has no value here: `npm run dev` and
   // the scripts pass the local one with --var; the deploy ticket sets the
   // public one. Secrets (AUTH_MASTER_KEY, ZEPTOMAIL_SEND_MAIL_TOKEN,
-  // CONTACT_EMAIL) are never in this file: docs/RUNBOOK.md.
+  // CONTACT_EMAIL) are never in this file: docs/RUNBOOK-ACCOUNTS.md.
   "vars": {
     "EMAIL_FROM": "noreply@mobayilo.com",
     "EMAIL_FROM_NAME": "Inkoranyamuga"
@@ -55,5 +65,79 @@
   // The sign-in link carries its token in the query string, and forms
   // carry addresses and codes. Workers Logs would record the full URL, so
   // logs stay off (passwordless-auth README, "The confirm page").
-  "observability": { "enabled": false }
+  "observability": { "enabled": false },
+
+  // Wrangler does not inherit bindings and variables into an environment:
+  // each environment repeats every binding, limit and variable of the top
+  // level (tests/environments.test.mjs and tests/schema.rs check it).
+  "env": {
+    // https://inkoranyamuga-preview.<account subdomain>.workers.dev. The
+    // account subdomain is not written in the repository, so PUBLIC_ORIGIN
+    // is given at the deploy:
+    //   npx wrangler deploy --env preview --var PUBLIC_ORIGIN:<origin>
+    // ROBOTS_NOINDEX makes every answer of the Worker `noindex, nofollow`.
+    "preview": {
+      "name": "inkoranyamuga-preview",
+      "workers_dev": true,
+      "preview_urls": false,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "inkoranyamuga-preview",
+          // Placeholder until the database is made (docs/RUNBOOK-CLOUDFLARE.md).
+          "database_id": "REPLACE-WITH-THE-PREVIEW-D1-ID",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "ratelimits": [
+        { "name": "RATE_LIMIT_SITE", "namespace_id": "2131", "simple": { "limit": 300, "period": 60 } },
+        { "name": "RATE_LIMIT_ANONYMOUS", "namespace_id": "2132", "simple": { "limit": 30, "period": 60 } },
+        { "name": "RATE_LIMIT_KEY", "namespace_id": "2133", "simple": { "limit": 120, "period": 60 } },
+        { "name": "RATE_LIMIT_LEGACY", "namespace_id": "2134", "simple": { "limit": 30, "period": 60 } },
+        { "name": "RATE_LIMIT_CONTACT", "namespace_id": "2135", "simple": { "limit": 5, "period": 60 } },
+        { "name": "RATE_LIMIT_SIGN_IN", "namespace_id": "2136", "simple": { "limit": 10, "period": 60 } },
+        { "name": "RATE_LIMIT_MAIL_NETWORK", "namespace_id": "2137", "simple": { "limit": 30, "period": 60 } }
+      ],
+      "vars": {
+        "EMAIL_FROM": "noreply@mobayilo.com",
+        "EMAIL_FROM_NAME": "Inkoranyamuga",
+        "ROBOTS_NOINDEX": "true"
+      },
+      "triggers": { "crons": ["17 3 * * *"] },
+      "observability": { "enabled": false }
+    },
+    // The public site. No route yet: ticket 07 adds
+    // `inkoranyamuga.mobayilo.com/*` at the cutover. No workers.dev
+    // address and no preview URLs, so nothing is public before the route.
+    "production": {
+      "name": "inkoranyamuga",
+      "workers_dev": false,
+      "preview_urls": false,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "inkoranyamuga",
+          // Placeholder until the database is made (docs/RUNBOOK-CUTOVER.md, B1).
+          "database_id": "REPLACE-WITH-THE-PRODUCTION-D1-ID",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "ratelimits": [
+        { "name": "RATE_LIMIT_SITE", "namespace_id": "2031", "simple": { "limit": 300, "period": 60 } },
+        { "name": "RATE_LIMIT_ANONYMOUS", "namespace_id": "2032", "simple": { "limit": 30, "period": 60 } },
+        { "name": "RATE_LIMIT_KEY", "namespace_id": "2033", "simple": { "limit": 120, "period": 60 } },
+        { "name": "RATE_LIMIT_LEGACY", "namespace_id": "2034", "simple": { "limit": 30, "period": 60 } },
+        { "name": "RATE_LIMIT_CONTACT", "namespace_id": "2035", "simple": { "limit": 5, "period": 60 } },
+        { "name": "RATE_LIMIT_SIGN_IN", "namespace_id": "2036", "simple": { "limit": 10, "period": 60 } },
+        { "name": "RATE_LIMIT_MAIL_NETWORK", "namespace_id": "2037", "simple": { "limit": 30, "period": 60 } }
+      ],
+      "vars": {
+        "EMAIL_FROM": "noreply@mobayilo.com",
+        "EMAIL_FROM_NAME": "Inkoranyamuga",
+        "PUBLIC_ORIGIN": "https://inkoranyamuga.mobayilo.com"
+      },
+      "triggers": { "crons": ["17 3 * * *"] },
+      "observability": { "enabled": false }
+    }
+  }
 }

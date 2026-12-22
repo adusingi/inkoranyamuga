@@ -165,27 +165,38 @@ fn page_response(reply: pages::PageReply, method: &str) -> worker::Result<Respon
     Ok(response)
 }
 
-/// Every request.
+/// Every request: its answer, with the header of [`crate::robots`] when
+/// the variable of the preview says so.
 #[event(fetch)]
 async fn fetch(req: Request, env: Env, ctx: Context) -> worker::Result<Response> {
+    let mut response = respond(req, &env, &ctx).await?;
+    let setting = env.var(crate::robots::VAR).ok().map(|v| v.to_string());
+    if let Some((name, value)) = crate::robots::header(setting.as_deref()) {
+        response.headers_mut().set(name, value)?;
+    }
+    Ok(response)
+}
+
+/// The answer of a request.
+async fn respond(req: Request, env: &Env, ctx: &Context) -> worker::Result<Response> {
     // The agent surface first: its paths are outside `/api/` too
     // (`/mcp`, `/llms.txt`, …), and every method of them is its own.
     if crate::surface::is_surface(req.path().as_str()) {
-        return crate::kit_glue::surface(req, &env, &ctx).await;
+        return crate::kit_glue::surface(req, env, ctx).await;
     }
     // Sign-in, keys and contact: one handler, one set of answer rules.
     let account = crate::account::route(&req.inner().method(), req.path().as_str());
     if let Some(route) = account {
-        return crate::account_glue::handle(route, req, &env).await;
+        return crate::account_glue::handle(route, req, env).await;
     }
     let found = req
         .url()
         .ok()
         .and_then(|url| pages::route(&req.inner().method(), url.path(), url.query().unwrap_or("")));
     if let Some(found) = found {
-        return page(&found, &req, &env).await;
+        return page(&found, &req, env).await;
     }
-    let (reply, head, retry_after) = match reply(&req, &env, &ctx).await {
+    let (reply, head, retry_after) = match reply(&req, env, ctx).await {
         Ok(found) => found,
         Err(_) => {
             console_error!("request failed in the runtime");

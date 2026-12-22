@@ -3,9 +3,9 @@ type: Ticket
 title: "06 — CI, preview and comparison with production"
 description: Continuous integration, a workers.dev preview, measurements on a deployed Worker, a real email test and a comparison with production.
 x-wayfinder-type: task
-x-wayfinder-status: open
+x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["05", "09"]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T13:30:09+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T17:38:11+09:00" }
 ---
 
 # 06 — CI, preview and comparison with production
@@ -25,3 +25,48 @@ Part of [the map](../map.md).
 - [ ] The comparison report has no difference, or each difference is listed and accepted by the owner
 - [ ] The CPU numbers are below 10 ms, or the owner accepted another plan
 - [ ] The owner confirmed that the emails arrived
+
+## Outcome
+
+The part without Cloudflare is built on `feat/preview`. Nothing was
+deployed, no login was made, and no request went to the live site or to a
+provider. None of the three boxes is done: each needs the preview on
+Cloudflare and the owner.
+
+**Built**
+
+- `wrangler.jsonc`: environments `preview` (workers.dev on, preview URLs
+  off, `ROBOTS_NOINDEX`, namespaces 2131–2137) and `production`
+  (workers.dev off, no route, `PUBLIC_ORIGIN` of the domain, namespaces
+  2031–2037), each with its own D1 placeholder. The top level is the
+  local Worker `inkoranyamuga-local` with a fake D1 id. Tested in Rust
+  (`tests/schema.rs`) and in Node.js with wrangler's own reader
+  (`tests/config/`, 17 tests).
+- `X-Robots-Tag: noindex, nofollow` on every Worker answer of the
+  preview only (`src/robots.rs`, `src/glue.rs`).
+- `scripts/preflight.sh`, `scripts/smoke.sh` (19 requests, 49 checks; runs
+  in both modes in `e2e-agent.sh`), `scripts/compare.py` (459 requests to
+  each site, 2.5 s apart, resume, accepted differences, OKF report),
+  `scripts/cpu-remote.mjs` (`wrangler tail` filtered on its own probe
+  header).
+- `cargo xtask import-keys` writes a check file; `--revokes` for the
+  export after the switch (`e2e-accounts.sh`, 114 checks).
+- `Debug` of `PageRequest`, `PageReply` and `Page` shows no query, id or
+  body; the unreachable `Page::Contact` and `Page::GetApiKey` are gone.
+- CI: fmt, clippy, tests, `cargo audit`, `cargo deny` (`deny.toml`),
+  dry-run of both environments, Wasm gzip below 1 MB, `e2e.sh`,
+  `e2e-agent.sh`, `e2e-accounts.sh` with a pinned Mailpit, browser tests;
+  actions pinned to commits, `contents: read`, time limits.
+- `docs/RUNBOOK-CLOUDFLARE.md` (preview) and `docs/RUNBOOK-CUTOVER.md`
+  (production, two exports of the keys); ticket 07 follows them.
+
+**Not verified** (needs Cloudflare): `cpuTime` and the header filter of a
+live `wrangler tail`; that `wrangler secret put` keeps a `--var` value;
+the CPU time of a deployed Worker; the real emails.
+
+
+### CTO review of the part without Cloudflare
+
+All checks run again: formatting, clippy native and wasm32, audit, deny, documentation, 235 tests, configuration and script tests, the deploy dry-run of both environments, `e2e.sh` 74 of 74, `e2e-agent.sh` 77 and 2 checks, the smoke test in both modes 49 of 49, the MCP and UTCP clients, accounts 114 of 114, browser tests 26 of 26, Next.js lint and types. `actionlint` has one note, on `deploy.yml`, which this ticket does not change and ticket 07 edits. The workflow did not run on GitHub yet.
+
+The rule in the Cloudflare zone is replaced by daily limits in the code (ticket 07, step 3).

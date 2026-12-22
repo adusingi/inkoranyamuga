@@ -38,12 +38,26 @@ pub const COLUMNS: [&str; 6] = [
     "revoked_at",
 ];
 
+/// One written row, for the check after the import (`check.rs`).
+#[derive(Clone, PartialEq, Eq)]
+pub struct Written {
+    /// The number of the row in the export: 1 is the first row after the
+    /// header.
+    pub row: usize,
+    /// The SHA-256 of the key, 64 lower-case hexadecimal digits.
+    pub digest: String,
+    /// The account that must own the key.
+    pub principal: String,
+}
+
 /// The result: the SQL and the counts. Its `Debug` shows the counts only:
 /// the SQL holds addresses and hashes.
 #[derive(Default, PartialEq, Eq)]
 pub struct Import {
     /// One statement per line.
     pub sql: String,
+    /// The written rows, in the order of the export.
+    pub written_rows: Vec<Written>,
     /// Rows read (without the header).
     pub rows: usize,
     /// Statements written.
@@ -115,11 +129,12 @@ pub fn literal(statement: &Statement<'_>) -> String {
     out
 }
 
-/// One row: its statement, and whether it got the default name.
-fn row(
-    format: &TokenFormat,
-    field: &dyn Fn(&str) -> String,
-) -> Result<(String, bool), &'static str> {
+/// One row: its statement, whether it got the default name, and its
+/// digest (hex) and owner.
+type Row = (String, bool, String, String);
+
+/// One row of the export, by the rules of the module documentation.
+fn row(format: &TokenFormat, field: &dyn Fn(&str) -> String) -> Result<Row, &'static str> {
     if !field("revoked_at").is_empty() {
         return Err("revoked");
     }
@@ -142,7 +157,8 @@ fn row(
     {
         return shape;
     }
-    let digest = TokenDigest::from_hex(&field("key_hash")).map_err(|_| "not a 64-digit hash")?;
+    let hex = field("key_hash");
+    let digest = TokenDigest::from_hex(&hex).map_err(|_| "not a 64-digit hash")?;
     let owner = principal::normalize(&field("email")).ok_or("not an account address")?;
     let created = dates::parse_utc(&field("created_at")).ok_or("not a timestamp")?;
     let hint = format
@@ -151,19 +167,24 @@ fn row(
     let old_name = field("name");
     let name = keys::name(&old_name);
     if let Ok(statement) = sql::import(APP, &owner, &digest, &hint, name, created) {
-        return Ok((literal(&statement), false));
+        return Ok((literal(&statement), false, hex, owner));
     }
     let statement = sql::import(APP, &owner, &digest, &hint, keys::DEFAULT_NAME, created)
         .map_err(|_| "refused by api-tokens")?;
-    Ok((literal(&statement), true))
+    Ok((literal(&statement), true, hex, owner))
 }
 
-/// The import of a whole export.
+/// The data rows of an export, each with its number (1 is the first row
+/// after the header) and its fields by column name; `None` for a row with
+/// the wrong number of fields.
+pub type Rows = Vec<(usize, Option<BTreeMap<&'static str, String>>)>;
+
+/// The rows of an export.
 ///
 /// # Errors
 ///
 /// The CSV cannot be read or lacks a column of [`COLUMNS`].
-pub fn import(csv: &str) -> Result<Import, String> {
+pub fn rows(csv: &str) -> Result<Rows, String> {
     let records = crate::csv::records(csv).ok_or("the CSV has a quote that is not closed")?;
     let mut records = records.into_iter();
     let header = records.next().ok_or("the CSV is empty")?;
@@ -175,27 +196,44 @@ pub fn import(csv: &str) -> Result<Import, String> {
             .ok_or_else(|| format!("the CSV has no column {name}"))?;
         index.insert(name, at);
     }
+    let rows = records.enumerate().map(|(n, record)| {
+        let fields = (record.len() == header.len()).then(|| {
+            index
+                .iter()
+                .map(|(name, at)| (*name, record[*at].clone()))
+                .collect()
+        });
+        (n + 1, fields)
+    });
+    Ok(rows.collect())
+}
+
+/// The import of a whole export.
+///
+/// # Errors
+///
+/// The CSV cannot be read or lacks a column of [`COLUMNS`].
+pub fn import(csv: &str) -> Result<Import, String> {
     let format = TokenFormat::new(KEY_PREFIX).map_err(|_| "the key prefix")?;
     let mut out = Import::default();
-    for record in records {
+    for (number, fields) in rows(csv)? {
         out.rows += 1;
-        let field = |name: &str| {
-            index
-                .get(name)
-                .and_then(|at| record.get(*at))
-                .cloned()
-                .unwrap_or_default()
-        };
-        if record.len() != header.len() {
+        let Some(fields) = fields else {
             *out.refused.entry("wrong number of fields").or_default() += 1;
             continue;
-        }
+        };
+        let field = |name: &str| fields.get(name).cloned().unwrap_or_default();
         match row(&format, &field) {
-            Ok((statement, renamed)) => {
+            Ok((statement, renamed, digest, principal)) => {
                 out.sql.push_str(&statement);
                 out.sql.push('\n');
                 out.written += 1;
                 out.renamed += usize::from(renamed);
+                out.written_rows.push(Written {
+                    row: number,
+                    digest,
+                    principal,
+                });
             }
             Err(reason) => *out.refused.entry(reason).or_default() += 1,
         }
