@@ -37,13 +37,14 @@ pub struct Limits {
 impl Limits {
     /// A caller without an API key: at most 20 results.
     pub const ANONYMOUS: Self = Self {
-        default: 20,
+        default: ink_core::DEFAULT_LIMIT,
         max: 20,
     };
-    /// A caller with an active API key: at most 100 results.
+    /// A caller with an active API key: at most 100 results, the largest
+    /// page of the search.
     pub const KEY: Self = Self {
-        default: 20,
-        max: 100,
+        default: ink_core::DEFAULT_LIMIT,
+        max: ink_core::MAX_LIMIT,
     };
 }
 
