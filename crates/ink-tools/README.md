@@ -2,7 +2,7 @@
 type: Readme
 title: ink-tools
 description: The four agent tools of Inkoranyamuga (search_terms, get_term, list_domains, translate_term), defined once on the kit crate agent-surface, with the limits per caller and the drift check of every interface.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T13:32:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T13:35:08+09:00" }
 ---
 
 # ink-tools
