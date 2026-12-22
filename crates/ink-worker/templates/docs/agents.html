@@ -1,0 +1,38 @@
+{% extends "docs/frame.html" %}
+{% import "partials/macros.html" as m %}
+{% block doc %}
+<div class="doc">
+  <p class="eyebrow">Agents</p>
+  <h1 class="doc-title">MCP and UTCP</h1>
+  <p class="doc-lead">AI agents can use the dictionary through the same {{ docs.tools.len() }} tools as the REST API, with the same limits: {{ docs.anonymous.per_minute }} requests per minute without a key, {{ docs.with_key.per_minute }} with a key.</p>
+
+  <section class="doc-section">
+    <h2 class="doc-h2">Tools</h2>
+    <div class="doc-body">
+      <ul class="doc-list">{% for tool in docs.tools %}<li><code class="inline-code">{{ tool }}</code></li>{% endfor %}</ul>
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <h2 class="doc-h2">Interfaces</h2>
+    <div class="doc-body">
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Interface</th><th>Address</th></tr></thead>
+          <tbody>
+            {% for (name, path) in interfaces -%}
+            <tr><td>{{ name }}</td><td><a href="{{ path }}" class="text-link mono">{{ docs.origin }}{{ path }}</a></td></tr>
+            {% endfor -%}
+          </tbody>
+        </table>
+      </div>
+      <p>MCP uses the Streamable HTTP transport without sessions. A key goes in the <code class="inline-code">Authorization: Bearer</code> header, as for REST.</p>
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <h2 class="doc-h2">Connect a client</h2>
+    <div class="doc-body">{% call m::code_tabs(clients, "clients", "plain") %}{% endcall %}</div>
+  </section>
+</div>
+{% endblock %}

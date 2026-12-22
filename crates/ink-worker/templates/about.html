@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block main %}
+<main class="narrow">
+  {% let back = ("/", "Back", "") %}{% include "partials/back.html" %}
+  <h1 class="page-title page-title-gap">About</h1>
+  <div class="panel-card">
+    <div class="prose-sections">
+      <section>
+        <h2 class="section-label">Data source</h2>
+        <p>This dictionary contains {{ count }} Kinyarwanda IT terms published by the <a href="https://www.rwandaheritage.gov.rw/" target="_blank" rel="noopener noreferrer" class="text-link">Rwanda Cultural Heritage Academy (RCHA)</a> in the publication <a href="{{ source_pdf }}" target="_blank" rel="noopener noreferrer" class="text-link"><em>Inkoranyamuga y'ikoranabuhanga</em></a> (published Apr 22, 2026). All intellectual property rights in the data belong to RCHA.</p>
+        <p class="gap-top">Inkoranyamuga is an independent project. It is not affiliated with, endorsed by, or maintained by RCHA.</p>
+      </section>
+      <section>
+        <h2 class="section-label">Data quality</h2>
+        <p>Entries were extracted automatically from the RCHA PDF and have not been manually verified. Some entries may contain parsing artefacts. If you find an error, please use the <a href="/contact" class="text-link">contact form</a> to report it.</p>
+      </section>
+      <section>
+        <h2 class="section-label">REST API</h2>
+        <p class="gap-bottom">This site exposes a public REST API for programmatic access:</p>
+        <pre class="about-code">GET /api/v1/terms?q=database&amp;page=1&amp;limit={{ limit }}
+GET /api/v1/terms?letter=A
+GET /api/v1/terms/{{ example_id }}
+GET /api/v1/domains</pre>
+        <p class="gap-top">All endpoints return JSON. Without a key you get {{ anonymous.per_minute }} requests per minute and at most {{ anonymous.max_results }} results; a free key gives {{ with_key.per_minute }} and {{ with_key.max_results }}. Agents can use <a href="/api-docs/reference/agents" class="text-link">MCP and UTCP</a>. See the <a href="/api-docs" class="text-link">API documentation</a> for full reference and a free key.</p>
+      </section>
+      <section>
+        <h2 class="section-label">Credits</h2>
+        <p>Data published by <a href="https://www.rwandaheritage.gov.rw/" target="_blank" rel="noopener noreferrer" class="text-link">Rwanda Cultural Heritage Academy</a> (2026). This online interface was built by <a href="https://academy.mobayilo.com" target="_blank" rel="noopener noreferrer" class="text-link">Mobayilo Academy</a>.</p>
+      </section>
+    </div>
+  </div>
+</main>
+{% endblock %}

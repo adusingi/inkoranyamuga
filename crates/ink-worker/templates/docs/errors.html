@@ -1,0 +1,22 @@
+{% extends "docs/frame.html" %}
+{% import "partials/macros.html" as m %}
+{% block doc %}
+<div class="doc">
+  <p class="eyebrow">Getting Started</p>
+  <h1 class="doc-title">Errors</h1>
+  <p class="doc-lead">The API uses conventional HTTP status codes to signal success or failure. Codes in the 2xx range indicate success, 4xx indicate a problem with the request, and 5xx indicate a problem on our side.</p>
+
+  <section class="doc-section">
+    <h2 class="doc-h2">Status codes</h2>
+    <div class="doc-body">{% include "docs/status_table.html" %}</div>
+  </section>
+
+  <section class="doc-section">
+    <h2 class="doc-h2">Error bodies</h2>
+    <div class="doc-body">
+      <p>The errors of <code class="inline-code">/api/v1</code> are described in <a href="/api/v1/openapi.json" class="text-link">/api/v1/openapi.json</a>. The legacy routes answer with these bodies:</p>
+      {% call m::code_tabs(legacy_errors, "errors", "plain") %}{% endcall %}
+    </div>
+  </section>
+</div>
+{% endblock %}

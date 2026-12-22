@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="docs">
+  <aside class="sidebar sidebar-docs">
+    <div class="sidebar-inner">
+      <nav class="docs-nav" aria-label="API reference">
+        {% include "docs/nav.html" %}
+        <div class="docs-nav-cta"><a href="/get-api-key" class="button-block button-small">Get API Key</a></div>
+      </nav>
+    </div>
+  </aside>
+  <div class="docs-main">
+    <details class="docs-mobile-nav">
+      <summary>API reference · {{ docs.title }}</summary>
+      <nav class="docs-nav" aria-label="API reference (mobile)">{% include "docs/nav.html" %}</nav>
+    </details>
+    {% block doc %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

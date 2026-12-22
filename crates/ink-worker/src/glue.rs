@@ -12,6 +12,7 @@ use worker::{Context, Env, Request, Response, console_error, event};
 
 use crate::cache::Cache;
 use crate::chunks::{self, ChunkRow, LoadProblem};
+use crate::pages::{self, Page, PageRequest};
 use crate::routes::{self, Plan, Reply};
 
 #[wasm_bindgen]
@@ -98,9 +99,49 @@ async fn reply(req: &Request, env: &Env) -> worker::Result<(Reply, bool)> {
     Ok((reply, method == "HEAD"))
 }
 
+/// A web page (see [`crate::pages`]).
+async fn page(page: &Page, req: &Request, env: &Env) -> worker::Result<Response> {
+    let url = req.url()?;
+    let method = req.inner().method();
+    let origin = url.origin().ascii_serialization();
+    let request = PageRequest {
+        method: &method,
+        path: url.path(),
+        query: url.query().unwrap_or(""),
+        origin: &origin,
+    };
+    let index = if page.needs_index() {
+        let index = load(env).await;
+        if let Err(problem) = &index {
+            console_error!("dictionary load failed: {problem}");
+        }
+        index.ok()
+    } else {
+        None
+    };
+    let reply = pages::render(page, &request, index.as_deref());
+    let body = if method == "HEAD" {
+        String::new()
+    } else {
+        reply.body
+    };
+    let mut response = Response::ok(body)?.with_status(reply.status);
+    for (name, value) in reply.headers {
+        response.headers_mut().set(name, value)?;
+    }
+    Ok(response)
+}
+
 /// Every request.
 #[event(fetch)]
 async fn fetch(req: Request, env: Env, _ctx: Context) -> worker::Result<Response> {
+    let found = req
+        .url()
+        .ok()
+        .and_then(|url| pages::route(&req.inner().method(), url.path(), url.query().unwrap_or("")));
+    if let Some(found) = found {
+        return page(&found, &req, &env).await;
+    }
     let (reply, head) = match reply(&req, &env).await {
         Ok(found) => found,
         Err(_) => {

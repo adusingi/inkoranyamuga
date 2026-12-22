@@ -15,6 +15,7 @@ pub mod auth;
 pub mod body;
 pub mod cache;
 pub mod chunks;
+pub mod pages;
 pub mod params;
 pub mod routes;
 

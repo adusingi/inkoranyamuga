@@ -1,0 +1,31 @@
+{% extends "docs/frame.html" %}
+{% import "partials/macros.html" as m %}
+{% block doc %}
+<div class="doc">
+  <p class="eyebrow">Legacy</p>
+  <h1 class="doc-title">Legacy Routes</h1>
+  <p class="doc-lead">The routes of the first version keep their behaviour: they need a key and allow {{ legacy_per_minute }} requests per minute for each key. New code should use <a href="/api-docs/reference/list-terms" class="text-link">/api/v1</a>.</p>
+
+  <section class="doc-section">
+    <h2 class="doc-h2">Routes</h2>
+    <div class="doc-body">
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Method</th><th>Path</th><th>Description</th></tr></thead>
+          <tbody>
+            {% for (method, path, text) in routes -%}
+            <tr><td>{% call m::method(method) %}{% endcall %}</td><td><code class="mono">{{ path }}</code></td><td>{{ text }}</td></tr>
+            {% endfor -%}
+          </tbody>
+        </table>
+      </div>
+      <p><code class="inline-code">q</code>, <code class="inline-code">domain</code>, <code class="inline-code">letter</code>, <code class="inline-code">page</code> (from 1) and <code class="inline-code">limit</code> (1 to {{ legacy_max_results }}, default {{ default_limit }}) work as in List Terms. A <code class="inline-code">page</code> or <code class="inline-code">limit</code> that is not a number gives the default.</p>
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <h2 class="doc-h2">Answers</h2>
+    <div class="doc-body">{% call m::code_tabs(answers, "legacy", "plain") %}{% endcall %}</div>
+  </section>
+</div>
+{% endblock %}
