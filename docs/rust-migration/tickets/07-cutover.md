@@ -5,7 +5,7 @@ description: Make the production Worker, move the domain to it with a route, che
 x-wayfinder-type: task
 x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["06"]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T23:36:06+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T00:20:47+09:00" }
 ---
 
 # 07 — Cutover
@@ -41,8 +41,8 @@ The commands, with their checks, are in `docs/RUNBOOK-CUTOVER.md` (Part B and C6
 
 ## Done when
 
-- [ ] The domain serves the Worker and all checks pass
-- [ ] The owner confirmed one sign-in, one key and one contact message on the domain
+- [x] The domain serves the Worker and all checks pass
+- [x] The owner confirmed one sign-in, one key and one contact message on the domain
 - [ ] The CPU numbers of the first seven days are with the owner
 
 ## Outcome of step 3
@@ -88,3 +88,25 @@ and accepted by ZeptoMail; with ten rows for the same client, the next message g
 page and no email was sent. The refusal of sign-in at 200 emails for one network is tested on
 the local D1 only.
 
+## Outcome of steps 4 and 5
+
+The route `inkoranyamuga.mobayilo.com/*` was added on 2026-12-23 at 00:09 (Asia/Tokyo). Since then
+the domain serves the Worker.
+
+- `scripts/smoke.sh https://inkoranyamuga.mobayilo.com`: 49 of 49 checks pass.
+- After the switch, 200 requests in two runs all got their answer from the Worker.
+- The pages at 390 and 1440 pixels have no problem. The browser refuses one script that Cloudflare
+  adds for its visitor statistics, because the content security policy does not permit it.
+- The owner did one sign-in, made one key and sent one contact message on the domain. All three
+  worked.
+
+## CPU numbers (step 7)
+
+From the analytics of Cloudflare. "Stopped" is every request with a status other than `success`.
+
+| Period (Asia/Tokyo) | Requests | Median | 99th percentile | Stopped |
+| --- | --- | --- | --- | --- |
+| 2026-12-23, 00:09 to 00:20 | 540 | 0.95 ms | 37.98 ms | 0 |
+
+Most requests of the first period are the checks of the CTO session. The 99th percentile is above
+the limit of 10 ms, as the preview showed (first request of an isolate); Cloudflare stopped none.
