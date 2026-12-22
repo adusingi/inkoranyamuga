@@ -83,6 +83,9 @@ migrated D1.
 
 ## Part C — Import of the old keys (ticket 07)
 
+**Not used:** the only active keys of the old site belong to the owner, who makes a new key
+(ticket 07, "Decisions of the owner"). Only C6 is done.
+
 Two exports: one before the switch, one directly after it. Between the
 first export and the switch, a user can still make or revoke a key on the
 old site; the second export closes that gap.
