@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-23
+
+- Ticket 07, steps 4 and 5: `inkoranyamuga.mobayilo.com` runs on the Rust Worker since 00:09 (Asia/Tokyo). All smoke checks pass, and the owner confirmed one sign-in, one key and one contact message. First CPU numbers: 540 requests, none stopped. Open: the old site goes away, then `main` is pushed; CPU numbers until 2026-12-30.
+
 ## 2026-12-22
 
 - Ticket 07, step 3: daily limits for sign-in emails and contact messages with kit 0.3.1, tested on the preview. Decisions of the owner: no key import, no backup, no wait for the old site after the check of the new one. The D1 limit of the Free plan (10 databases) is reached, so production needs a free place.
