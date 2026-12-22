@@ -8,7 +8,8 @@
     "dev": "wrangler dev --local-protocol https --port 8791 --var PUBLIC_ORIGIN:https://localhost:8791",
     "e2e": "bash scripts/e2e.sh",
     "e2e:accounts": "bash scripts/e2e-accounts.sh",
-    "test:browser": "node --test tests/browser/"
+    "test:browser": "node --test tests/browser/",
+    "test:config": "node --test tests/config/"
   },
   "devDependencies": {
     "playwright": "1.66.1",
