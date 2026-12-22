@@ -3,7 +3,6 @@
 use std::fmt;
 
 use ink_core::Index;
-use serde::Deserialize;
 
 /// The one statement that reads the current version: the pointer row and
 /// its pieces together, so a seed that runs at the same time cannot mix
@@ -14,14 +13,15 @@ pub const SELECT_CURRENT: &str = "SELECT c.version AS version, c.seq AS seq, c.b
      WHERE d.id = 1 ORDER BY c.seq";
 
 /// One row of [`SELECT_CURRENT`].
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct ChunkRow {
     /// The data version.
     pub version: String,
     /// The position of the piece, from 0.
     pub seq: u32,
-    /// The piece.
-    pub body: String,
+    /// The piece, as UTF-8 bytes: the glue copies the JavaScript string
+    /// with `TextEncoder`, in one step.
+    pub body: Vec<u8>,
     /// The number of pieces of the version.
     pub chunks: u32,
     /// The length of the joined text in bytes.
@@ -37,7 +37,7 @@ pub enum LoadProblem {
     NotSeeded,
     /// The pieces do not make the whole text of the version.
     Incomplete,
-    /// The text is not a valid stored index.
+    /// The text is not UTF-8, or not a valid stored index.
     Invalid,
 }
 
@@ -58,7 +58,8 @@ impl fmt::Display for LoadProblem {
 /// # Errors
 ///
 /// [`LoadProblem::NotSeeded`] without rows; [`LoadProblem::Incomplete`]
-/// otherwise.
+/// when a piece is missing, foreign or out of order, or the length differs;
+/// [`LoadProblem::Invalid`] when the joined bytes are not UTF-8.
 pub fn join(rows: &[ChunkRow]) -> Result<String, LoadProblem> {
     let first = rows.first().ok_or(LoadProblem::NotSeeded)?;
     let complete = rows.len() == first.chunks as usize
@@ -68,11 +69,14 @@ pub fn join(rows: &[ChunkRow]) -> Result<String, LoadProblem> {
     if !complete {
         return Err(LoadProblem::Incomplete);
     }
-    let text: String = rows.iter().map(|r| r.body.as_str()).collect();
+    let mut text = Vec::with_capacity(rows.iter().map(|r| r.body.len()).sum());
+    for row in rows {
+        text.extend_from_slice(&row.body);
+    }
     if text.len() as u64 != first.bytes {
         return Err(LoadProblem::Incomplete);
     }
-    Ok(text)
+    String::from_utf8(text).map_err(|_| LoadProblem::Invalid)
 }
 
 /// The index of the rows.
@@ -81,7 +85,7 @@ pub fn join(rows: &[ChunkRow]) -> Result<String, LoadProblem> {
 ///
 /// The problems of [`join`], and [`LoadProblem::Invalid`].
 pub fn index(rows: &[ChunkRow]) -> Result<Index, LoadProblem> {
-    Index::from_stored_json(&join(rows)?).map_err(|_| LoadProblem::Invalid)
+    Index::from_stored(join(rows)?).map_err(|_| LoadProblem::Invalid)
 }
 
 #[cfg(test)]
@@ -92,7 +96,7 @@ mod tests {
         ChunkRow {
             version: "v1".to_owned(),
             seq,
-            body: body.to_owned(),
+            body: body.as_bytes().to_vec(),
             chunks,
             bytes,
         }
@@ -102,6 +106,20 @@ mod tests {
     fn the_pieces_join_in_order() {
         let rows = [row(0, "ab", 2, 3), row(1, "c", 2, 3)];
         assert_eq!(join(&rows), Ok("abc".to_owned()));
+        // A character in two pieces: whole again after the join.
+        let rows = [row(0, "", 2, 2), row(1, "é", 2, 2)];
+        let (a, b) = rows[1].body.split_at(1);
+        let rows = [
+            ChunkRow {
+                body: a.to_vec(),
+                ..rows[0].clone()
+            },
+            ChunkRow {
+                body: b.to_vec(),
+                ..rows[1].clone()
+            },
+        ];
+        assert_eq!(join(&rows), Ok("é".to_owned()));
     }
 
     #[test]
@@ -127,5 +145,10 @@ mod tests {
             index(&[row(0, "{}", 1, 2)]).err(),
             Some(LoadProblem::Invalid)
         );
+        let broken = ChunkRow {
+            body: vec![0xC3],
+            ..row(0, "", 1, 1)
+        };
+        assert_eq!(join(&[broken]), Err(LoadProblem::Invalid));
     }
 }

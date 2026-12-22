@@ -33,9 +33,8 @@ fn ids(values: &Value) -> Vec<u64> {
 fn entries_and_domains_have_the_production_ids() {
     let index = index();
     let golden = golden();
-    let dict = index.dictionary();
-    let domains: Vec<(u64, &str)> = dict
-        .domains
+    let domains: Vec<(u64, &str)> = index
+        .domains()
         .iter()
         .map(|d| (d.id.into(), &*d.name))
         .collect();
@@ -48,10 +47,9 @@ fn entries_and_domains_have_the_production_ids() {
     assert_eq!(domains, want);
     assert_eq!(domains.len(), 19);
 
-    let entries: Vec<(u64, &str, u64)> = dict
-        .entries
-        .iter()
-        .map(|e| (e.id.into(), &*e.entry_id, e.domain_id.into()))
+    let entries: Vec<(u64, &str, u64)> = index
+        .entries()
+        .map(|e| (e.id.into(), e.entry_id, e.domain_id.into()))
         .collect();
     let want: Vec<(u64, &str, u64)> = golden["entries"]
         .as_array()
@@ -96,7 +94,7 @@ fn every_case_gives_the_postgres_result() {
 /// The index that the Worker reads from D1 gives the same results.
 #[test]
 fn every_case_gives_the_postgres_result_from_the_stored_form() {
-    every_case_matches(&Index::from_stored_json(&index().to_stored_json()).unwrap());
+    every_case_matches(&Index::from_stored(index().to_stored()).unwrap());
 }
 
 fn every_case_matches(index: &Index) {

@@ -2,7 +2,7 @@
 type: Readme
 title: ink-core
 description: Dictionary types and trigram search of Inkoranyamuga, with the same results as the PostgreSQL pg_trgm search of the Next.js app.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T10:28:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T11:29:14+09:00" }
 ---
 
 # ink-core
@@ -15,11 +15,11 @@ and builds for `wasm32-unknown-unknown`.
 ```rust
 let index = ink_core::Index::new(ink_core::Dictionary::from_json(json)?);
 let page = index.search("ordinateur", &ink_core::SearchOptions::default());
-let entries = index.translate("computer");
+let entries = index.translate("computer"); // Vec<EntryView>
 
 // The form that the seed writes to D1 and the Worker reads back.
-let stored = index.to_stored_json();
-let same = ink_core::Index::from_stored_json(&stored)?;
+let stored: String = index.to_stored();
+let same = ink_core::Index::from_stored(stored)?;
 ```
 
 ## Rules that the port keeps
@@ -31,9 +31,9 @@ let same = ink_core::Index::from_stored_json(&stored)?;
 | Word characters and lower case of musl `iswalnum` / `towlower`, read from the server for every code point | `src/pg_ctype.rs`, `src/pg_ctype_tables.rs` (generated) |
 | `similarity > 0.05` in `real` (32-bit): a similarity of exactly 1/20 does not pass | `src/search.rs` |
 | Score `(h * 2 + en + fr) / 4` in `double precision` | `src/search.rs` |
-| Order: score, then headword in code point order, then entry id | `src/index.rs` |
+| Order: score, then headword in code point order, then entry id | `src/search.rs`, `src/stored/write.rs` |
 | JavaScript `trim()` for the query, domain and letter | `src/text.rs` |
-| `translate`: case, surrounding space, runs of white space and the quote forms of `normalizeQuotes` (and `'`) are ignored | `src/index.rs` (`term_key`) |
+| `translate`: case, surrounding space, runs of white space and the quote forms of `normalizeQuotes` (and `'`) are ignored | `src/translate.rs` (`term_key`) |
 
 PostgreSQL returns equal headwords (and equal scores) in no fixed order. The
 crate orders them by entry id; the golden file uses the same SQL with `e.id`
@@ -56,12 +56,37 @@ differs only in the order of such rows.
 
 ## Stored form
 
-`Index::to_stored_json` writes the normalized entries and domains as JSON
-arrays without field names, and the trigram sets of every field (4 base64
-characters for each 24-bit trigram). `Index::from_stored_json` reads it
-without the trigram extraction, the larger part of `Index::new`, and checks
-the format number, the ids, the domain of each entry and that each set is
-sorted and unique. The text is about 754 KB (the source file is 917 KB).
+The index is one text and tables of positions into it. `Index::to_stored`
+gives that text; `Index::from_stored` keeps it and reads its strings in
+place, so a load allocates one table for each kind of position and no
+string for a term or an entry. The text (layout in `src/stored/mod.rs`) is
+a head `ink-index/2|`, then varints (lengths, counts, ids, the headword
+order and the term order of `translate`), then the trigram sets of every
+field (4 base64 characters for each 24-bit trigram), then all strings one
+after the other. It is 721,369 bytes (the source file is 917 KB).
+
+The reader checks every rule once, so that later reads cannot fail: each
+string ends inside the text on a character boundary and the strings end
+at its end; ids grow; domains exist; each trigram set is sorted and
+unique and the counts fit; the headword order holds each entry once in
+the order of the headwords; the term order holds each term once. The
+first `translate` checks the order of the terms (one comparison for each
+term, no allocation) and builds it again if it is wrong.
+
+Entries are `EntryView` values: the field names of `Entry`, with `&str`
+for each string and `Terms` (an iterator, `len`, `get`, JSON as an array)
+for the term lists. `EntryView::to_entry` gives an owned `Entry`.
+
+Not checked: that a string has the letters that the seed wrote, and that
+the trigram sets are the trigrams of the strings. A check of the text
+hash (FNV-1a, the data version) would cost 0.8 ms as Wasm; computing the
+trigrams again 2.4–2.9 ms. The Worker checks the pieces, their version
+and the length of the text.
+
+`tests/damaged.rs` reads randomly damaged texts (cut, changed, put in,
+taken out, repeated, moved): an error or an index whose every read works,
+never a panic. A run of 60 s in release mode (`INK_FUZZ_SECONDS=60`) read
+3,752,418 damaged small texts and 3,029 damaged whole texts.
 The golden test runs every case on an index read from this form too.
 
 ## Benchmark
@@ -72,18 +97,19 @@ cargo build --release -p ink-core --example bench --target wasm32-wasip1
 node scripts/bench-wasm.mjs
 ```
 
-Medians on an Apple M5 laptop (2026-12-22). Other work ran on the laptop,
-so the numbers vary by up to two times from run to run; the table gives
-the range of five runs where they differ.
+Medians on an Apple M5 laptop (2026-12-22, stored form 2). Other work
+ran on the laptop, so the numbers vary from run to run; the table gives
+the range of five runs.
 
 | Step | Native | Wasm (Node.js 26, V8) |
 | --- | --- | --- |
-| First load of a new process, cold: read the stored form and build the index | 1.4–2.4 ms | 2.3–3.3 ms |
-| Read the stored form, warm | 1.3–1.8 ms | 1.4–1.6 ms |
-| Parse the source JSON | 4.3–5.0 ms | 3.6–4.1 ms |
-| Build the index from the source | 1.4–1.5 ms | 1.5–1.7 ms |
-| Search `computer` (378 results) | 0.09–0.18 ms | 0.17 ms |
-| Search `ikoranabuhanga` (602 results) | 0.16–0.20 ms | 0.25–0.32 ms |
+| First load of a new process, cold: read the stored form | 0.27–0.42 ms | 0.94–1.01 ms |
+| Read the stored form, warm | 0.22–0.33 ms | 0.25–0.27 ms |
+| First `translate` after a cold load (checks the term order) | 0.32–0.46 ms | 1.06–1.23 ms |
+| Parse the source JSON | 3.99–4.16 ms | 3.62–3.88 ms |
+| Build the index from the source (`Index::new`, seed and tests only) | 1.88–2.02 ms | 2.25–2.35 ms |
+| Search `computer` (378 results) | 0.09–0.10 ms | 0.13–0.17 ms |
+| Search `ikoranabuhanga` (602 results) | 0.16–0.23 ms | 0.23–0.30 ms |
 
-Before the stored form had the trigram sets, the cold first load as Wasm was
-4.1–7.0 ms (the trigram extraction alone 2.4–2.9 ms).
+Stored form 1 (JSON) took 2.3–3.3 ms for the cold first load as Wasm,
+and 1.4–1.6 ms warm; before it had the trigram sets, 4.1–7.0 ms.

@@ -7,7 +7,7 @@
 //! new version are written before `dictionary_current` names it, and the
 //! pieces of other versions are deleted only after that.
 
-use ink_core::Index;
+use ink_core::{Dictionary, Index};
 
 use crate::sql::{MAX_STATEMENT_BYTES, Value, push, upsert};
 
@@ -75,10 +75,9 @@ fn ids(values: impl Iterator<Item = u32>) -> String {
         .join(", ")
 }
 
-/// The seed of `index`.
-pub fn seed(index: &Index) -> Seed {
-    let dict = index.dictionary();
-    let stored = index.to_stored_json();
+/// The seed of `dict`: its rows, and the stored form of its index.
+pub fn seed(dict: &Dictionary) -> Seed {
+    let stored = Index::new(dict.clone()).to_stored();
     let version = fnv1a(&stored);
     // The fixed part of a piece statement, without the body literal.
     let fixed = format!(
@@ -187,8 +186,6 @@ pub fn check(seed: &Seed) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use ink_core::Dictionary;
-
     use super::*;
 
     const DICTIONARY: &str = include_str!("../../data/dictionary.json");
@@ -199,18 +196,18 @@ mod tests {
         out.len()
     }
 
-    fn index() -> Index {
+    fn dictionary() -> Dictionary {
         match Dictionary::from_json(DICTIONARY) {
-            Ok(dict) => Index::new(dict),
+            Ok(dict) => dict,
             Err(e) => panic!("{e}"),
         }
     }
 
     #[test]
     fn the_pieces_join_to_the_stored_form_and_fit_d1() {
-        let index = index();
-        let seed = seed(&index);
-        assert_eq!(seed.chunks.concat(), index.to_stored_json());
+        let dict = dictionary();
+        let seed = seed(&dict);
+        assert_eq!(seed.chunks.concat(), Index::new(dict).to_stored());
         assert!(seed.chunks.len() > 1, "{}", seed.chunks.len());
         assert!(seed.longest_statement() <= MAX_CHUNK_STATEMENT_BYTES);
         assert!(check(&seed).is_ok());
@@ -224,7 +221,7 @@ mod tests {
 
     #[test]
     fn the_same_data_gives_the_same_file() {
-        let (a, b) = (seed(&index()), seed(&index()));
+        let (a, b) = (seed(&dictionary()), seed(&dictionary()));
         assert_eq!(a.sql(), b.sql());
         assert_eq!(a.version.len(), 16);
         // 19 domains, 1,356 entries, 2 deletes, the pieces, the pointer, 1 delete.
