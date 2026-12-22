@@ -113,3 +113,46 @@ fn every_answer_of_an_account_path_sends_only_the_origin_as_referrer() {
         assert_eq!(policies, 1, "{name}: one policy header");
     }
 }
+
+fn typed() -> ContactForm {
+    ContactForm {
+        name: "Ana".to_owned(),
+        email: "ana@example.org".to_owned(),
+        message: "A typo in rcha-it-000001.".to_owned(),
+        ..ContactForm::default()
+    }
+}
+
+#[test]
+fn the_daily_contact_limit_is_a_429_that_says_so_and_keeps_the_text() {
+    let reply = contact_page(ORIGIN, None, typed(), ContactOutcome::DailyLimit);
+    assert_eq!(reply.status, 429);
+    assert_eq!(header(&reply, "cache-control"), Some("no-store"));
+    // The window slides: after 24 hours every counted message is out of it.
+    assert_eq!(header(&reply, "retry-after"), Some("86400"));
+    assert!(
+        reply.body.contains(
+            "Too many messages in the last 24 hours, from your network or to this site. \
+Your message was not sent. Try again tomorrow."
+        ),
+        "{}",
+        reply.body
+    );
+    assert!(reply.body.contains("role=\"alert\""));
+    assert!(reply.body.contains("A typo in rcha-it-000001."));
+}
+
+#[test]
+fn a_failed_contact_limit_sends_nothing_and_says_that_email_is_unavailable() {
+    let reply = contact_page(ORIGIN, None, typed(), ContactOutcome::Unavailable);
+    assert_eq!(reply.status, 503);
+    assert_eq!(header(&reply, "retry-after"), None);
+    assert!(
+        reply.body.contains(
+            "Email is unavailable. Your message was not sent. Try again in a few minutes."
+        ),
+        "{}",
+        reply.body
+    );
+    assert!(reply.body.contains("A typo in rcha-it-000001."));
+}

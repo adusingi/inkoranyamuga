@@ -1,8 +1,8 @@
 ---
 type: Runbook
 title: RUNBOOK — accounts in the Worker (sign-in, keys, contact)
-description: Settings, secrets, local set-up, the rules of the import of the old API keys (steps in RUNBOOK-CUTOVER), logs that must stay off for sign-in, and the rate limiting rule in the Cloudflare zone, for the account part of the Rust Worker.
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T17:38:11+09:00" }
+description: Settings, secrets, local set-up, the rules of the import of the old API keys (steps in RUNBOOK-CUTOVER), logs that must stay off for sign-in, and the daily limits with their D1 migrations, for the account part of the Rust Worker.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T23:25:11+09:00" }
 ---
 
 # RUNBOOK — accounts in the Worker
@@ -18,7 +18,7 @@ example.
 | Name | Kind | Value |
 |---|---|---|
 | `PUBLIC_ORIGIN` | variable | The public `https://` origin; sign-in refuses `http://`. |
-| `AUTH_MASTER_KEY` | secret | 64 hexadecimal digits (`openssl rand -hex 32`); a new value ends every sign-in in progress. |
+| `AUTH_MASTER_KEY` | secret | 64 hexadecimal digits (`openssl rand -hex 32`); a new value ends every sign-in in progress and starts the daily limits again. The contact form needs it too: without it, contact answers 503 and sends nothing. |
 | `ZEPTOMAIL_SEND_MAIL_TOKEN` | secret | The ZeptoMail send token. Without a provider, sign-in and contact answer 503. |
 | `CONTACT_EMAIL` | secret | The inbox of the contact form. |
 | `EMAIL_FROM`, `EMAIL_FROM_NAME` | variable | In `wrangler.jsonc`: `noreply@mobayilo.com`, `Inkoranyamuga`. |
@@ -26,6 +26,30 @@ example.
 
 Set a secret with `npx wrangler secret put <NAME> --env <preview|production>`
 (from `crates/ink-worker`; `docs/RUNBOOK-CLOUDFLARE.md`, `docs/RUNBOOK-CUTOVER.md`).
+
+### The log line "mail settings not valid"
+
+`sign-in: mail settings not valid` or `contact: mail settings not valid`
+means that a mail setting is present, but `mail-delivery` refuses it
+(`MailTransport::from_vars`). Sign-in and contact then answer 503 "Email
+unavailable" and send nothing; ZeptoMail gets no request. The line never
+shows a value. Check, in this order:
+
+1. `ZEPTOMAIL_SEND_MAIL_TOKEN`: the "Send Mail" token as ZeptoMail shows
+   it, with or without the leading `Zoho-enczapikey `. Allowed: 16 to 512
+   bytes of ASCII letters, digits and `_ - . + /`, and one or two `=` only
+   at the end. No quotes, and no space or line break inside it. (Before
+   kit 0.3.1 a token that ends with `=` was refused; that stopped the first
+   email test of the preview.) Put it again with `wrangler secret put`.
+2. `EMAIL_FROM` and `EMAIL_FROM_NAME` in `wrangler.jsonc`: a valid sender
+   address, and a name of at most 80 bytes without a line break or an
+   invisible character.
+3. Mailpit in a deployed Worker: `MAILPIT_ENABLED` or `MAILPIT_URL` set
+   without `APP_DEPLOYMENT=development` is refused. Remove them.
+
+`wrangler secret put` makes a new version of the Worker and deploys it at
+once (Cloudflare documentation, "Secrets"); a change of `wrangler.jsonc`
+needs `wrangler deploy`. Then send one sign-in email to test.
 
 ## Local set-up
 
@@ -72,13 +96,32 @@ still holds the token.
 ## Daily limits, before the domain goes live
 
 The Worker limits `POST /sign-in` and `POST /contact` per minute, per
-client and per IPv6 /48 (`ACCOUNTS.md`). That does not limit a day. Two
-changes in the code must be live before the cutover (ticket 07, step 3):
+client and per IPv6 /48 (`ACCOUNTS.md`). Since ticket 07, step 3 it also
+limits the day, in D1, for all Cloudflare locations together:
 
-- the update to version 0.3.0 of the shared crates, whose sign-in limits
-  count the emails of one network in 24 hours (default 200);
-- a daily limit for the messages of the contact form, which those crates
-  do not count.
+- **Sign-in** (kit 0.3.0, `passwordless-auth`): 200 emails a day for one
+  network (an IPv6 /48, or one IPv4 address), with the limits per client
+  and per address of before.
+- **Contact**: 10 messages a day for one client, 30 for one network, 200
+  for the whole site (`src/account/contact_limit.rs`).
+
+They need two D1 migrations: `0004_passwordless_auth_0_3.sql` (the
+network column of the kit) and `0005_contact_sends.sql` (the table of the
+contact limit). **Apply them before the deploy of this code**, on the
+preview and on production: `docs/RUNBOOK-CLOUDFLARE.md`, "A new
+migration". Never change an applied migration file: D1 does not run it
+again; add a new file.
+
+**What the wrong order looks like.** A Worker of this code on a D1
+without `0004`: every `POST /sign-in` answers 503 "Email unavailable",
+stores nothing and sends nothing. Without `0005`: every valid `POST
+/contact` answers 503 "Email is unavailable. Your message was not sent."
+and sends nothing. The Worker logs `send limit: storage failed` and
+`contact limit: storage failed` (Workers Logs are off; these lines show
+only in `wrangler dev`). Fix: apply the migrations; no new deploy is
+needed. The other order is safe: the Worker of before keeps working on
+the migrated D1 (its sends get no network, so for 24 hours the network
+limit counts only the sends of the new Worker).
 
 A rate limiting rule in the Cloudflare zone does not replace them. On the
 plan of the zone (Free, 2026-12-22) there is one rule for the whole

@@ -1,8 +1,8 @@
 ---
 type: Runbook
 title: RUNBOOK — the Worker on Cloudflare (preview and production)
-description: The set-up and the steps in order to put the Rust Worker on Cloudflare as a workers.dev preview, each with the machine, the command, the check and the way back; CPU time, the comparison, the smoke test, and the way back of the whole Worker.
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T17:38:11+09:00" }
+description: The set-up and the steps in order to put the Rust Worker on Cloudflare as a workers.dev preview, each with the machine, the command, the check and the way back; CPU time, the comparison, the smoke test, a new D1 migration on a deployed Worker, and the way back of the whole Worker.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T23:25:11+09:00" }
 ---
 
 # RUNBOOK — the Worker on Cloudflare
@@ -75,6 +75,9 @@ npx wrangler d1 migrations apply DB --env preview --remote
   says that no migration is left to apply.
 - **Way back:** there are no down migrations. Delete the database (A1, way
   back) and start again at A1.
+
+On a D1 that a deployed Worker already uses, a new migration has its own
+order: "A new migration", below.
 
 ### A3. Seed the dictionary [computer]
 
@@ -230,13 +233,52 @@ About 460 requests to each site, one every 2.5 seconds, about 20 minutes.
 After an interruption (Ctrl-C, network), run the same command again: it
 goes on where it stopped. It stops at the first 401 of a request with a
 key and after three server errors in a row; it waits on a 429. The keys
-are never printed. `--with-429` adds, at the end, up to 40 requests
-without a pause to `/api/domains`, to see both 429 answers; use it once.
+are never printed. `--with-429` adds, at the end, up to 60 requests
+without a pause to `/api/domains` on one kept connection for each site,
+and compares the bodies of the first 429 of each site; use it once. The
+count before the 429 and `Retry-After` are an accepted difference (A3). A
+site without a 429 in 60 requests is a real difference, and the output
+says so. One connection, because the limits of Cloudflare are
+approximate: requests on new connections can pass the limit (`ACCOUNTS.md`,
+"Mail limits").
 
 - **Check:** the report `.wrangler/compare/report.md` lists no real
   difference, or the owner accepts each one (ticket 06, "Done when"). The
   report hides the account subdomain.
 - **Way back:** nothing changed. Then `unset COMPARE_OLD_KEY COMPARE_NEW_KEY`.
+
+## A new migration (preview and production)
+
+A new file in `migrations/` (for example `0004_passwordless_auth_0_3.sql`
+and `0005_contact_sends.sql` of ticket 07, step 3) goes to a D1 that a
+deployed Worker already uses. **Migrate first, then deploy**, for each
+environment (`<env>` is `preview` or `production`):
+
+```bash
+npx wrangler d1 migrations list DB --env <env> --remote    # names the new files
+npx wrangler d1 migrations apply DB --env <env> --remote
+bash scripts/preflight.sh <env>
+npx wrangler deploy --env <env> --var "PUBLIC_ORIGIN:$PUBLIC_ORIGIN"   # production: without --var
+bash scripts/smoke.sh "$PUBLIC_ORIGIN"
+```
+
+Never change a migration file that a D1 has applied: D1 does not run it
+again, so the change never comes there, and a new D1 then gets a
+different schema. Add a new file.
+
+- **Check:** `migrations list` says that no migration is left to apply,
+  and preflight names each new file as applied before the deploy. After
+  the deploy, one sign-in email and one contact message arrive (A9).
+- **The wrong order, and what it looks like:** the new Worker on a D1
+  without `0004` answers every `POST /sign-in` with 503 "Email
+  unavailable" and sends nothing; without `0005` every valid `POST
+  /contact` answers 503 "Email is unavailable" and sends nothing
+  (`docs/RUNBOOK-ACCOUNTS.md`, "Daily limits"). Fix: apply the
+  migrations at once; no new deploy is needed.
+- **Way back:** there are no down migrations. The Worker of before keeps
+  working on the migrated D1 (`0004` only adds a column that it does not
+  read, `0005` only a table), so `npx wrangler rollback --env <env>` is
+  safe after the migration.
 
 ## Way back of the whole Worker
 

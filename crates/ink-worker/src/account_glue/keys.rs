@@ -11,7 +11,7 @@ use super::d1::{batch, batch_rows, rows, run};
 use super::session::{Session, signed_in};
 use super::{Answer, Call, now};
 use crate::account::form;
-use crate::account::keys::{self, KeyRow};
+use crate::account::keys::{self, Created, Found, KeyRow};
 use crate::caller::{APP, KEY_PREFIX};
 use crate::pages::account::{Notice, notice, sign_in_form};
 use crate::pages::keys_view::{KeyNotice, KeysState, key_notices, keys_page};
@@ -54,9 +54,9 @@ pub(crate) async fn get(call: &Call<'_>) -> worker::Result<Answer> {
     Ok(page(call, &session, &rows, 200, None, None, ""))
 }
 
-/// `id` of the last statement of the create batch.
+/// `id` of a row of the create statements.
 #[derive(Deserialize)]
-struct Created {
+struct IdRow {
     id: i64,
 }
 
@@ -81,18 +81,20 @@ pub(crate) async fn post(call: &Call<'_>) -> worker::Result<Answer> {
     }
 }
 
-/// A create with `CreateMode::Replace`, only while the list is the one
-/// that the form was made from (ticket 05, decision 7). The new key is in
-/// this answer once. After an unknown outcome nothing is made again
-/// (`api-tokens` README, step 4).
+/// A create with `CreateMode::Replace { newest_seen }`: the batch stores a
+/// key only while the newest active key is the one that the form was made
+/// from (ticket 05, decision 7; `api-tokens` 0.3.0). The new key is in
+/// this answer once. After an unknown outcome the batch never runs again:
+/// `find_new` tells whether the key was stored (`api-tokens` CHANGELOG,
+/// "Upgrade from 0.2.0").
 async fn create(
     call: &Call<'_>,
     session: &Session,
     seen: &str,
     typed: &str,
 ) -> worker::Result<Answer> {
-    let rows = list(call, session).await?;
-    if !keys::create_allowed(seen, &rows) {
+    let Ok(newest_seen) = keys::newest_seen(seen) else {
+        let rows = list(call, session).await?;
         return Ok(page(
             call,
             session,
@@ -102,19 +104,22 @@ async fn create(
             None,
             typed,
         ));
-    }
+    };
     let format = TokenFormat::new(KEY_PREFIX).map_err(|_| worker::Error::from("format refused"))?;
     let token = format
         .generate()
         .map_err(|_| worker::Error::from("random source failed"))?;
-    let Ok(statements) = sql::create(
+    let mode = CreateMode::Replace { newest_seen };
+    // `seen` is valid here, so a refusal is the name.
+    let Ok(create) = sql::create(
         APP,
         &session.principal,
         &token,
         keys::name(typed),
-        CreateMode::Replace,
+        mode,
         now(),
     ) else {
+        let rows = list(call, session).await?;
         return Ok(page(
             call,
             session,
@@ -125,57 +130,72 @@ async fn create(
             typed,
         ));
     };
-    let stored = batch(&call.db()?, &statements)
-        .await
-        .and_then(|results| batch_rows::<Created>(&results, statements.len() - 1));
-    match stored.as_deref() {
-        Ok([created]) => {
-            let Ok(rows) = list(call, session).await else {
-                console_error!("key create: the list after it failed");
-                return Ok(page(
-                    call,
-                    session,
-                    &rows,
-                    503,
-                    Some(key_notices::MAYBE),
-                    None,
-                    typed,
-                ));
-            };
-            if keys::show_new_key(created.id, &rows) {
-                Ok(page(
-                    call,
-                    session,
-                    &rows,
-                    200,
-                    None,
-                    Some(token.reveal()),
-                    "",
-                ))
-            } else {
-                Ok(page(
-                    call,
-                    session,
-                    &rows,
-                    409,
-                    Some(key_notices::REPLACED),
-                    None,
-                    typed,
-                ))
+    let db = call.db()?;
+    let ids = batch(&db, create.statements()).await.and_then(|results| {
+        (0..results.len())
+            .map(|i| batch_rows::<IdRow>(&results, i).map(|r| r.iter().map(|c| c.id).collect()))
+            .collect::<worker::Result<Vec<Vec<i64>>>>()
+    });
+    let stored = match keys::after_create(&create, ids.as_deref().ok()) {
+        Created::Stored => true,
+        Created::Changed => false,
+        Created::Unknown => {
+            console_error!("key create: unknown outcome");
+            let found = rows::<IdRow>(&db, &create.find_new())
+                .await
+                .map(|r| r.iter().map(|c| c.id).collect::<Vec<_>>());
+            match keys::after_find(&create, found.as_deref().ok()) {
+                Found::Stored => true,
+                Found::NotStored => {
+                    let rows = list(call, session).await.unwrap_or_default();
+                    let note = Some(key_notices::NOT_STORED);
+                    return Ok(page(call, session, &rows, 503, note, None, typed));
+                }
+                Found::Unknown => {
+                    console_error!("key create: the check after it failed");
+                    let rows = list(call, session).await.unwrap_or_default();
+                    let note = Some(key_notices::MAYBE);
+                    return Ok(page(call, session, &rows, 503, note, None, typed));
+                }
             }
         }
-        // Failed, lost, or no row: maybe stored, never shown, never retried.
-        _ => {
-            console_error!("key create: unknown outcome");
-            let rows = list(call, session).await.unwrap_or(rows);
+    };
+    let rows = list(call, session).await;
+    if !stored {
+        let rows = rows?;
+        return Ok(page(
+            call,
+            session,
+            &rows,
+            409,
+            Some(key_notices::CHANGED),
+            None,
+            typed,
+        ));
+    }
+    // Stored: this answer is the only one with the key, so it shows the
+    // key even when the list cannot be read.
+    match rows {
+        Ok(rows) => Ok(page(
+            call,
+            session,
+            &rows,
+            200,
+            None,
+            Some(token.reveal()),
+            "",
+        )),
+        Err(_) => {
+            console_error!("key create: the list after it failed");
+            let note = Some(key_notices::LIST_FAILED);
             Ok(page(
                 call,
                 session,
-                &rows,
-                503,
-                Some(key_notices::MAYBE),
-                None,
-                typed,
+                &[],
+                200,
+                note,
+                Some(token.reveal()),
+                "",
             ))
         }
     }

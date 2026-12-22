@@ -102,7 +102,7 @@ impl Keys {
             1,
         )
         .unwrap();
-        let digest = batch[0]
+        let digest = batch.statements()[0]
             .params()
             .iter()
             .find_map(|v| match v {

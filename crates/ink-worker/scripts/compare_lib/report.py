@@ -88,10 +88,20 @@ def render(meta, records, flood, stopped):
                      + (": " + ", ".join(f"`{_cell(r['path'])}`" for r in found[:12]) if found else "")
                      + (", …" if len(found) > 12 else ""))
     if flood:
+        limit = flood.get("limit", 40)
+
+        def count(n, first):
+            if not n:
+                return f"no 429 in {limit} requests"
+            return f"429 after {n} requests" if first else f"after {n}"
         lines += ["", "## 429 (`--with-429`)", "",
-                  f"- Old: 429 after {flood['old_count']} requests; new: after {flood['new_count']}.",
-                  f"- Bodies: {flood['verdict']}. Retry-After: old {flood['old_retry'] or 'none'}, "
-                  f"new {flood['new_retry'] or 'none'} (A3)."]
+                  "One kept connection for each site, without a pause"
+                  + (f" (connections opened: old {flood['old_connections']}, new {flood['new_connections']})"
+                     if "old_connections" in flood else "") + ".", "",
+                  f"- Old: {count(flood['old_count'], True)}; new: {count(flood['new_count'], False)}.",
+                  f"- Bodies of the first 429: {flood['verdict']}.",
+                  f"- Retry-After: old {flood['old_retry'] or 'none'}, new {flood['new_retry'] or 'none'}; "
+                  "it and the count are accepted (A3)."]
     lines += ["", "## Response times", "",
               "Median / 90th percentile / maximum, in ms, measured by this script.", "",
               "| Kind | Old | New |", "| --- | --- | --- |"]

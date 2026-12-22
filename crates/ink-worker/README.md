@@ -70,7 +70,12 @@ refused request costs no key lookup and no dictionary load.
 | `RATE_LIMIT_LEGACY` | 30 a minute | key (row id) on the legacy routes | refuse |
 
 The client is `CF-Connecting-IP` (IPv6 cut to /64 by `rate-limit`). The
-counts are approximate and per Cloudflare location (map decision N1). A
+counts are approximate and per Cloudflare location (map decision N1):
+each running copy of the Worker counts for itself and shares its count
+in the background (Cloudflare documentation, the rate-limit binding,
+"Accuracy"), so requests on separate connections can pass the number; a
+flood on one connection is stopped. The daily limits of sign-in and
+contact are exact, in D1 (`ACCOUNTS.md`, "Mail limits"). A
 key is `ink_live_` and 32 base64url characters; the table holds its
 SHA-256 digest, and only rows of the app `inkoranyamuga` that are not
 revoked are found. A malformed, unknown, revoked or foreign key is a 401

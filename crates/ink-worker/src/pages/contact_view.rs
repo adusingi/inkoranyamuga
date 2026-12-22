@@ -45,6 +45,12 @@ pub enum ContactOutcome {
     MaybeSent,
     /// The sixth message in a minute (429); the typed values stay.
     TooMany,
+    /// A daily limit is reached (429, `account::contact_limit`); nothing
+    /// was sent and the typed values stay.
+    DailyLimit,
+    /// The daily limit could not count (503): nothing was sent, and the
+    /// typed values stay.
+    Unavailable,
 }
 
 /// `/contact` with `form` and its outcome; `count` is the number of terms,
@@ -76,6 +82,19 @@ If you send it again, the team may get two copies.",
             Some("Too many messages. Wait a minute, then send it again."),
             "contact-submit",
         ),
+        ContactOutcome::DailyLimit => (
+            429,
+            Some(
+                "Too many messages in the last 24 hours, from your network or to this site. \
+Your message was not sent. Try again tomorrow.",
+            ),
+            "contact-submit",
+        ),
+        ContactOutcome::Unavailable => (
+            503,
+            Some("Email is unavailable. Your message was not sent. Try again in a few minutes."),
+            "contact-submit",
+        ),
     };
     let page = ContactPage {
         layout: Layout::new(
@@ -92,8 +111,11 @@ If you send it again, the team may get two copies.",
         form,
     };
     let mut out = answer(&page, status, false, origin);
-    if outcome == ContactOutcome::TooMany {
-        out.headers.push(("retry-after", "60"));
+    match outcome {
+        ContactOutcome::TooMany => out.headers.push(("retry-after", "60")),
+        // The window slides, so after one day no counted message is in it.
+        ContactOutcome::DailyLimit => out.headers.push(("retry-after", "86400")),
+        _ => {}
     }
     out
 }

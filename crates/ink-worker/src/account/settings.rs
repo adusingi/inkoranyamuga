@@ -183,6 +183,36 @@ mod tests {
     }
 
     #[test]
+    fn a_zeptomail_token_with_base64_padding_is_accepted() {
+        // A synthetic token, not a real one. With kit 0.3.0 a token that
+        // ends with `=` or `==` gave "mail settings not valid", and the
+        // first email test of the preview sent nothing.
+        for token in [
+            "PHtE6r1Synthetic+Test/Token.Only-Value_0123456789==",
+            "PHtE6r1Synthetic+Test/Token.Only-Value_0123456789=",
+            "Zoho-enczapikey PHtE6r1Synthetic+Test/Token.Only-Value_0123456789==",
+        ] {
+            let found = mail(&vars(&[
+                ("EMAIL_FROM", "noreply@mobayilo.com"),
+                ("EMAIL_FROM_NAME", "Inkoranyamuga"),
+                ("ZEPTOMAIL_SEND_MAIL_TOKEN", token),
+            ]));
+            assert!(found.is_ok_and(|m| m.is_configured()), "{token}");
+        }
+        // Padding only at the end, and at most two.
+        for bad in [
+            "PHtE6r1Synthetic+Test/Token.Only-Value_0123456789===",
+            "PHtE6r1Synthetic=Test/Token.Only-Value_0123456789",
+        ] {
+            let found = mail(&vars(&[
+                ("EMAIL_FROM", "noreply@mobayilo.com"),
+                ("ZEPTOMAIL_SEND_MAIL_TOKEN", bad),
+            ]));
+            assert_eq!(found.err(), Some(Problem("mail settings")), "{bad}");
+        }
+    }
+
+    #[test]
     fn the_contact_inbox_is_a_recipient() {
         let found = contact_inbox(&vars(&[("CONTACT_EMAIL", " team@example.org ")]));
         assert_eq!(found, Ok("team@example.org".to_owned()));

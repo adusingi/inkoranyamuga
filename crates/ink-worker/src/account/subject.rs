@@ -4,12 +4,8 @@
 //! character must not lose the message, so such characters are removed
 //! before the name goes into the subject.
 //!
-//! The kit does not export the rule as a function (it is `pub(crate)` in
-//! `mail-delivery` 0.2.0), and this repository must not copy it. So each
-//! character is asked of the kit itself: a subject of that one character
-//! is either accepted by `Message::new` or not.
-
-use mail_delivery::Message;
+//! The rule is the kit's own (`mail_delivery::is_display_text`, public
+//! since 0.3.0); this repository does not copy it.
 
 /// The most characters of visitor text in a subject.
 pub const MAX_SUBJECT_TEXT: usize = 80;
@@ -17,8 +13,7 @@ pub const MAX_SUBJECT_TEXT: usize = 80;
 /// Whether `mail-delivery` accepts `c` in a subject.
 fn allowed(c: char) -> bool {
     let mut one = [0_u8; 4];
-    let text = c.encode_utf8(&mut one);
-    Message::new("check", "check@example.com", &*text, "check", None).is_ok()
+    mail_delivery::is_display_text(c.encode_utf8(&mut one))
 }
 
 /// `text` without the characters that `mail-delivery` refuses in a
@@ -69,6 +64,9 @@ mod tests {
         );
         assert_eq!(clean("  a \t b  "), "a b");
         assert_eq!(clean("\u{200B}\u{2060}"), "");
+        // Refused since kit 0.3.0: characters that show as nothing, and
+        // the tag characters.
+        assert_eq!(clean("A\u{3164}n\u{2800}a\u{E0067}"), "Ana");
     }
 
     #[test]
@@ -101,7 +99,9 @@ mod tests {
             let cleaned = clean(&text);
             if !cleaned.is_empty() {
                 let subject = format!("[Inkoranyamuga] Feedback from {cleaned}");
-                assert!(Message::new("t", "t@example.com", subject, "t", None).is_ok());
+                assert!(
+                    mail_delivery::Message::new("t", "t@example.com", subject, "t", None).is_ok()
+                );
             }
         }
     }

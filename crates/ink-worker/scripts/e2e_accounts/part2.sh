@@ -1,7 +1,7 @@
 # Second part of scripts/e2e-accounts.sh (sourced): the key import, the
-# contact form, the sign-in limit, a Worker without a mail provider and
-# one whose sends have an unknown outcome, the cron, and a search
-# of the Worker logs for secrets and personal data.
+# contact form, the sign-in limit, the daily limits (daily.sh), a Worker
+# without a mail provider and one whose sends have an unknown outcome, the
+# cron, and a search of the Worker logs for secrets and personal data.
 
 # --- 5. import of an old key -------------------------------------------------
 imported=$(python3 -I -c 'import base64, os; print("ink_live_" + base64.urlsafe_b64encode(os.urandom(24)).decode())')
@@ -103,6 +103,7 @@ r=$(contact 2001:db8:77:fe::1 name=Uwase email=a@example.org "$MESSAGE")
 check "the contact form shares that limit" 429 "$(status "$r")"
 r=$(post net 2001:db8:78:1::1 /sign-in email=net32@example.org)
 check "a client of another /48 still passes" 303 "$(status "$r")"
+source scripts/e2e_accounts/daily.sh
 
 # --- 7. no mail provider ------------------------------------------------------
 stop_worker

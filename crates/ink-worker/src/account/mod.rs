@@ -21,6 +21,7 @@
 //! ([`principal::normalize`]); imported keys use the same rule.
 
 pub mod contact;
+pub mod contact_limit;
 pub mod dates;
 pub mod delivery;
 pub mod form;

@@ -1,12 +1,18 @@
-//! `POST /contact`: the checks of today, the mail settings, the send
-//! limit of the client (`RATE_LIMIT_CONTACT`), then one message with the
-//! visitor's address as reply-to. After any failure the page keeps what
-//! the visitor typed. Nothing is stored.
+//! `POST /contact`: the checks of today, the mail settings, the minute
+//! limits (`RATE_LIMIT_CONTACT`, `RATE_LIMIT_MAIL_NETWORK`), the message,
+//! the daily limit (`account::contact_limit`, one row of keyed digests in
+//! D1), then one send with the visitor's address as reply-to. After any
+//! failure the page keeps what the visitor typed. The message itself is
+//! never stored.
 
+use rate_limit::{ClientKey, NetworkKey};
+use serde::de::IgnoredAny;
 use worker::console_error;
 
-use super::{Answer, Call, mail, random};
+use super::d1::rows;
+use super::{Answer, Call, mail, now, random};
 use crate::account::contact::{self, ContactForm};
+use crate::account::contact_limit::{self, CLIENT_KIND, Daily, NETWORK_KIND};
 use crate::account::delivery::{Sent, sent};
 use crate::account::{hex, settings};
 use crate::pages::account::{Notice, notice};
@@ -80,6 +86,13 @@ pub(crate) async fn post(call: &Call<'_>) -> worker::Result<Answer> {
         Err(Some(invalid)) => return page(call, form, ContactOutcome::Invalid(invalid)).await,
         Err(None) => return page(call, form, ContactOutcome::Failed).await,
     };
+    // Last step before the send: a message that the provider then refuses,
+    // or whose outcome is unknown, still counts.
+    match daily(call).await {
+        Daily::Send => {}
+        Daily::LimitReached => return page(call, form, ContactOutcome::DailyLimit).await,
+        Daily::Unavailable => return page(call, form, ContactOutcome::Unavailable).await,
+    }
     match sent(Some(&mail::send(&request).await)) {
         Sent::Yes => {
             let sent = ContactForm {
@@ -98,4 +111,42 @@ pub(crate) async fn post(call: &Call<'_>) -> worker::Result<Answer> {
             page(call, form, ContactOutcome::Failed).await
         }
     }
+}
+
+/// Counts this message in the daily limit of its client and network. The
+/// digests are keyed with the sign-in master key; without it, or when D1
+/// fails, nothing is sent (fails closed). The logs name the step only.
+async fn daily(call: &Call<'_>) -> Daily {
+    let var = |name: &str| call.setting(name);
+    let keys = match crate::account::settings::challenge_keys(&var) {
+        Ok(keys) => keys,
+        Err(problem) => {
+            console_error!("contact limit: {} missing or not valid", problem.0);
+            return Daily::Unavailable;
+        }
+    };
+    let address = call.address.as_deref();
+    let client = ClientKey::from_address(address);
+    let network = NetworkKey::from_address(address);
+    let client_digest = keys.limit_subject(crate::caller::APP, CLIENT_KIND, client.as_str());
+    let network_digest = keys.limit_subject(crate::caller::APP, NETWORK_KIND, network.as_str());
+    let counted = match (
+        contact_limit::record(&client_digest, &network_digest, now()),
+        call.db(),
+    ) {
+        (Some(statement), Ok(db)) =>
+        // Only the number of rows is read.
+        {
+            rows::<IgnoredAny>(&db, &statement)
+                .await
+                .ok()
+                .map(|r| r.len())
+        }
+        _ => None,
+    };
+    let decision = contact_limit::decide(counted);
+    if decision == Daily::Unavailable {
+        console_error!("contact limit: storage failed");
+    }
+    decision
 }

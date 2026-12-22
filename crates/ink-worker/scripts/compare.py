@@ -15,7 +15,9 @@ one request every 2.5 seconds (at most 24 a minute for each site), with a
 fixed User-Agent. The run stops at the first 401 of a request with a key,
 or after three server errors in a row from one site; on a 429 it waits.
 After an interruption, the same command goes on where it stopped (state
-in .wrangler/compare/). Exit status: 0 no real difference, 1 real
+in .wrangler/compare/). The 429 phase uses one kept connection for each
+site, up to 60 requests, and compares the bodies of the first 429
+(compare_lib/flood.py). Exit status: 0 no real difference, 1 real
 differences, 2 stopped or usage error. Standard library only.
 """
 
@@ -32,11 +34,11 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from compare_lib import plan, report, rules  # noqa: E402
+from compare_lib import flood as flood_phase, plan, report, rules  # noqa: E402
 
 USER_AGENT = "legacy-route-compare/1.0"
 INTERVAL = 2.5
-FLOOD_MAX = 40
+FLOOD_MAX = flood_phase.MAX
 BAD_KEY = "ink_live_" + "A" * 32
 WORK = Path(__file__).resolve().parent.parent / ".wrangler" / "compare"
 
@@ -56,8 +58,8 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 OPENER = urllib.request.build_opener(NoRedirect)
 
 
-def fetch(origin, item, key):
-    """One request: status, body, content type, Retry-After, time in ms."""
+def headers_for(item, key):
+    """The request headers; the key goes only into Authorization."""
     headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
     if item["auth"] == "key":
         headers["Authorization"] = "Bearer " + key
@@ -65,7 +67,13 @@ def fetch(origin, item, key):
         headers["Authorization"] = "Bearer " + BAD_KEY
     elif item["auth"] == "lower":
         headers["Authorization"] = "bearer " + key
-    request = urllib.request.Request(origin + item["path"], headers=headers)
+    return headers
+
+
+def fetch(origin, item, key):
+    """One request on a new connection: status, body, content type,
+    Retry-After, time in ms."""
+    request = urllib.request.Request(origin + item["path"], headers=headers_for(item, key))
     start = time.perf_counter()
     try:
         with OPENER.open(request, timeout=30) as answer:
@@ -115,22 +123,12 @@ class Site:
 
 
 def flood(old, new):
-    """The 429 phase: requests with the key without a pause, until a 429."""
-    item = {"path": "/api/domains", "auth": "key", "expect": "ok", "kind": "429"}
-
-    def run(site):
-        for n in range(1, FLOOD_MAX + 1):
-            answer = fetch(site.origin, item, site.key)
-            if answer["status"] == 429:
-                return n, answer
-        return FLOOD_MAX, answer
-
-    with concurrent.futures.ThreadPoolExecutor(2) as pool:
-        (old_n, a), (new_n, b) = pool.map(run, (old, new))
-    same = a["status"] == b["status"] == 429 and a["body"] == b["body"]
-    return {"old_count": old_n, "new_count": new_n, "old_retry": a["retry"], "new_retry": b["retry"],
-            "verdict": "equal" if same else f"different ({a['status']} / {b['status']}: "
-            f"{rules.first_difference(a['body'], b['body'])})"}
+    """The 429 phase: one kept connection for each site, without a pause,
+    until the first 429 (compare_lib/flood.py)."""
+    item = {"path": flood_phase.PATH, "auth": "key"}
+    result = flood_phase.run(old, new, lambda site: headers_for(item, site.key))
+    print(f"429 phase: {result['verdict']}", flush=True)
+    return result
 
 
 def origin(text):

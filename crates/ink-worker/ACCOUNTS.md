@@ -1,16 +1,16 @@
 ---
 type: Reference
 title: ink-worker accounts
-description: Sign-in by email (6-digit code or link), the API key page, the contact form and the key import of the Worker, with the order of the checks, the settings, what is logged, and every place where it differs from the Next.js app or from the kit README.
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T17:38:11+09:00" }
+description: Sign-in by email (6-digit code or link), the API key page, the contact form and the key import of the Worker, with the order of the checks, the minute and daily limits, the settings, what is logged, and every place where it differs from the Next.js app or from the kit README.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T23:25:11+09:00" }
 ---
 
 # ink-worker accounts
 
 Ticket 05 (`docs/rust-migration/tickets/05-accounts.md`). The rules come
 from the kit crates `passwordless-auth`, `passwordless-email`,
-`mail-delivery` and `api-tokens` (tag `v0.2.0`); this Worker only wires
-them. Local set-up, settings, the import and the logs:
+`mail-delivery`, `api-tokens` and `rate-limit` (tag `v0.3.1`); this
+Worker only wires them. Local set-up, settings, the import and the logs:
 `docs/RUNBOOK-ACCOUNTS.md`; the import on Cloudflare, step by step:
 `docs/RUNBOOK-CUTOVER.md`, Part C.
 
@@ -24,7 +24,7 @@ them. Local set-up, settings, the import and the logs:
 | `/sign-in/link` | GET, POST | GET shows the confirm page (no sign-in yet); its button POSTs. |
 | `/sign-out` | POST `csrf`, `scope` | Ends the session (`sql::retire_session`); with `scope=everywhere`, every session of the account and its open sign-in codes and links (`sql::retire_principal_sessions`, one batch). API keys keep working. |
 | `/get-api-key` | POST `action`, `csrf`, … | `create` (with `seen` and an optional `name`) or `revoke` (with `id`). |
-| `/contact` | GET, POST | The form; the POST sends the message. |
+| `/contact` | GET, POST | The form; the POST sends the message. 5 a minute and 10 a day for one client. |
 
 `next` is a path from a fixed list (`account::form::NEXT_PAGES`), else
 `/get-api-key`. Other methods: 405 with the `allow` of the path. Every
@@ -47,25 +47,54 @@ header always shows "Get API Key".
    `/contact`; 413), then a form with a duplicate field is refused.
 4. Where there is a session: the CSRF value of the session
    (`csrf_matches`, 403).
-5. The handler. `POST /sign-in` first runs the mail limits (below); no
+5. The handler. `POST /sign-in` first runs the minute limits (below); no
    mail provider: `/sign-in` and `/contact` answer 503 and store nothing.
 
 ## Mail limits
 
-`src/mail_limits.rs`, before any D1 write and before the mail; every
-level refuses when its counter fails (no mail without a count):
+Two kinds, both before the mail, and every level refuses when its
+counter fails (no mail without a count). The client is
+`CF-Connecting-IP` as `rate_limit::ClientKey` keys it (an IPv6 /64, or
+the IPv4 address); its network is `rate_limit::NetworkKey` (the IPv6
+/48, or the IPv4 address, also inside IPv6).
+
+**Minute limits** (`src/mail_limits.rs`, the rate-limit bindings, before
+any D1 write):
 
 | Level | Limit | Counted |
 | --- | --- | --- |
-| `RATE_LIMIT_SIGN_IN` (2036) | 10 a minute | client (an IPv6 /64), `POST /sign-in` |
+| `RATE_LIMIT_SIGN_IN` (2036) | 10 a minute | client, `POST /sign-in` |
 | `RATE_LIMIT_CONTACT` (2035) | 5 a minute | client, a valid `POST /contact` with a provider |
-| `RATE_LIMIT_MAIL_NETWORK` (2037) | 30 a minute | the IPv6 /48 of the client (IPv4 whole), both routes together |
+| `RATE_LIMIT_MAIL_NETWORK` (2037) | 30 a minute | the network of the client, both routes together |
 
 The network level counts only a request that its client level let pass,
-so one client cannot use up the budget of its network (review M1). Over a
-limit: a 429 page with `Retry-After: 60`, the same for every typed
-address. The daily limits come before the cutover
-(`docs/RUNBOOK-ACCOUNTS.md`, "Daily limits").
+so one client cannot use up the budget of its network (review M1). Its
+counter key is the client key of the network's address
+(`mail_limits::network_counter`: `client:2001:db8:77::/64` for the /48
+`2001:db8:77::/48`), the key of before kit 0.3.0. Over a limit: a 429
+page with `Retry-After: 60`, the same for every typed address.
+
+**The minute limits are approximate** (Cloudflare documentation, the
+rate-limit binding, "Accuracy"). Each running copy of the Worker counts
+with its own local count and shares it with the other copies in the
+background, and each Cloudflare location counts on its own. So requests
+on separate connections, which can reach different copies, can pass the
+number; a flood on one connection is stopped (seen on the preview:
+`docs/rust-migration/reviews/06-comparison.md`). The daily limits below
+are exact: each is one guarded insert in D1.
+
+**Daily limits** (D1, the last 24 hours, one guarded insert each, so
+parallel requests cannot pass a limit together; the counts are for all
+Cloudflare locations together):
+
+| Route | Limit | Where |
+| --- | --- | --- |
+| `POST /sign-in` | 200 emails a day for one network, 50 for one client, 50 for one address (3 of them with a code), 10 for one address from one client | `passwordless-auth` 0.3.0, `sql::RECORD_SEND`, table `passwordless_sends` |
+| `POST /contact` | 10 messages a day for one client, 30 for one network, 200 for the whole site | `src/account/contact_limit.rs`, table `contact_sends` |
+
+Both tables hold keyed digests (HMAC with a key from `AUTH_MASTER_KEY`)
+and times, never an address, a name or a message. A new
+`AUTH_MASTER_KEY` starts every daily count again.
 
 ## Sign-in
 
@@ -74,8 +103,15 @@ address. The daily limits come before the cutover
 - `issue` and `decide` of `passwordless-auth`; the email is
   `passwordless-email` (code and link). The pending cookie
   `__Host-sign-in-pending` ties the code to the browser.
-- **Limits.** The mail limits (above) run before the form is read; the
-  kit's own limits per address and per client come after them.
+- **Limits.** The minute limits (above) run before the form is read; the
+  kit's daily limits per address, client and network come after them, in
+  the issue batch. The network digest is
+  `limit_subject(app, "network", NetworkKey)`. A reached limit sends
+  nothing and gives the same neutral answer as a send
+  (`SendRefusal::LimitReached`). A failed limiter
+  (`SendRefusal::LimiterUnavailable`: D1 failed, or migration `0004` did
+  not run) sends nothing, logs `send limit: storage failed` and answers
+  the 503 page "Email unavailable"; it does not depend on the address.
 - **Email.** The accent is `15803d` (`account::settings::EMAIL_ACCENT`):
   white on it and it on white are 5.0:1 (a test computes it).
 - **Unknown send.** When `mail-delivery` gives `Unknown` (time-out,
@@ -106,23 +142,31 @@ this fault; the starter's e2e uses curl, so it does not see it.
 
 - The list shows name, hint (`ink_live_` and 4 characters), created, last
   used and revoked. Imported keys appear for their owner's address.
-- `create` uses `CreateMode::Replace`. The page says before the click
-  that the current key stops working. The new key is only in the answer
-  of that POST; it is never emailed and never shown again. A "Copy"
-  button (the one of the API pages, `ui.js`) copies it; without
-  JavaScript the button is hidden and Ctrl/Cmd+A in the read-only field
-  takes the whole key.
-- **Loaded again.** The form holds `seen`: the id of the newest active
-  key that the user saw (`none` without one). When it no longer matches,
-  nothing is made; the page shows the list and "Your keys changed since
-  this page was made, so no key was made."
-- **Unknown outcome.** When D1 fails during `create`, the key may be
-  made: 503, the list, "A key was maybe made, but it cannot be shown. …"
-  and no retry.
-- **After the create**, the list is read again, and the key is shown only
-  while that list has it active. Otherwise: 409, the list and "Another
-  request made a new key at the same time …". A failed read: the
-  "maybe made" answer.
+- `create` uses `CreateMode::Replace { newest_seen }` (kit 0.3.0). The
+  page says before the click that the current key stops working. The new
+  key is only in the answer of that POST; it is never emailed and never
+  shown again. A "Copy" button (the one of the API pages, `ui.js`) copies
+  it; without JavaScript the button is hidden and Ctrl/Cmd+A in the
+  read-only field takes the whole key.
+- **The guard.** The form holds `seen`: the id of the newest active key
+  that the page showed (`none` without one). The batch stores the new
+  key, and revokes the older ones, only while that id is still the newest
+  active key; the check is in the insert, so it holds against parallel
+  requests. Else nothing is stored or revoked: 409, the list and "Your
+  keys changed since this page was made, so no key was made." This covers
+  a create loaded again, an older tab, and the other of two creates of
+  one page at the same time. A `seen` that is neither `none` nor an id
+  gives the same answer.
+- **The outcome** comes from `Create::stored_id` on the ids of both
+  results. When the batch fails, or its results are not what the kit
+  expects, the batch never runs again: `Create::find_new` asks for the
+  new key by its digest. Found: the key is shown. Not found: 503 and "No
+  key was made: the request failed." The question fails too: 503, the
+  list and "A key was maybe made, but it cannot be shown. …".
+- **After a create** the list is read again. When that read fails, the
+  key is still shown (it is the only answer with it), with an empty list
+  and "Your new key is made and works. The list of your keys cannot be
+  loaded now …".
 - `revoke` of an id that is not the user's: 404, nothing changes.
 - The name is optional ("API key" when empty), at most what
   `api_tokens::check::name` accepts.
@@ -142,41 +186,57 @@ Fields, checks, error texts, subjects and the success text are those of
 has an escaped HTML part and a text part, from `noreply@mobayilo.com`
 ("Inkoranyamuga") to `CONTACT_EMAIL`, reply-to the visitor's address in
 lower case. The name in the subject keeps only characters that the
-display-text rule of `mail-delivery` accepts (each one is tried with
-`Message::new`, because the kit does not export the rule), with runs of
+display-text rule of `mail-delivery` accepts (`is_display_text`, public
+since 0.3.0; it also refuses characters that show as nothing and the tag
+characters), with runs of
 spaces made one, at most 80 characters; an empty result is "a visitor".
 A line break in the name is dropped, so the subject stays one line; an
 address with a line break is refused ("Valid email required.").
 
-Limit: `RATE_LIMIT_CONTACT`, 5 a minute for one client, refuse when the
-counter fails; it counts only a valid message with a configured provider.
-The sixth is a 429 page with `Retry-After: 60`. After a refused or failed
-send, the form keeps what the visitor typed. An `Unknown` send outcome
-says that the message was maybe sent and that a second send can make a
-copy (202, the text stays); a `Rejected` one says "Failed to send
-message." (503) as today. When the dictionary did not load, the page
-names no term count.
+Limits: `RATE_LIMIT_CONTACT`, 5 a minute for one client, and the network
+minute limit; they count only a valid message with a configured
+provider; the sixth in a minute is a 429 page with `Retry-After: 60`.
+Then the daily limit (`src/account/contact_limit.rs`): after the message
+is built and checked, directly before the send, one guarded insert
+counts it, so a message that the provider refuses, or whose outcome is
+unknown, still counts. A reached daily limit sends nothing: 429,
+`Retry-After: 86400` (the window slides, so after one day no counted
+message is in it), and "Too many messages in the last 24 hours, from
+your network or to this site. Your message was not sent. Try again
+tomorrow." A failed limiter (no `AUTH_MASTER_KEY`, D1 failed, or
+migration `0005` did not run) sends nothing, logs `contact limit: storage
+failed` (or the name of the setting), and answers 503 "Email is
+unavailable. Your message was not sent. Try again in a few minutes."
+After a refused or failed send, the form keeps what the visitor typed.
+An `Unknown` send outcome says that the message was maybe sent and that
+a second send can make a copy (202, the text stays); a `Rejected` one
+says "Failed to send message." (503) as today. When the dictionary did
+not load, the page names no term count.
 
 ## Known limits
 
-- **Mail volume.** The limits count per minute, not per day. One IPv6 /48
-  can still cause about 43,000 sign-in emails a day (30 a minute; at most
-  50 a day to one address), and more when it reaches several Cloudflare
-  locations. Two clients of a shared /48 can use up its 30 a minute, and
-  then nobody of that /48 can sign in or send a message for that time.
-  The daily limits (`docs/RUNBOOK-ACCOUNTS.md`) must close this before
-  the cutover.
-- **Two creates at the same time.** The guard (`seen`) reads the list,
-  then the create batch runs: two steps. Two equal `POST`s at the same
-  moment can both pass it; the later batch then revokes the key of the
-  earlier one. The account always ends with one active key (the batch of
-  `CreateMode::Replace` is atomic), and a page shows its key only when
-  the list read after the create has it active. A revoke between that
-  read and the answer is still possible: that page then shows a key that
-  no longer works. To close it, the kit needs a guarded replace in the
-  batch, for example `CreateMode::ReplaceIf { newest_active: Option<i64> }`:
-  revoke and insert only while the newest active id of the principal is
-  the given one, else insert nothing (no row, as for `AtMost`).
+- **Mail volume.** The minute limits allow 30 mails a minute from one
+  IPv6 /48; the daily limits bound the day. One network causes at most
+  200 sign-in emails and 30 contact messages a day; one IPv4 address at
+  most 50 sign-in emails (its client limit binds first) and 10 contact
+  messages. Nothing counts all sign-in emails of the site (kit risk 4):
+  K networks cause up to 200 · K a day. The contact inbox gets at most
+  200 messages a day.
+- **One network can block itself for a day.** Four /64 clients of one /48
+  can use up the 200 sign-in emails of that /48 for a day (kit risk 11),
+  and three clients its 30 contact messages. Where many customers share
+  one /48 (some mobile and home providers), they block all of them. Two
+  clients of a /48 can still use up its 30 a minute.
+- **The contact form can be blocked for everybody for a day.** 20
+  clients in 7 networks (for example 20 IPv4 addresses) can send the 200
+  messages of the site in a day; then nobody can send the form until the
+  oldest is 24 hours old. This is the price of a cap on the mails to the
+  team inbox. The answer says so; the owner can still be reached by mail.
+- **A create and a revoke at the same time.** Of two creates of one page,
+  exactly one stores (the guarded replace of kit 0.3.0 closed the limit
+  "Two creates at the same time"). A revoke of the new key between the
+  create and its answer is still possible; the page then shows a key that
+  no longer works, and the list read after the create shows it revoked.
 
 ## Logs
 
@@ -192,7 +252,9 @@ print counts only.
 
 ## Clean-up
 
-A cron (`17 3 * * *`) runs the kit's `sql::prune` statements.
+A cron (`17 3 * * *`) runs the kit's `sql::prune` statements as one
+batch, then `contact_limit::prune`: the rows of `contact_sends` that are
+more than one day old.
 
 ## Tests
 
@@ -201,8 +263,9 @@ A cron (`17 3 * * *`) runs the kit's `sql::prune` statements.
 | `src/account/*` (unit) | Routes, settings, address, form, dates, subject, contact, keys. |
 | `tests/account_pages.rs`, `tests/account_outcomes.rs`, `tests/account_session.rs` | Headers, focus, escaping and texts of the pages; the 429, maybe-sent and no-count pages; `finish` on every answer; sign out everywhere; the copy button. |
 | `tests/legacy.rs`, `tests/surface_keys.rs`, `tests/touch.rs` | A key is marked used only after a 2xx answer. |
-| `tests/mail_limits.rs`, `tests/schema.rs` | The mail limits (31 /64s of one /48, a shared budget, no count after a client refusal); bindings, migration, logs off. |
-| `scripts/e2e-accounts.sh` | 114 checks with a real Mailpit (needs `scripts/e2e.sh` first); also a send with an unknown outcome (the mail URL is Mailpit's SMTP port), two creates at the same time, one /48, sign out everywhere, the answer rules, and the import's check file and `--revokes` on the local D1. |
+| `tests/mail_limits.rs`, `tests/schema.rs` | The minute limits (31 /64s of one /48, a shared budget, no count after a client refusal, the counter keys of before 0.3.0); bindings, logs off; `0004` is `MIGRATION_0_3` and `0003` + `0004` give `sql::SCHEMA`. |
+| `src/account/contact_limit.rs` (unit), `scripts/contact_limit_test.py` | The statement and its parameters, the decision; on real SQLite the limits 10, 30 and 200, the window edge, the prune, the column checks, and an index for each count without statistics. |
+| `scripts/e2e-accounts.sh` | 132 checks with a real Mailpit (needs `scripts/e2e.sh` first); also a send with an unknown outcome (the mail URL is Mailpit's SMTP port), two creates of one page at the same time (one key, the other answer "keys changed"), one /48, sign out everywhere, the answer rules, and the import's check file and `--revokes` on the local D1. `e2e_accounts/daily.sh`: the daily contact limit per client, network and site, the plan of its counts on D1, a refused send that counts, and the wrong order (no `0004`, no `0005`: 503 and nothing sent). |
 | `tests/browser/account.test.mjs` | Keyboard, focus, the confirm button with and without JavaScript, no `Referer` with the link token, phone links, overflow and CSP at 390, 768 and 1440 px in two themes. |
 | `tests/browser/account-keys.test.mjs`, `account-referrer.test.mjs` | The copy button with and without JavaScript; sign out everywhere with two browsers and an open code; the 429 page of a link address. |
 
@@ -234,3 +297,23 @@ on a quiet machine before the cutover.
 Warm requests are unchanged (search 0.47–0.94 ms, `/` 0.23–0.78 ms).
 Not measured: the CPU time of a sign-in or a key creation, and a
 deployed Worker.
+
+**Kit 0.3.0 and the daily limits** (ticket 07, step 3, 2026-12-22). The
+first request of an isolate runs no account code. Two builds, measured
+in four turns (before, after, before, after, …), each turn 6 new
+isolates with only the measured request (`CPU_PATHS="/api/v1/terms?q=computer"
+bash scripts/cpu.sh 6`; with three paths a round the anonymous limit of
+30 a minute refused later rounds), load average 3.6–5.0 from other
+programs:
+
+| What | Before (ticket 06 merge) | After |
+| --- | --- | --- |
+| `build/index_bg.wasm` | 1,361,027 B, 503,348 B gzip -9 | 1,373,172 B, 508,911 B gzip -9 |
+| Upload (`wrangler deploy --dry-run`) | 1,375.97 KiB, gzip 510.44 KiB | 1,387.83 KiB, gzip 515.11 KiB |
+| First `/api/v1/terms?q=computer`, 24 isolates | 7.41–9.88 ms, median 7.96 | 7.17–14.98 ms, median 7.85 |
+
+The medians of the four turns: before 8.32, 8.19, 7.76, 7.89 ms; after
+8.85, 7.58, 7.82, 7.85 ms. The 14.98 ms was the first isolate of the
+first turn after; the other 23 were 7.17–9.16 ms. Not worse within the
+noise. The Wasm grew by 12,145 B (5,563 B gzip): the new limit code and
+the kit 0.3.0 statements.

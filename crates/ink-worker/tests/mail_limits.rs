@@ -6,7 +6,8 @@
 mod fakes;
 
 use fakes::{Limiter, block_on};
-use ink_worker::mail_limits::{self, MAIL_NETWORK, network};
+use ink_worker::mail_limits::{self, MAIL_NETWORK, network_counter};
+use rate_limit::NetworkKey;
 
 #[test]
 fn the_sixth_contact_message_of_a_client_in_a_minute_is_refused() {
@@ -108,31 +109,29 @@ fn a_request_that_the_client_limit_refuses_does_not_count_for_the_network() {
 }
 
 fn network_key(address: &str) -> String {
-    rate_limit::ClientKey::from_address(network(Some(address)).as_deref())
+    network_counter(&NetworkKey::from_address(Some(address)))
         .as_str()
         .to_owned()
 }
 
 #[test]
-fn the_network_of_an_address() {
+fn the_minute_counter_of_a_network_keeps_the_keys_of_before_0_3() {
+    // The keys that the binding counted before kit 0.3.0, when the Worker
+    // cut the /48 itself: the same text, so the counts carry over.
+    let key = |address: Option<&str>| {
+        network_counter(&NetworkKey::from_address(address))
+            .as_str()
+            .to_owned()
+    };
+    assert_eq!(key(Some("2001:db8:77:1::1")), "client:2001:db8:77::/64");
     assert_eq!(
-        network(Some("2001:db8:77:1::1")).as_deref(),
-        Some("2001:db8:77::")
+        key(Some("2001:DB8:77:ffff:1:2:3:4")),
+        "client:2001:db8:77::/64"
     );
-    assert_eq!(
-        network(Some("2001:DB8:77:ffff:1:2:3:4")).as_deref(),
-        Some("2001:db8:77::")
-    );
-    assert_eq!(network(Some("203.0.113.7")).as_deref(), Some("203.0.113.7"));
-    assert_eq!(
-        network(Some("::ffff:203.0.113.7")).as_deref(),
-        Some("203.0.113.7")
-    );
-    assert_eq!(
-        network(Some("not an address")).as_deref(),
-        Some("not an address")
-    );
-    assert_eq!(network(None), None);
+    assert_eq!(key(Some("203.0.113.7")), "client:203.0.113.7");
+    assert_eq!(key(Some("::ffff:203.0.113.7")), "client:203.0.113.7");
+    assert_eq!(key(Some("not an address")), "client:unknown");
+    assert_eq!(key(None), "client:unknown");
     assert_eq!(
         network_key("2001:db8:77:1::1"),
         network_key("2001:db8:77:2::9")

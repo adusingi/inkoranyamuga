@@ -2,6 +2,7 @@
 
 ## 2026-12-22
 
+- Ticket 07, step 3: daily limits for sign-in emails and contact messages with kit 0.3.1, tested on the preview. Decisions of the owner: no key import, no backup, no wait for the old site after the check of the new one. The D1 limit of the Free plan (10 databases) is reached, so production needs a free place.
 - Ticket 06 resolved: the owner accepted the three known differences of the comparison. Next: ticket 07, the daily limits first, then the cutover.
 - The preview answers 459 legacy requests like the live site: 0 real differences, three known ones. The first email test failed, because the kit refused a ZeptoMail token that ends with `=`; corrected in kit 0.3.1, and the owner then confirmed the emails.
 - The preview is on Cloudflare (Workers Free plan) and passes the smoke test. The first request of an isolate uses 29 to 77 ms of CPU time, above the limit of 10 ms. Decision of the owner: stay on the Free plan, monitor after the release, and take the paid plan when more requests go above the limit.

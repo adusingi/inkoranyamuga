@@ -28,21 +28,26 @@ TOO_MANY = '{"error":"Too Many Requests","message":"Rate limit exceeded: 30 requ
 
 
 class Fake:
-    """A legacy site. ``faults`` (new site only) plants one fault of each
-    kind; ``mode`` makes it refuse the key or fail every request."""
+    """A legacy site over HTTP/1.1 with kept connections. ``faults`` (new
+    site only) plants one fault of each kind; ``mode`` makes it refuse the
+    key, fail every request, or never answer 429 (``never429``). Like a copy
+    of the Worker on Cloudflare, it counts /api/domains for each connection
+    on its own, so a new connection for each request never gets a 429."""
 
     def __init__(self, name, key, faults=False, mode=""):
         self.name, self.key, self.faults, self.mode = name, key, faults, mode
         self.log, self.domains, self.agents, self.lock = [], 0, set(), threading.Lock()
-        self.retried = set()
+        self.retried, self.per_connection = set(), {}
         fake = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
             def log_message(self, *args):
                 pass
 
             def do_GET(self):
-                status, body, extra = fake.answer(self.path, self.headers)
+                status, body, extra = fake.answer(self.path, self.headers, self.client_address)
                 data = body.encode()
                 self.send_response(status)
                 self.send_header("content-type", extra.pop("type", "application/json"))
@@ -58,10 +63,11 @@ class Fake:
 
     def stop(self):
         self.server.shutdown()
+        self.server.server_close()
 
-    def answer(self, target, headers):
+    def answer(self, target, headers, connection=None):
         with self.lock:
-            self.log.append((time.monotonic(), (target, headers.get("authorization") or "")))
+            self.log.append((time.monotonic(), (target, headers.get("authorization") or ""), connection))
             self.agents.add(headers.get("user-agent"))
         path, _, query = target.partition("?")
         auth = headers.get("authorization") or ""
@@ -75,7 +81,8 @@ class Fake:
         if path == "/api/domains":
             with self.lock:
                 self.domains += 1
-                if self.domains > 31:
+                count = self.per_connection[connection] = self.per_connection.get(connection, 0) + 1
+                if count > 30 and self.mode != "never429":
                     return 429, TOO_MANY, ({"retry-after": "60"} if new else {})
             return 200, '{"data":[{"id":1,"name":"A"}]}', {}
         if path.startswith("/api/terms/"):
@@ -152,16 +159,36 @@ class CompareTest(unittest.TestCase):
         nan = sum(plan.nan_number(urllib.parse.urlsplit(i["path"]).query) for i in plan.build())
         self.assertRegex(report, rf"\*\*A2\*\* \([^)]*\): {nan}: ")
         self.assertIn("- Old: 429 after 31 requests; new: after 31.", report)
-        self.assertIn("Retry-After: old none, new 60 (A3)", report)
+        self.assertIn("- Retry-After: old none, new 60; it and the count are accepted (A3).", report)
+        self.assertIn("(connections opened: old 1, new 1)", report)
+        self.assertIn("- Bodies of the first 429: equal.", report)
+        # The 429 phase: 31 requests on one kept connection for each site.
+        for site in (old, new):
+            flood = [c for _, r, c in site.log if r == ("/api/domains", "Bearer " + site.key)][-31:]
+            self.assertEqual(len(set(flood)), 1, site.name)
         self.assertIn("## Response times", report)
         # Every request of the plan reached both sites once (and q=ecran
         # twice on the new site, after its 429).
-        asked = [r for _, r in old.log if r[0] != "/api/domains" or r[1] == ""]
+        asked = [r for _, r, _ in old.log if r[0] != "/api/domains" or r[1] == ""]
         self.assertEqual(len(asked), len(set(asked)))
-        self.assertEqual(len([r for _, r in new.log if r[0] == "/api/terms?q=ecran"]), 2)
+        self.assertEqual(len([r for _, r, _ in new.log if r[0] == "/api/terms?q=ecran"]), 2)
         self.assertEqual(old.agents, {compare.USER_AGENT})
         self.assertEqual(new.agents, {compare.USER_AGENT})
         self.assertNotIn("inkoranyamuga", compare.USER_AGENT.lower())
+        for key in (OLD_KEY, NEW_KEY, OLD_KEY[9:20], NEW_KEY[9:20]):
+            self.assertNotIn(key, everything(done, work))
+
+    def test_a_site_without_a_429_is_a_real_difference_named_in_words(self):
+        old, new = self.pair(mode="never429")
+        done, work = run(old, new, "--with-429")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        words = f"the new site gave no 429 in {compare.FLOOD_MAX} requests on one connection"
+        self.assertIn(words, done.stdout)
+        report = (work / "report.md").read_text()
+        self.assertIn("- Old: 429 after 31 requests; new: no 429 in 60 requests.", report)
+        self.assertIn(f"- Bodies of the first 429: real difference: {words}.", report)
+        flood = [c for _, r, c in new.log if r == ("/api/domains", "Bearer " + NEW_KEY)][-60:]
+        self.assertEqual((compare.FLOOD_MAX, len(set(flood))), (60, 1))
         for key in (OLD_KEY, NEW_KEY, OLD_KEY[9:20], NEW_KEY[9:20]):
             self.assertNotIn(key, everything(done, work))
 
@@ -199,7 +226,7 @@ class CompareTest(unittest.TestCase):
         done = subprocess.run(args, env=env, capture_output=True, text=True, timeout=600)
         self.assertEqual(done.returncode, 0, done.stdout)
         self.assertIn("done before", done.stdout)
-        asked = [r for _, r in old.log]
+        asked = [r for _, r, _ in old.log]
         self.assertEqual(len(set(asked)), len(plan.build()))
         self.assertLessEqual(len(asked) - len(set(asked)), 1, "at most the request in flight is asked again")
         self.assertGreaterEqual(first, 40)
@@ -215,7 +242,7 @@ class CompareTest(unittest.TestCase):
     def test_requests_are_paced_and_the_live_pace_stays_under_25_a_minute(self):
         old, new = self.pair()
         run(old, new, "--interval", "0.05")
-        times = [t for t, _ in old.log]
+        times = [t for t, _, _ in old.log]
         # Ten intervals hold at most eleven requests, whatever the jitter.
         spans = [b - a for a, b in zip(times, times[10:])]
         self.assertGreaterEqual(min(spans), 9 * 0.05)
