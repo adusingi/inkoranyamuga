@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block main %}
+<main class="narrow">
+  {% let back = ("/", "Back", "") %}{% include "partials/back.html" %}
+  <div class="panel-card">
+    <h1 class="entry-title">{{ entry.headword }}</h1>
+    {% if let Some(p) = entry.pronunciation %}<p class="entry-pronunciation">{{ p }}</p>{% endif %}
+    <div class="entry-rule"></div>
+    <p class="entry-definition">{{ entry.definition }}</p>
+    <dl class="entry-facts">
+      {% if !entry.english.is_empty() -%}
+      <div class="fact"><dt>English</dt><dd>{{ entry.english.join(" · ") }}</dd></div>
+      {% endif -%}
+      {% if !entry.french.is_empty() -%}
+      <div class="fact"><dt>Français</dt><dd>{{ entry.french.join(" · ") }}</dd></div>
+      {% endif -%}
+      {% if let Some(s) = entry.synonym -%}
+      <div class="fact"><dt>Synonym</dt><dd>{{ s }}</dd></div>
+      {% endif -%}
+      {% if let Some(d) = entry.domain -%}
+      <div class="fact"><dt>Domain</dt><dd class="fact-chip"><span class="chip">{{ d }}</span></dd></div>
+      {% endif -%}
+      {% if let Some(page) = entry.source_page -%}
+      <div class="fact"><dt>Source</dt><dd class="fact-source"><a href="{{ source_pdf }}" target="_blank" rel="noopener noreferrer" class="text-link">Inkoranyamuga y'ikoranabuhanga</a>, p.{{ page }}{% if let Some(year) = entry.source_year %} ({{ year }}){% endif %}</dd></div>
+      {% endif -%}
+    </dl>
+  </div>
+</main>
+{% endblock %}

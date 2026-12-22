@@ -1,0 +1,17 @@
+{% extends "docs/frame.html" %}
+{% import "partials/macros.html" as m %}
+{% block doc %}
+<div class="doc">
+  <p class="eyebrow">Getting Started</p>
+  <h1 class="doc-title">Changelog</h1>
+  <p class="doc-lead">Notable changes to the Inkoranyamuga API. We follow semantic versioning and announce breaking changes at least 30 days in advance.</p>
+  <div class="changelog">
+    {% for (date, version, notes) in entries -%}
+    <article class="change">
+      <div><p class="change-date">{{ date }}</p><p class="change-version">{{ version }}</p></div>
+      <ul class="doc-list change-notes">{% for note in notes %}<li>{{ note }}</li>{% endfor %}</ul>
+    </article>
+    {% endfor -%}
+  </div>
+</div>
+{% endblock %}

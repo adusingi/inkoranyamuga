@@ -4,7 +4,12 @@
   "main": "build/index.js",
   "compatibility_date": "2026-12-01",
   // worker-build compiles the crate to Wasm and writes build/index.js.
-  "build": { "command": "worker-build --release" },
+  // The templates and the hashes of public/ are compiled in: watch them too.
+  "build": { "command": "worker-build --release", "watch_dir": ["src", "templates", "public"] },
+  // public/: fonts, styles, scripts and the icon of the pages. A matching
+  // file is served without running the Worker; public/_headers sets their
+  // cache. Every other path runs the Worker.
+  "assets": { "directory": "public" },
 
   "d1_databases": [
     {

@@ -1,0 +1,242 @@
+/* The entry, about, contact, API key and error pages, and their buttons
+ * and fields. */
+
+.narrow {
+  max-width: 48rem;
+  margin-inline: auto;
+  width: 100%;
+  padding: 32px 16px 64px;
+}
+
+.narrow-xl { max-width: 36rem; }
+
+.panel-card {
+  border-radius: 16px;
+  padding: 24px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+@media (min-width: 40rem) {
+  .panel-card { padding: 32px; }
+}
+
+:where(.stack-2 > :not(:last-child)) { margin-block-end: 8px; }
+:where(.stack-5 > :not(:last-child)) { margin-block-end: 20px; }
+
+/* ── Entry ──────────────────────────────────────────────────────────── */
+
+.entry-title, .page-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.025em;
+  font-size: clamp(2rem, 6vw, 3rem);
+  color: var(--foreground);
+}
+
+.entry-title { margin-bottom: 8px; }
+.entry-pronunciation { font-size: 13px; margin-bottom: 24px; color: var(--muted); }
+.entry-rule { margin-bottom: 24px; border-top: 1px solid var(--line); }
+.entry-definition { font-size: 14px; line-height: 1.625; margin-bottom: 32px; color: var(--muted); }
+:where(.entry-facts > :not(:last-child)) { margin-block-end: 12px; }
+.fact { display: flex; gap: 20px; }
+
+.fact dt {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  width: 80px;
+  flex-shrink: 0;
+  padding-top: 1px;
+  color: var(--muted-soft);
+}
+
+.fact dd { font-size: 13px; color: var(--foreground); min-width: 0; }
+.fact dd.fact-source { font-size: 12px; color: var(--muted-soft); }
+.fact dd.fact-chip { font-size: 14px; }
+
+/* ── About and API key ──────────────────────────────────────────────── */
+
+.page-title-gap { margin-bottom: 24px; }
+.page-title-key { margin-bottom: 8px; font-size: clamp(2rem, 6vw, 2.8rem); }
+.page-lead { font-size: 13px; margin-bottom: 32px; color: var(--muted); }
+
+.prose-sections { font-size: 13px; line-height: 1.625; color: var(--muted); }
+:where(.prose-sections > :not(:last-child)) { margin-block-end: 32px; }
+
+.section-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  margin-bottom: 12px;
+  color: var(--muted-soft);
+}
+
+.gap-top { margin-top: 12px; }
+.gap-bottom { margin-bottom: 12px; }
+
+.about-code {
+  font-size: 12px;
+  padding: 16px;
+  overflow-x: auto;
+  line-height: 1.625;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.card-heading { font-size: 15px; font-weight: 600; color: var(--foreground); }
+.card-heading-sm { font-size: 14px; margin-bottom: 4px; }
+.card-text { font-size: 13px; color: var(--muted); }
+
+.inset-box {
+  border-radius: 4px;
+  padding: 16px;
+  background: var(--background);
+  border: 1px solid var(--line);
+}
+
+.inset-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  margin-bottom: 8px;
+  color: var(--muted-soft);
+}
+
+.inset-text { font-size: 12px; color: var(--muted); }
+
+/* ── Forms ──────────────────────────────────────────────────────────── */
+
+.form-card {
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 42rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+@media (min-width: 40rem) {
+  .form-card { padding: 32px; }
+}
+
+:where(.contact-form > :not(:last-child)) { margin-block-end: 20px; }
+.field-row { display: grid; gap: 16px; }
+
+@media (min-width: 40rem) {
+  .field-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.field-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  margin-bottom: 8px;
+  color: var(--muted-soft);
+}
+
+.required-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--accent-wash);
+  color: var(--accent-strong);
+}
+
+.input {
+  display: block;
+  width: 100%;
+  padding: 10px 14px;
+  outline: none;
+  background: var(--background);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--foreground);
+  font-family: var(--font-mono);
+  transition: border-color 0.15s var(--ease);
+}
+
+.input:focus { border-color: var(--line-strong); }
+.input-square { border-radius: 0; padding-inline: 16px; }
+.input-square:focus { border-color: var(--accent); }
+.textarea { min-height: 120px; resize: vertical; }
+.field-hint { margin-top: 6px; font-size: 11px; color: var(--muted-soft); }
+
+.form-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 4px; }
+.form-note { font-size: 11px; color: var(--muted-soft); }
+
+/* Fields and the submit button inherit their font, as in the Next.js app
+ * (see search.css). */
+.button-submit {
+  padding: 10px 20px;
+  white-space: nowrap;  /* fix: the old button wrapped at 390px */
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  background: var(--accent);
+  color: var(--background);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.button-block {
+  display: block;
+  width: 100%;
+  padding-block: 10px;
+  text-align: center;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+  background: var(--accent);
+  color: var(--background);
+  cursor: pointer;
+}
+
+.button-small { padding-block: 8px; font-size: 11px; }
+
+/* ── Errors ─────────────────────────────────────────────────────────── */
+
+.error-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 16px;
+  text-align: center;
+}
+
+.error-page .eyebrow { font-size: 11px; margin-bottom: 16px; }
+
+.error-code {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  margin-bottom: 16px;
+  font-size: clamp(6rem, 20vw, 12rem);
+  color: var(--foreground);
+}
+
+.error-rule { width: 40px; height: 1px; margin: 0 auto 24px; background: var(--accent); }
+.error-text { font-size: 14px; max-width: 24rem; line-height: 1.625; margin-bottom: 32px; color: var(--muted); }
+.error-text-tight { margin-bottom: 40px; }
+.error-actions { display: flex; align-items: center; gap: 12px; }
+
+.button-primary, .button-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+  padding: 8px 16px;
+}
+
+.button-primary { background: var(--accent); color: var(--background); }
+.button-outline { border: 1px solid var(--line); color: var(--muted); }

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block main %}
+<main class="error-page">
+  <p class="eyebrow">{{ eyebrow }}</p>
+  <h1 class="error-code">{{ code }}</h1>
+  <div class="error-rule"></div>
+  <p class="error-text{% if retry.is_some() %} error-text-tight{% endif %}">{{ message }}</p>
+  {% if let Some(href) = retry %}<div class="error-actions"><a href="{{ href }}" class="button-primary">Try again</a><a href="/" class="button-outline">{% include "partials/chevron.html" %}Back to Dictionary</a></div>{% else %}<a href="/" class="button-primary">{% include "partials/chevron.html" %}Back to Dictionary</a>{% endif %}
+</main>
+{% endblock %}

@@ -1,0 +1,199 @@
+/* Fonts, reset and shared rules of every page.
+ *
+ * Fonts: the latin subsets that Google Fonts serves (variable weight),
+ * self-hosted; licences beside them (SIL Open Font License 1.1). The
+ * fallback faces keep the line boxes of the real fonts while they load.
+ * The reset follows the preflight of Tailwind CSS 4, which the Next.js
+ * app used, so sizes and spacing stay the same. */
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url(/assets/fonts/cormorant-garamond-latin-v4001.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inconsolata";
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url(/assets/fonts/inconsolata-latin-v3001.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Cormorant Garamond Fallback";
+  src: local("Times New Roman");
+  ascent-override: 95.27%;
+  descent-override: 29.59%;
+  line-gap-override: 0%;
+  size-adjust: 96.98%;
+}
+
+@font-face {
+  font-family: "Inconsolata Fallback";
+  src: local("Arial");
+  ascent-override: 76.59%;
+  descent-override: 16.94%;
+  line-gap-override: 0%;
+  size-adjust: 112.16%;
+}
+
+:root {
+  --font-display: "Cormorant Garamond", "Cormorant Garamond Fallback", serif;
+  --font-mono: "Inconsolata", "Inconsolata Fallback", monospace;
+}
+
+*, ::before, ::after, ::backdrop {
+  box-sizing: border-box;
+  border: 0 solid;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  tab-size: 4;
+  line-height: 1.5;
+  font-family: var(--font-mono);
+  -webkit-tap-highlight-color: transparent;
+  min-height: 100%;
+}
+
+html[data-font-size="large"] { zoom: 1.2; }
+html[data-font-size="larger"] { zoom: 1.5; }
+
+body {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--page-gradient, #0f111a);
+  color: var(--foreground, #f3e8e2);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 { font-size: inherit; font-weight: inherit; }
+a { color: inherit; text-decoration: inherit; }
+b, strong { font-weight: bolder; }
+code, kbd, samp, pre { font-family: var(--font-mono); font-size: 1em; }
+table { text-indent: 0; border-color: inherit; border-collapse: collapse; }
+ol, ul, menu { list-style: none; }
+img, svg, video, canvas { display: block; vertical-align: middle; }
+summary { display: list-item; }
+
+button, input, select, optgroup, textarea {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  opacity: 1;
+  background-color: transparent;
+  border-radius: 0;
+}
+
+button, input:where([type="button"], [type="reset"], [type="submit"]) { appearance: button; }
+::placeholder { opacity: 1; color: color-mix(in oklab, currentcolor 50%, transparent); }
+textarea { resize: vertical; }
+::-webkit-search-decoration { -webkit-appearance: none; }
+[hidden]:where(:not([hidden="until-found"])) { display: none !important; }
+
+/* Keyboard focus: a ring in the accent colour (the Next.js app had the
+ * browser default, which is hard to see on several themes). Fields show
+ * focus with their border instead. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; }
+
+/* Without script: no theme or text-size buttons; forms get their submit
+ * buttons. html.js comes from start.js. */
+html:not(.js) .needs-js { display: none; }
+html.js .nojs-submit { display: none; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 60;
+  padding: 8px 12px;
+  background: var(--accent);
+  color: var(--background);
+  font-size: 12px;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus { transform: none; }
+
+.mono { font-family: var(--font-mono); }
+
+.text-link { color: var(--accent); }
+.text-link:hover { text-decoration: underline; }
+
+.inline-code { color: var(--accent-strong); }
+
+.eyebrow {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  margin-bottom: 12px;
+  color: var(--muted-soft);
+}
+
+.count-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 2px 10px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  background: var(--accent-wash);
+  color: var(--accent-strong);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--line) 88%, transparent);
+  background: var(--chip-background);
+  color: var(--chip-foreground);
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  margin-bottom: 24px;
+  color: var(--muted-soft);
+}
+
+@media (min-width: 64rem) {
+  .lg-hidden { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+}

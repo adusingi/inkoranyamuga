@@ -1,0 +1,13 @@
+{% macro segs(list) %}{% for s in list %}{% if s.code %}<code class="inline-code">{{ s.text }}</code>{% else %}{{ s.text }}{% endif %}{% endfor %}{% endmacro %}
+
+{% macro code_tabs(tabs, id, variant) %}
+<div class="code-box code-box-{{ variant }}" data-tabs>
+  <div class="code-bar">
+    <div class="code-tabs" role="tablist">{% for t in tabs %}<button type="button" role="tab" class="code-tab" id="{{ id }}-tab-{{ loop.index0 }}" aria-controls="{{ id }}-panel-{{ loop.index0 }}" aria-selected="{% if loop.first %}true{% else %}false{% endif %}" tabindex="{% if loop.first %}0{% else %}-1{% endif %}">{% if !t.status.is_empty() %}<span class="code-status{% if t.status.starts_with('2') %} is-ok{% endif %}">{{ t.status }}</span>{% endif %}<span>{{ t.label }}</span></button>{% endfor %}</div>
+    <button type="button" class="code-copy" data-copy>Copy</button>
+  </div>
+  {% for t in tabs %}<pre class="code-panel" role="tabpanel" id="{{ id }}-panel-{{ loop.index0 }}" aria-labelledby="{{ id }}-tab-{{ loop.index0 }}" tabindex="0"{% if !loop.first %} hidden{% endif %}><code>{{ t.code }}</code></pre>{% endfor %}
+</div>
+{% endmacro %}
+
+{% macro method(m) %}<span class="method method-{{ m|lower }}">{{ m }}</span>{% endmacro %}

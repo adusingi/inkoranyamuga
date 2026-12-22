@@ -1,0 +1,48 @@
+{% extends "docs/frame.html" %}
+{% import "partials/macros.html" as m %}
+{% block doc %}
+<div class="endpoint">
+  <div class="endpoint-body">
+    <p class="eyebrow">Reference</p>
+    <h1 class="endpoint-title">{{ page.title }}</h1>
+    <div class="endpoint-path">{% call m::method(page.method) %}{% endcall %}<code>{{ page.path }}</code></div>
+    <div class="endpoint-intro">{% for p in page.intro %}<p>{% call m::segs(p.as_slice()) %}{% endcall %}</p>{% endfor %}</div>
+    {% let sections = page.param_sections() %}
+    {% for (title, params) in sections -%}
+    {% if !params.is_empty() -%}
+    <section class="param-section">
+      <h2 class="param-title">{{ title }}</h2>
+      <ul class="params">
+        {% for p in params -%}
+        <li class="param">
+          <div>
+            <code class="param-name">{{ p.name }}</code>
+            <div class="param-meta"><span class="param-kind">{{ p.kind }}</span>{% if p.required %}<span class="param-required">required</span>{% endif %}{% if let Some(d) = p.default %}<span class="param-default">default: <code>{{ d }}</code></span>{% endif %}</div>
+          </div>
+          <div class="param-text">{% call m::segs(p.description.as_slice()) %}{% endcall %}</div>
+        </li>
+        {% endfor -%}
+      </ul>
+    </section>
+    {% endif -%}
+    {% endfor -%}
+    <section class="param-section">
+      <h2 class="param-title">Responses</h2>
+      {% include "docs/status_table.html" %}
+    </section>
+  </div>
+  <div class="endpoint-aside">
+    <div class="url-box">
+      <div class="url-bar">{% call m::method(page.method) %}{% endcall %}<code class="url-text">{{ page.url }}</code><button type="button" class="code-copy" data-copy-text="{{ page.method }} {{ page.url }}">Copy</button></div>
+      <a href="{{ page.url }}" target="_blank" rel="noopener noreferrer" class="try-it">Try It →</a>
+    </div>
+    {% call m::code_tabs(page.samples, "lang", "panel") %}{% endcall %}
+    {% if !page.responses.is_empty() -%}
+    <div>
+      <p class="eyebrow eyebrow-tight">Response</p>
+      {% call m::code_tabs(page.responses, "resp", "response") %}{% endcall %}
+    </div>
+    {% endif -%}
+  </div>
+</div>
+{% endblock %}
