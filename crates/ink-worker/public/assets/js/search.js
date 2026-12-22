@@ -11,6 +11,10 @@
 // - The address follows the search (replaceState), so a result can be
 //   shared; the parameters are those of the server (src/pages/query.rs).
 // - The result line is a live region: screen readers hear the count.
+// - When the newest search fails (network, or a status that is not 2xx),
+//   the old results go, the live region says why (429: wait a moment) and
+//   a Try again button repeats it. An aborted or older search says
+//   nothing; the next answer removes the message.
 (() => {
   'use strict';
   const form = document.querySelector('[data-search-form]');
@@ -69,6 +73,7 @@
   let newest = 0;
 
   const show = (html) => {
+    meta.classList.remove('is-error');
     const doc = new DOMParser().parseFromString(html, 'text/html');
     const line = doc.querySelector('[data-meta]');
     if (line) {
@@ -76,6 +81,24 @@
       line.remove();
     }
     results.replaceChildren(...doc.body.childNodes);
+  };
+
+  // The newest search failed: never leave the results of another search.
+  const fail = (status) => {
+    meta.classList.add('is-error');
+    meta.textContent = status === 429
+      ? 'Too many requests. Wait a moment, then try again.'
+      : 'The search failed. Check your connection, then try again.';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'button-outline search-retry';
+    button.dataset.searchRetry = '';
+    button.textContent = 'Try again';
+    button.addEventListener('click', () => {
+      input.focus();
+      run();
+    });
+    results.replaceChildren(button);
   };
 
   const run = () => {
@@ -89,14 +112,16 @@
     spinner.hidden = false;
     fetch(`/results${search}`, { signal: controller.signal, headers: { accept: 'text/html' } })
       .then((response) => {
-        if (!response.ok) throw new Error(`status ${response.status}`);
+        if (!response.ok) throw Object.assign(new Error('search failed'), { status: response.status });
         return response.text();
       })
       .then((html) => {
         if (id === newest) show(html);
       })
-      .catch(() => {
-        // Aborted by a newer search, or failed: the shown results stay.
+      .catch((error) => {
+        // Aborted by a newer search, or a search that is not the newest.
+        if (id !== newest || error.name === 'AbortError') return;
+        fail(error.status || 0);
       })
       .finally(() => {
         if (id === newest) spinner.hidden = true;

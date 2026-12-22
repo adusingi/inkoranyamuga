@@ -220,6 +220,17 @@
 
 .results-meta:empty { display: none; }
 
+/* A failed live search (search.js): a sentence, not a count. --bad is
+ * checked on every ground by src/pages/contrast.rs. */
+.results-meta.is-error {
+  font-size: 13px;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--bad);
+}
+
+.search-retry { cursor: pointer; }
+
 .card { padding-block: 10px; min-width: 0; }
 
 .card-title {
