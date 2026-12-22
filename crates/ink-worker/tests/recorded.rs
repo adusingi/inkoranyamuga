@@ -52,7 +52,6 @@ fn get(index: &Index, path: &str) -> (u16, String) {
         method: "GET",
         path,
         query,
-        ..Request::default()
     };
     let reply = respond(&request, Some(index));
     (reply.status, reply.body)

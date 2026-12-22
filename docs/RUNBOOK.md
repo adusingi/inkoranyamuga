@@ -2,7 +2,7 @@
 type: Runbook
 title: RUNBOOK — Inkoranyamuga Online Dictionary
 description: How to set up, run, seed, deploy and troubleshoot Inkoranyamuga.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T10:54:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T13:35:08+09:00" }
 ---
 
 # RUNBOOK — Inkoranyamuga Online Dictionary
@@ -181,15 +181,26 @@ needed. You need the Rust toolchain of `rust-toolchain.toml`,
 ```bash
 cd crates/ink-worker
 npm install                                            # wrangler, pinned in package.json
-npx wrangler d1 migrations apply DB --local            # fresh local D1: the tables
+npx wrangler d1 migrations apply DB --local            # fresh local D1: the tables (dictionary, API keys)
 (cd ../.. && cargo xtask seed)                         # writes target/seed/dictionary.sql
 npx wrangler d1 execute DB --local --file ../../target/seed/dictionary.sql
-npx wrangler dev --port 8791                           # builds with worker-build
+npm run dev                                            # wrangler dev on 8791 with PUBLIC_ORIGIN; builds with worker-build
 
 curl -s 'http://127.0.0.1:8791/api/internal/terms?q=computer'
 curl -s 'http://127.0.0.1:8791/api/internal/domains'
-curl -s -i 'http://127.0.0.1:8791/api/terms'           # 401 until ticket 03 checks keys
+curl -s -i 'http://127.0.0.1:8791/api/terms'           # 401: a key is needed (table api_tokens)
+curl -s 'http://127.0.0.1:8791/api/v1/translate?term=computer'   # agent surface, no key needed
+curl -s 'http://127.0.0.1:8791/llms.txt'
 ```
+
+- The agent surface (`/api/v1/…`, `/mcp`, `/utcp`,
+  `/.well-known/agent-card.json`, `/llms.txt`) needs the Worker variable
+  `PUBLIC_ORIGIN` (the public origin of the site, for example
+  `https://example.org`); without it, these paths answer 500 and the log
+  says `PUBLIC_ORIGIN: Missing`. `npm run dev` passes
+  `http://localhost:8791`. It is never taken from the `Host` header.
+- Rate limits are the four `ratelimits` bindings of `wrangler.jsonc`
+  (namespace ids 2031 to 2034); they work in local mode too.
 
 - The seed is idempotent: run it again after a change of
   `data/dictionary.json`; an unchanged file changes no row.
@@ -197,7 +208,10 @@ curl -s -i 'http://127.0.0.1:8791/api/terms'           # 401 until ticket 03 che
   restart `wrangler dev` (in production: deploy, which starts new isolates).
 - `bash scripts/e2e.sh` (in `crates/ink-worker`) tests all of this on a
   fresh local D1 under `.wrangler/e2e`; `bash scripts/cpu.sh` then measures
-  CPU time (see `crates/ink-worker/README.md`).
+  CPU time (see `crates/ink-worker/README.md`). After it,
+  `bash scripts/e2e-agent.sh` tests the keys, the limits and the agent
+  surface, and `bash scripts/conformance.sh` runs the official MCP client
+  and python-utcp (needs `uv`).
 
 ---
 

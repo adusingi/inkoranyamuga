@@ -19,5 +19,18 @@
       // the deploy ticket.
       "migrations_dir": "migrations"
     }
+  ],
+
+  // One binding per level of src/caller.rs (tests/schema.rs checks the
+  // names, limits and periods). Namespace ids 1001 to 1005 belong to other
+  // Workers of the account.
+  "ratelimits": [
+    { "name": "RATE_LIMIT_SITE", "namespace_id": "2031", "simple": { "limit": 300, "period": 60 } },
+    { "name": "RATE_LIMIT_ANONYMOUS", "namespace_id": "2032", "simple": { "limit": 30, "period": 60 } },
+    { "name": "RATE_LIMIT_KEY", "namespace_id": "2033", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RATE_LIMIT_LEGACY", "namespace_id": "2034", "simple": { "limit": 30, "period": 60 } }
   ]
+  // PUBLIC_ORIGIN (the public origin of the agent surface) has no value
+  // here: `npm run dev` and scripts/e2e.sh pass the local one with --var;
+  // the deploy ticket sets the public one.
 }

@@ -1,5 +1,5 @@
-//! The key routes, the errors and the other replies. The key routes need a
-//! key that the tests do not have, so their bodies come from the code of
+//! The key routes, the errors and the other replies. The key gate is
+//! tested in `tests/legacy.rs`; the bodies behind it come from the code of
 //! today (`src/app/api/terms/**`, `src/app/api/domains/route.ts`): the same
 //! `search()` and the same domain query as the internal routes, which the
 //! recorded answers cover, and for `/api/terms/{id}` the row of the search
@@ -24,36 +24,23 @@ fn request<'a>(method: &'a str, path: &'a str, query: &'a str) -> Request<'a> {
         method,
         path,
         query,
-        ..Request::default()
     }
 }
 
-const KEY_REQUIRED: &str = r#"{"error":"Unauthorized","message":"API key required. Get one at /get-api-key","docs":"/api-docs"}"#;
-const KEY_INVALID: &str = r#"{"error":"Unauthorized","message":"Invalid or revoked API key."}"#;
-
 #[test]
-fn key_routes_answer_401_before_any_data_is_read() {
-    for path in ["/api/terms", "/api/domains", "/api/terms/rcha-it-000988"] {
-        let no_key = request("GET", path, "q=computer");
-        let want = Plan::Reply(Reply {
-            status: 401,
-            body: KEY_REQUIRED.to_owned(),
-        });
-        assert_eq!(plan(&no_key), want, "{path}");
-        let bearer = Request {
-            authorization: Some("Bearer ink_live_abc"),
-            ..no_key
-        };
-        let header = Request {
-            x_api_key: Some("ink_live_abc"),
-            ..no_key
-        };
-        for req in [bearer, header] {
-            let Plan::Reply(reply) = plan(&req) else {
-                panic!("{path} passed the key gate");
-            };
-            assert_eq!((reply.status, reply.body.as_str()), (401, KEY_INVALID));
-        }
+fn key_routes_check_the_key_before_any_data_is_read() {
+    for (path, route) in [
+        ("/api/terms", Route::Terms("q=computer".to_owned())),
+        ("/api/domains", Route::Domains),
+        (
+            "/api/terms/rcha-it-000988",
+            Route::Term("rcha-it-000988".to_owned()),
+        ),
+    ] {
+        assert_eq!(plan(&request("GET", path, "q=computer")), Plan::Key(route));
+        // The method comes first, as in Next.js.
+        let post = plan(&request("POST", path, ""));
+        assert_eq!(post, Plan::Reply(Reply::error(405, "Method not allowed")));
     }
 }
 

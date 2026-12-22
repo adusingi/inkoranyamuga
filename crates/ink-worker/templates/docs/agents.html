@@ -4,7 +4,7 @@
 <div class="doc">
   <p class="eyebrow">Agents</p>
   <h1 class="doc-title">MCP and UTCP</h1>
-  <p class="doc-lead">AI agents can use the dictionary through the same {{ docs.tools.len() }} tools as the REST API, with the same limits: {{ docs.anonymous.per_minute }} requests per minute without a key, {{ docs.with_key.per_minute }} with a key.</p>
+  <p class="doc-lead">AI agents can use the dictionary through the same {{ docs.tools.len() }} tools as the REST API, with the same limits: {{ docs.anonymous.per_minute }} requests per minute and at most {{ docs.anonymous.max_results }} results without a key, {{ docs.with_key.per_minute }} and {{ docs.with_key.max_results }} with a key.</p>
 
   <section class="doc-section">
     <h2 class="doc-h2">Tools</h2>
@@ -26,7 +26,7 @@
           </tbody>
         </table>
       </div>
-      <p>MCP uses the Streamable HTTP transport without sessions. A key goes in the <code class="inline-code">Authorization: Bearer</code> header, as for REST.</p>
+      <p>MCP uses the Streamable HTTP transport without sessions. A key goes in the <code class="inline-code">Authorization: Bearer</code> or the <code class="inline-code">X-API-Key</code> header, as for REST. The UTCP manual gives the REST address of each tool; the agent card gives the MCP and UTCP addresses.</p>
     </div>
   </section>
 

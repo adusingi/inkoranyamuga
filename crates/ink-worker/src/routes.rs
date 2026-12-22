@@ -5,11 +5,10 @@
 //! | --- | --- | --- |
 //! | `GET /api/internal/terms` | `src/app/api/internal/terms/route.ts` | same body |
 //! | `GET /api/internal/domains` | `src/app/api/internal/domains/route.ts` | same body |
-//! | `GET /api/terms`, `/api/terms/{id}`, `/api/domains` | the same, behind `requireApiKey` | 401 until ticket 03 checks keys; the bodies are ready |
+//! | `GET /api/terms`, `/api/terms/{id}`, `/api/domains` | the same, behind `requireApiKey` | same body, behind [`crate::caller::legacy`] |
 
 use ink_core::Index;
 
-use crate::auth;
 use crate::body;
 use crate::params::TermsQuery;
 
@@ -45,10 +44,6 @@ pub struct Request<'a> {
     pub path: &'a str,
     /// The query string without `?`; empty when there is none.
     pub query: &'a str,
-    /// The `Authorization` header.
-    pub authorization: Option<&'a str>,
-    /// The `X-API-Key` header.
-    pub x_api_key: Option<&'a str>,
 }
 
 /// A route that needs the dictionary.
@@ -69,6 +64,9 @@ pub enum Plan {
     Reply(Reply),
     /// Load the dictionary, then [`answer`].
     Load(Route),
+    /// Check the key ([`crate::caller::legacy`]), then load the dictionary
+    /// and [`answer`].
+    Key(Route),
 }
 
 /// The route of a path, and whether it needs a key; `None` for a path
@@ -91,7 +89,7 @@ pub fn route_of(path: &str, query: &str) -> Option<(Route, bool)> {
 }
 
 /// Decides what a request needs. The key routes check the key before they
-/// read any data, as `requireApiKey` does.
+/// read any data, as `requireApiKey` does; the method is checked first.
 pub fn plan(req: &Request<'_>) -> Plan {
     let Some((route, needs_key)) = route_of(req.path, req.query) else {
         return Plan::Reply(Reply::error(404, "Not found"));
@@ -100,8 +98,8 @@ pub fn plan(req: &Request<'_>) -> Plan {
     if req.method != "GET" && req.method != "HEAD" {
         return Plan::Reply(Reply::error(405, "Method not allowed"));
     }
-    if needs_key && let Err(reply) = auth::require_api_key(req.authorization, req.x_api_key) {
-        return Plan::Reply(reply);
+    if needs_key {
+        return Plan::Key(route);
     }
     Plan::Load(route)
 }
@@ -133,10 +131,11 @@ pub fn answer(route: &Route, index: Option<&Index>) -> Reply {
     }
 }
 
-/// [`plan`], then [`answer`] with `index`: the whole Worker without D1.
+/// [`plan`], then [`answer`] with `index`: the Worker without D1, for a
+/// caller whose key passed the gate (the gate needs the key store).
 pub fn respond(req: &Request<'_>, index: Option<&Index>) -> Reply {
     match plan(req) {
         Plan::Reply(reply) => reply,
-        Plan::Load(route) => answer(&route, index),
+        Plan::Load(route) | Plan::Key(route) => answer(&route, index),
     }
 }

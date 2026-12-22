@@ -2,26 +2,31 @@
 //! headers, the content security policy, escaping, and the search without
 //! script.
 
-use std::sync::OnceLock;
+use std::rc::Rc;
 
 use ink_core::{Dictionary, Index};
 use ink_worker::pages::{self, CSP, PageReply, PageRequest};
 
 const ORIGIN: &str = "https://ink.test";
 
-fn index() -> &'static Index {
-    static INDEX: OnceLock<Index> = OnceLock::new();
-    INDEX.get_or_init(|| {
-        let json = std::fs::read_to_string(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../data/dictionary.json"
-        ))
-        .unwrap_or_else(|e| panic!("data/dictionary.json: {e}"));
-        Index::new(Dictionary::from_json(&json).unwrap_or_else(|e| panic!("{e}")))
-    })
+/// The dictionary, built once for each test thread.
+fn index() -> Rc<Index> {
+    thread_local! {
+        static INDEX: Rc<Index> = Rc::new(build());
+    }
+    INDEX.with(Rc::clone)
 }
 
-fn get_with(method: &str, target: &str, index: Option<&Index>) -> PageReply {
+fn build() -> Index {
+    let json = std::fs::read_to_string(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../data/dictionary.json"
+    ))
+    .unwrap_or_else(|e| panic!("data/dictionary.json: {e}"));
+    Index::new(Dictionary::from_json(&json).unwrap_or_else(|e| panic!("{e}")))
+}
+
+fn get_with(method: &str, target: &str, index: Option<&Rc<Index>>) -> PageReply {
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
     let page =
         pages::route(method, path, query).unwrap_or_else(|| panic!("{target} is not a page"));
@@ -35,7 +40,7 @@ fn get_with(method: &str, target: &str, index: Option<&Index>) -> PageReply {
 }
 
 fn get(target: &str) -> PageReply {
-    get_with("GET", target, Some(index()))
+    get_with("GET", target, Some(&index()))
 }
 
 fn header<'a>(reply: &'a PageReply, name: &str) -> Option<&'a str> {
@@ -158,7 +163,9 @@ fn data_is_escaped() {
     let json = r#"[{"entry_id":"x-1","headword_kin":"<script>alert(1)</script>",
         "english_terms":["\"><img src=x onerror=alert(2)>"],"french_terms":["l'été & co"],
         "domain":"<b>D</b>","definition_kin":"</p><p>"}]"#;
-    let evil = Index::new(Dictionary::from_json(json).unwrap_or_else(|e| panic!("{e}")));
+    let evil = Rc::new(Index::new(
+        Dictionary::from_json(json).unwrap_or_else(|e| panic!("{e}")),
+    ));
     for target in [
         "/entry/x-1",
         "/?q=alert",
@@ -215,7 +222,7 @@ fn errors_have_their_pages() {
     assert_eq!(missing.status, 404);
     assert!(missing.body.contains(">404</h1>"));
     assert_eq!(get("/no/such/page").status, 404);
-    let post = get_with("POST", "/contact", Some(index()));
+    let post = get_with("POST", "/contact", Some(&index()));
     assert_eq!(
         (post.status, header(&post, "allow")),
         (405, Some("GET, HEAD"))

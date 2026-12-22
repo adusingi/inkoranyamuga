@@ -1,5 +1,7 @@
 //! A [`Page`] to its answer: template, status and headers.
 
+use std::rc::Rc;
+
 use askama::Template;
 use ink_core::Index;
 
@@ -39,8 +41,21 @@ pub(super) fn html(
     }
 }
 
-/// The 404, 405 and 500 pages.
-fn error_page(status: u16, origin: &str, path: &str) -> PageReply {
+/// The 429 page of a client over the site limit, `/results` included:
+/// its status stays 429, because the search script shows a message for
+/// it. `no-store`, the security headers and `Retry-After`.
+pub fn too_many(req: &PageRequest<'_>, retry_after_secs: u32) -> PageReply {
+    let mut out = error_page(429, req.origin, req.path);
+    // The binding has only two periods (`rate_limit::Period`).
+    out.headers.push((
+        "retry-after",
+        if retry_after_secs <= 10 { "10" } else { "60" },
+    ));
+    out
+}
+
+/// The 404, 405, 429 and 500 pages.
+pub(super) fn error_page(status: u16, origin: &str, path: &str) -> PageReply {
     let (eyebrow, message, retry) = match status {
         404 => (
             "Error",
@@ -48,6 +63,11 @@ fn error_page(status: u16, origin: &str, path: &str) -> PageReply {
             None,
         ),
         405 => ("Error", "This address only answers GET requests.", None),
+        429 => (
+            "Too many requests",
+            "Too many requests. Wait a moment, then try again.",
+            None,
+        ),
         _ => (
             "Server Error",
             "Something went wrong on our end.",
@@ -78,13 +98,13 @@ fn error_page(status: u16, origin: &str, path: &str) -> PageReply {
 /// The answer of `page`. `index` is `None` when the dictionary did not
 /// load; a page that needs it is then the 500 page. A HEAD request gets
 /// the same answer; the glue drops the body.
-pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Index>) -> PageReply {
+pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Rc<Index>>) -> PageReply {
     let origin = req.origin;
     let index = match (page.needs_index(), index) {
         (true, None) => return error_page(500, origin, req.path),
         (_, index) => index,
     };
-    let Some(index) = index else {
+    let Some(shared) = index else {
         return match page {
             Page::GetApiKey => html(
                 &KeyPage {
@@ -106,6 +126,7 @@ pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Index>) -> Page
             _ => error_page(404, origin, req.path),
         };
     };
+    let index: &Index = shared;
     let count = thousands(view::counts(index).entries);
     match page {
         Page::Home(query) => {
@@ -211,7 +232,7 @@ pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Index>) -> Page
                 origin,
             )
         }
-        Page::Doc(doc) => doc_page(*doc, req, index),
+        Page::Doc(doc) => doc_page(*doc, req, shared),
         Page::Sitemap => reply(
             200,
             Kind::Xml,

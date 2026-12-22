@@ -1,14 +1,23 @@
 //! The code boxes and tables of the API pages that are not endpoints.
-//! The legacy bodies come from the code of the routes and of the key
-//! gate, so the docs show the bytes that the API sends.
+//! Paths, tool names and titles come from the registry of `ink-tools`;
+//! the answers of `/api/v1` come from the registry too
+//! ([`super::answers`]). The legacy parts are in [`super::legacy_prose`].
 
+use std::rc::Rc;
+
+use agent_surface::MAX_BODY_BYTES;
 use ink_core::Index;
+use ink_tools::REGISTRY;
 
-use super::facts::LEGACY_PER_MINUTE;
-use super::pretty::pretty;
+use super::answers::{self, As};
+use super::docs::Endpoint;
+use super::endpoints::tool;
+use super::facts::{LEGACY_PER_MINUTE, RETRY_AFTER_SECS};
+use super::legacy_prose::{http, legacy_429};
 use super::snippets::{Tab, tab};
-use super::view::{self, json};
-use crate::auth;
+use super::view::json;
+
+const KEY: &str = "ink_live_YOUR_API_KEY";
 
 /// The requests of the quick start, without a key.
 pub fn quick(origin: &str) -> Vec<Tab> {
@@ -38,40 +47,28 @@ pub fn quick(origin: &str) -> Vec<Tab> {
     ]
 }
 
-/// The endpoint table of the introduction.
+/// The endpoint table of the introduction: method, path, title, page.
 pub fn summary() -> Vec<(&'static str, &'static str, &'static str, &'static str)> {
-    vec![
+    let pages = [
+        (Endpoint::ListTerms, "/api-docs/reference/list-terms"),
+        (Endpoint::GetTerm, "/api-docs/reference/get-term"),
         (
-            "GET",
-            "/api/v1/terms",
-            "List & search terms",
-            "/api-docs/reference/list-terms",
-        ),
-        (
-            "GET",
-            "/api/v1/terms/{entry_id}",
-            "Get a single term",
-            "/api-docs/reference/get-term",
-        ),
-        (
-            "GET",
-            "/api/v1/translate",
-            "Translate an English or French term",
+            Endpoint::TranslateTerm,
             "/api-docs/reference/translate-term",
         ),
-        (
-            "GET",
-            "/api/v1/domains",
-            "List domains",
-            "/api-docs/reference/list-domains",
-        ),
-        (
-            "POST",
-            "/mcp",
-            "MCP server for agents",
-            "/api-docs/reference/agents",
-        ),
-    ]
+        (Endpoint::ListDomains, "/api-docs/reference/list-domains"),
+    ];
+    let mut rows: Vec<_> = pages
+        .into_iter()
+        .filter_map(|(which, href)| tool(which).map(|t| ("GET", t.rest.path, t.title, href)))
+        .collect();
+    rows.push((
+        "POST",
+        REGISTRY.service.paths.mcp,
+        "MCP server for agents",
+        "/api-docs/reference/agents",
+    ));
+    rows
 }
 
 /// The key sent as Bearer token.
@@ -79,20 +76,18 @@ pub fn bearer(origin: &str) -> Vec<Tab> {
     vec![
         tab(
             "curl",
-            format!(
-                "curl {origin}/api/v1/domains \\\n  -H \"Authorization: Bearer ink_live_YOUR_API_KEY\""
-            ),
+            format!("curl {origin}/api/v1/domains \\\n  -H \"Authorization: Bearer {KEY}\""),
         ),
         tab(
             "Node.js",
             format!(
-                "await fetch(\"{origin}/api/v1/domains\", {{\n  headers: {{ Authorization: \"Bearer ink_live_YOUR_API_KEY\" }},\n}});"
+                "await fetch(\"{origin}/api/v1/domains\", {{\n  headers: {{ Authorization: \"Bearer {KEY}\" }},\n}});"
             ),
         ),
         tab(
             "Python",
             format!(
-                "requests.get(\n    \"{origin}/api/v1/domains\",\n    headers={{\"Authorization\": \"Bearer ink_live_YOUR_API_KEY\"}},\n)"
+                "requests.get(\n    \"{origin}/api/v1/domains\",\n    headers={{\"Authorization\": \"Bearer {KEY}\"}},\n)"
             ),
         ),
     ]
@@ -102,126 +97,140 @@ pub fn bearer(origin: &str) -> Vec<Tab> {
 pub fn x_api_key(origin: &str) -> Vec<Tab> {
     vec![tab(
         "curl",
-        format!("curl {origin}/api/terms \\\n  -H \"X-API-Key: ink_live_YOUR_API_KEY\""),
+        format!("curl {origin}/api/v1/domains \\\n  -H \"X-API-Key: {KEY}\""),
     )]
 }
 
-/// A check of a key, with the real start of the answer.
+/// A check of a key on a legacy route, with the real start of the answer.
 pub fn verify(origin: &str, index: &Index) -> Vec<Tab> {
     let body = json::domains(index);
     let start: String = body.chars().take(48).collect();
     vec![tab(
         "curl",
         format!(
-            "curl -i {origin}/api/domains \\\n  -H \"Authorization: Bearer ink_live_YOUR_API_KEY\"\n\n# HTTP/1.1 200 OK\n# content-type: application/json\n#\n# {start}…"
+            "curl -i {origin}/api/domains \\\n  -H \"Authorization: Bearer {KEY}\"\n\n# HTTP/1.1 200 OK\n# content-type: application/json\n#\n# {start}…"
         ),
     )]
 }
 
-/// The 429 body of the legacy routes, as `requireApiKey` sends it.
-fn legacy_429() -> String {
-    format!(
-        "{{\"error\":\"Too Many Requests\",\"message\":\"Rate limit exceeded: {LEGACY_PER_MINUTE} requests/minute.\",\"retry_after\":60}}"
+/// The answer of `/api/v1/domains` for `who`, as an HTTP text.
+fn v1(index: &Rc<Index>, target: &str, who: As, reason: &str) -> Option<String> {
+    answers::get(index, target, who).map(|res| answers::http_text(&res, reason))
+}
+
+/// A 429 answer of `/api/v1`, of a legacy route, and a retry loop.
+pub fn too_many(index: &Rc<Index>) -> Vec<Tab> {
+    let mut out: Vec<Tab> = v1(
+        index,
+        "/api/v1/domains",
+        As::RateLimited(RETRY_AFTER_SECS),
+        "Too Many Requests",
     )
+    .map(|text| tab("/api/v1 answer", text))
+    .into_iter()
+    .collect();
+    out.push(tab(
+        "Legacy answer",
+        http("429 Too Many Requests", &legacy_429()),
+    ));
+    out.push(tab(
+        "Node.js retry",
+        "async function fetchWithRetry(url, opts, max = 3) {\n  for (let i = 0; i <= max; i++) {\n    const res = await fetch(url, opts);\n    if (res.status !== 429) return res;\n    const wait = Number(res.headers.get(\"retry-after\") ?? 60);\n    await new Promise(r => setTimeout(r, wait * 1000));\n  }\n  throw new Error(\"Exceeded retry budget\");\n}",
+    ));
+    out
 }
 
-fn http(status: &str, body: &str) -> String {
-    format!(
-        "HTTP/1.1 {status}\ncontent-type: application/json\n\n{}",
-        pretty(body)
-    )
-}
-
-/// A 429 answer and a retry loop.
-pub fn too_many() -> Vec<Tab> {
-    vec![
-        tab(
-            "Legacy answer",
-            http("429 Too Many Requests", &legacy_429()),
-        ),
-        tab(
-            "Node.js retry",
-            "async function fetchWithRetry(url, opts, max = 3) {\n  for (let i = 0; i <= max; i++) {\n    const res = await fetch(url, opts);\n    if (res.status !== 429) return res;\n    const wait = Number(res.headers.get(\"retry-after\") ?? 60);\n    await new Promise(r => setTimeout(r, wait * 1000));\n  }\n  throw new Error(\"Exceeded retry budget\");\n}",
-        ),
-    ]
-}
-
-/// The error bodies of the legacy routes.
-pub fn legacy_errors() -> Vec<Tab> {
-    let unauthorized = |key: Option<&str>| {
-        auth::require_api_key(key, None)
-            .err()
-            .map(|r| r.body)
-            .unwrap_or_default()
-    };
-    vec![
-        tab("401 No key", http("401 Unauthorized", &unauthorized(None))),
-        tab(
-            "401 Bad key",
-            http("401 Unauthorized", &unauthorized(Some("Bearer ink_live_x"))),
-        ),
-        tab(
-            "404 Not Found",
-            http("404 Not Found", &crate::body::error("Entry not found")),
-        ),
-        tab(
-            "429 Too Many Requests",
-            http("429 Too Many Requests", &legacy_429()),
-        ),
-        tab(
-            "500 Server Error",
-            http(
-                "500 Internal Server Error",
-                &crate::body::error("Search failed"),
-            ),
-        ),
-    ]
-}
-
-/// The status table of the endpoint and error pages.
-pub fn statuses() -> Vec<(&'static str, &'static str, &'static str)> {
-    vec![
-        ("200", "OK", "Successful response"),
+/// The error answers of `/api/v1`, made by the registry.
+pub fn v1_errors(index: &Rc<Index>) -> Vec<Tab> {
+    [
         (
             "400",
+            "/api/v1/terms?limit=ten",
+            As::Anonymous,
             "Bad Request",
-            "A parameter that is not valid (/api/v1)",
+        ),
+        ("401", "/api/v1/domains", As::BadKey, "Unauthorized"),
+        (
+            "404",
+            "/api/v1/terms/no-such-id",
+            As::Anonymous,
+            "Not Found",
         ),
         (
-            "401",
-            "Unauthorized",
-            "Missing, invalid, or revoked API key",
+            "429",
+            "/api/v1/domains",
+            As::RateLimited(RETRY_AFTER_SECS),
+            "Too Many Requests",
         ),
-        ("404", "Not Found", "Resource does not exist"),
-        ("429", "Too Many Requests", "Rate limit exceeded"),
-        ("500", "Server Error", "Unexpected server-side error"),
     ]
+    .into_iter()
+    .filter_map(|(label, target, who, reason)| {
+        v1(index, target, who, reason).map(|text| tab(label, text))
+    })
+    .collect()
+}
+
+/// Which statuses a page lists.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Scope {
+    /// Every status of `/api/v1`, MCP and UTCP.
+    All,
+    /// One REST endpoint: whether it has query and path parameters.
+    Rest {
+        /// Query parameters: a value can be a 400.
+        query: bool,
+        /// Path parameters: an unknown id is a 404.
+        path: bool,
+    },
+}
+
+/// The status table: status, error code, meaning.
+pub fn statuses(scope: Scope) -> Vec<(&'static str, &'static str, String)> {
+    let all = [
+        ("200", "", "Success: {\"success\": true, \"data\": …}.".to_owned()),
+        ("400", "invalid_request", "A parameter that is not valid: missing, not a whole number, or too long.".to_owned()),
+        ("401", "unauthorized", "A key that is not valid: malformed, unknown, revoked, or two different keys. A request without a key is never a 401.".to_owned()),
+        ("404", "not_found", "No entry has this id, or no route has this path.".to_owned()),
+        ("405", "method_not_allowed", "A method that the path does not take, for example POST on a REST path.".to_owned()),
+        ("413", "payload_too_large", format!("An MCP request body above {} KiB.", MAX_BODY_BYTES / 1024)),
+        ("429", "rate_limited", "Too many requests: wait for the seconds of the Retry-After header.".to_owned()),
+        ("500", "internal_error", "The dictionary or the configuration did not load.".to_owned()),
+        ("503", "unavailable", "The key check failed: retry later.".to_owned()),
+    ];
+    all.into_iter()
+        .filter(|(status, _, _)| match (scope, *status) {
+            (Scope::All, _) => true,
+            (Scope::Rest { .. }, "413") => false,
+            (Scope::Rest { query, .. }, "400") => query,
+            (Scope::Rest { path, .. }, "404") => path,
+            (Scope::Rest { .. }, _) => true,
+        })
+        .collect()
 }
 
 /// The changelog.
 pub fn changelog() -> Vec<(&'static str, &'static str, Vec<String>)> {
-    let notes = |list: &[&str]| list.iter().map(|s| (*s).to_owned()).collect();
+    let notes = |list: &[&str]| list.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>();
+    let mut launch = notes(&[
+        "Public launch of the Inkoranyamuga API.",
+        "GET /api/terms with full-text search, domain & letter filters, pagination.",
+        "GET /api/terms/:id for single-entry lookup.",
+        "GET /api/domains lists every subject domain.",
+    ]);
+    launch.push(format!(
+        "Bearer-token authentication and {LEGACY_PER_MINUTE} req/min rate limit."
+    ));
+    let mut upcoming = notes(&[
+        "/api/v1: terms, one term, domains and translation; no key needed to start.",
+        "MCP and UTCP for agents, an A2A agent card, llms.txt and an OpenAPI 3.1 document.",
+        "Self-service keys: sign in with your email, make, replace and revoke keys.",
+    ]);
+    upcoming.push(format!(
+        "The legacy routes keep their answers and their limit of {LEGACY_PER_MINUTE} requests per minute."
+    ));
     vec![
-        ("Upcoming", "v1.1.0", {
-            let mut n: Vec<String> = notes(&[
-                "/api/v1: terms, one term, domains and translation; no key needed to start.",
-                "MCP and UTCP for agents, an A2A agent card, llms.txt and an OpenAPI 3.1 document.",
-                "Self-service keys: sign in with your email, make, replace and revoke keys.",
-            ]);
-            n.push(format!("The legacy routes keep their answers and their limit of {LEGACY_PER_MINUTE} requests per minute."));
-            n
-        }),
-        (
-            "2026-06-01",
-            "v1.0.0",
-            notes(&[
-                "Public launch of the Inkoranyamuga API.",
-                "GET /api/terms with full-text search, domain & letter filters, pagination.",
-                "GET /api/terms/:id for single-entry lookup.",
-                "GET /api/domains lists every subject domain.",
-                "Bearer-token authentication and 30 req/min rate limit.",
-            ]),
-        ),
+        ("Upcoming", "v1.1.0", upcoming),
+        ("2026-06-01", "v1.0.0", launch),
         (
             "2026-05-15",
             "v0.9.0 (beta)",
@@ -233,52 +242,38 @@ pub fn changelog() -> Vec<(&'static str, &'static str, Vec<String>)> {
     ]
 }
 
-/// The agent interfaces (paths of the kit crate `agent-surface`).
+/// The agent interfaces: the paths of the registry.
 pub fn interfaces() -> Vec<(&'static str, &'static str)> {
+    let p = &REGISTRY.service.paths;
     vec![
-        ("MCP (Streamable HTTP)", "/mcp"),
-        ("UTCP manual", "/utcp"),
-        ("A2A agent card", "/.well-known/agent-card.json"),
-        ("llms.txt", "/llms.txt"),
-        ("OpenAPI 3.1", "/api/v1/openapi.json"),
+        ("MCP (Streamable HTTP)", p.mcp),
+        ("UTCP manual", p.utcp),
+        ("A2A agent card", p.agent_card),
+        ("llms.txt", p.llms),
+        ("OpenAPI 3.1", p.openapi),
     ]
 }
 
-/// How to add the MCP server to a client.
+/// How to add the MCP server to a client, without and with a key.
 pub fn clients(origin: &str) -> Vec<Tab> {
+    let name = REGISTRY.service.name;
+    let url = format!("{origin}{}", REGISTRY.service.paths.mcp);
     vec![
         tab(
             "Claude Code",
-            format!("claude mcp add --transport http inkoranyamuga {origin}/mcp"),
+            format!("claude mcp add --transport http {name} {url}"),
+        ),
+        tab(
+            "Claude Code with a key",
+            format!(
+                "claude mcp add --transport http {name} {url} \\\n  --header \"Authorization: Bearer {KEY}\""
+            ),
         ),
         tab(
             "JSON config",
             format!(
-                "{{\n  \"mcpServers\": {{\n    \"inkoranyamuga\": {{\n      \"type\": \"http\",\n      \"url\": \"{origin}/mcp\"\n    }}\n  }}\n}}"
+                "{{\n  \"mcpServers\": {{\n    \"{name}\": {{\n      \"type\": \"http\",\n      \"url\": \"{url}\",\n      \"headers\": {{ \"Authorization\": \"Bearer {KEY}\" }}\n    }}\n  }}\n}}"
             ),
         ),
     ]
-}
-
-/// The legacy routes.
-pub fn legacy_routes() -> Vec<(&'static str, &'static str, &'static str)> {
-    vec![
-        ("GET", "/api/terms", "List & search terms"),
-        ("GET", "/api/terms/{entry_id}", "Get a single term"),
-        ("GET", "/api/domains", "List domains"),
-    ]
-}
-
-/// Real answers of the legacy routes.
-pub fn legacy_answers(index: &Index) -> Vec<Tab> {
-    let id = view::first(index).map_or("rcha-it-000001", |e| e.entry_id);
-    let mut out = vec![tab(
-        "/api/terms?q=server&limit=1",
-        pretty(&json::search(index, "server", 1)),
-    )];
-    if let Some(body) = json::entry(index, id) {
-        out.push(tab("/api/terms/{entry_id}", pretty(&body)));
-    }
-    out.push(tab("/api/domains", pretty(&json::domains(index))));
-    out
 }

@@ -11,6 +11,12 @@ use crate::view::EntryView;
 /// 32-bit floats: a similarity of exactly 1/20 does not pass.
 const MIN_SIMILARITY: f32 = 0.05;
 
+/// The page size of `search.ts` when the caller gives none.
+pub const DEFAULT_LIMIT: u32 = 20;
+
+/// The largest page size of `search.ts`; a larger `limit` is reduced to it.
+pub const MAX_LIMIT: u32 = 100;
+
 /// The options of a search; `None` means the default of `search.ts`.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct SearchOptions<'a> {
@@ -79,7 +85,11 @@ impl Index {
     ///   gives them in no fixed order; this is the one stable choice.
     pub fn search<'a>(&'a self, query: &str, options: &SearchOptions<'_>) -> SearchPage<'a> {
         let page = u64::try_from(options.page.unwrap_or(1).max(1)).unwrap_or(1);
-        let limit = u32::try_from(options.limit.unwrap_or(20).clamp(1, 100)).unwrap_or(20);
+        let limit = options
+            .limit
+            .unwrap_or(i64::from(DEFAULT_LIMIT))
+            .clamp(1, i64::from(MAX_LIMIT));
+        let limit = u32::try_from(limit).unwrap_or(DEFAULT_LIMIT);
         let offset =
             usize::try_from((page - 1).saturating_mul(u64::from(limit))).unwrap_or(usize::MAX);
         let take = limit as usize;

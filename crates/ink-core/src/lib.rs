@@ -33,7 +33,7 @@ mod view;
 
 pub use dictionary::{Dictionary, Domain, Entry, LoadError};
 pub use index::Index;
-pub use search::{Hit, SearchOptions, SearchPage};
+pub use search::{DEFAULT_LIMIT, Hit, MAX_LIMIT, SearchOptions, SearchPage};
 pub use text::js_trim;
 pub use trigram::similarity;
 pub use view::{EntryView, Terms, TermsIter};

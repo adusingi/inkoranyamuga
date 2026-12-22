@@ -5,7 +5,7 @@
   "scripts": {
     "migrate:local": "wrangler d1 migrations apply DB --local",
     "seed:local": "cargo xtask seed && wrangler d1 execute DB --local --file ../../target/seed/dictionary.sql",
-    "dev": "wrangler dev --port 8791",
+    "dev": "wrangler dev --port 8791 --var PUBLIC_ORIGIN:http://localhost:8791",
     "e2e": "bash scripts/e2e.sh",
     "test:browser": "node --test tests/browser/"
   },

@@ -1,9 +1,9 @@
 <div class="table-wrap">
   <table class="table">
-    <thead><tr><th>Status</th><th>Code</th><th>Description</th></tr></thead>
+    <thead><tr><th>Status</th><th>Error code</th><th>Meaning</th></tr></thead>
     <tbody>
       {% for (status, code, text) in docs.statuses -%}
-      <tr><td><span class="status-code{% if status.starts_with('2') %} is-ok{% endif %}">{{ status }}</span></td><td><code>{{ code }}</code></td><td>{{ text }}</td></tr>
+      <tr><td><span class="status-code{% if status.starts_with('2') %} is-ok{% endif %}">{{ status }}</span></td><td>{% if !code.is_empty() %}<code>{{ code }}</code>{% endif %}</td><td>{{ text }}</td></tr>
       {% endfor -%}
     </tbody>
   </table>

@@ -1,8 +1,8 @@
 ---
 type: Readme
 title: ink-worker
-description: The Cloudflare Worker of Inkoranyamuga in Rust; it loads the dictionary from D1 once per isolate, answers the dictionary routes of the Next.js app with the same JSON and draws the web pages, with its tests and its CPU and size measurements.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T13:26:17+09:00" }
+description: The Cloudflare Worker of Inkoranyamuga in Rust; it loads the dictionary from D1 once per isolate, answers the dictionary routes of the Next.js app with the same JSON behind the same key rules, draws the web pages, and serves the agent surface (REST /api/v1, MCP, UTCP, A2A card, llms.txt) with rate limits and API keys; with its tests and its CPU and size measurements.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T14:18:59+09:00" }
 ---
 
 # ink-worker
@@ -14,8 +14,9 @@ answers:
 | Route | Answer |
 | --- | --- |
 | `GET /api/internal/terms`, `/api/internal/domains` | The JSON of the Next.js routes, field order and number format included. |
-| `GET /api/terms`, `/api/terms/{id}`, `/api/domains` | 401 with the bodies of `requireApiKey`. The key check comes in ticket 03; the bodies behind it are ready and tested. |
-| `GET /`, `/entry/{id}`, `/about`, `/contact`, `/get-api-key`, `/api-docs/…`, `/sitemap.xml`, `/robots.txt` | The web pages, drawn with askama; see [PAGES.md](PAGES.md). |
+| `GET /api/terms`, `/api/terms/{id}`, `/api/domains` | The same JSON behind the key gate of `requireApiKey`: its header rules and its 401 and 429 bodies, 30 requests a minute for each key. |
+| `/api/v1/…`, `/api/v1/openapi.json`, `/mcp`, `/utcp`, `/.well-known/agent-card.json`, `/llms.txt` | The agent surface of `crates/ink-tools` (kit crate `agent-surface`): 30 requests a minute and 20 results without a key, 120 and 100 with one. Every method of these paths goes there. |
+| `GET /`, `/results`, `/entry/{id}`, `/about`, `/contact`, `/get-api-key`, `/api-docs/…`, `/sitemap.xml`, `/robots.txt` | The web pages, drawn with askama, 300 requests a minute for each client (then the HTML 429 page; static files do not count); see [PAGES.md](PAGES.md). |
 | Other paths under `/api`; methods other than GET and HEAD | 404 or 405, `{"error": …}`. Other paths outside `/api` get the 404 page. |
 
 One change to today: a `page` or `limit` that is not a number gives the
@@ -28,16 +29,68 @@ SQL or data.
 | File | What it does |
 | --- | --- |
 | `src/routes.rs` | The routes as plain functions: request in, status and body out. |
-| `src/params.rs`, `src/body.rs`, `src/auth.rs` | Query string (`URLSearchParams`, `parseInt`), JSON bodies, key gate. |
+| `src/params.rs`, `src/body.rs` | Query string (`URLSearchParams`, `parseInt`), JSON bodies. |
+| `src/auth.rs` | The header rule and the 401, 429 bodies of the legacy key gate, with the differences to `api-tokens`. |
+| `src/caller.rs` | The rate-limit levels and the key lookup (kit crates `rate-limit`, `api-tokens`), for the agent surface and the legacy routes. |
+| `src/surface.rs` | The agent surface: configured origin, caller, dictionary only for a tool call, `Registry::handle`. |
 | `src/chunks.rs` | The D1 query and the check of the pieces. |
 | `src/cache.rs` | The index of one isolate. |
-| `src/glue.rs` | The only wasm32 file: `fetch` event, D1 (each piece copied with `TextEncoder`), response. |
+| `src/glue.rs` | wasm32: `fetch` event, D1 (each piece copied with `TextEncoder`), response. |
+| `src/kit_glue.rs` | wasm32: the rate-limit bindings, the key lookup in D1, the request and response of the agent surface. |
 | `src/pages/`, `templates/`, `public/` | The web pages: routes and views, askama templates, CSS, JavaScript and fonts ([PAGES.md](PAGES.md)). |
 | `migrations/0001_dictionary.sql` | Tables `domains`, `entries` (ids of production), `dictionary_chunks`, `dictionary_current`. |
+| `migrations/0002_api_tokens.sql` | Table `api_tokens` of `api-tokens` (only the SHA-256 digest of a key). |
 | `tests/pages.rs`, `tests/browser/` | The pages: headers, escaping, numbers (Rust); search, keyboard, theme and CSP in Chromium (Node.js). |
+| `tests/surface_limits.rs`, `tests/surface_keys.rs`, `tests/surface_tools.rs`, `tests/legacy.rs` | The agent surface and the legacy gate behind the limits and keys (shared host in `tests/surface_host/`, fakes in `tests/fakes/`). |
+| `tests/routing.rs`, `tests/page_limit.rs` | Every path of the registry reaches the surface for every method; the site limit of the pages and their 429 page. |
+| `tests/docs_registry.rs`, `tests/limit_texts.rs` | The API pages name only paths and parameters of the registry; the limit texts for agents equal the levels and `Limits`. |
 | `tests/recorded/production.json` | 35 answers of the live site (`scripts/recorded/record.py`). |
 | `scripts/e2e.sh`, `scripts/cpu.sh` | End-to-end test and CPU measurement under `wrangler dev`. |
+| `scripts/e2e-agent.sh`, `scripts/e2e_agent.py` | Keys, limits and the agent surface under `wrangler dev`. |
+| `scripts/conformance.sh`, `scripts/conformance/` | The official MCP TypeScript client and python-utcp call the four tools. |
 | `scripts/cpu-profile.mjs`, `scripts/profile-top.mjs` | CPU time of each request from the V8 profiler; the time of each function in a kept profile. |
+
+## Keys, limits and the origin
+
+Order of a request (kit README `agent-surface`, step 4): the client at
+the outer level, then the key lookup, then the level of the caller. A
+refused request costs no key lookup and no dictionary load.
+
+| Level (binding) | Limit | Counted | On a counter failure |
+| --- | --- | --- | --- |
+| `RATE_LIMIT_SITE` | 300 a minute | client, every request (also the pages) | allow |
+| `RATE_LIMIT_ANONYMOUS` | 30 a minute | client without a key | refuse |
+| `RATE_LIMIT_KEY` | 120 a minute | key (row id) on the agent surface | refuse |
+| `RATE_LIMIT_LEGACY` | 30 a minute | key (row id) on the legacy routes | refuse |
+
+The client is `CF-Connecting-IP` (IPv6 cut to /64 by `rate-limit`). The
+counts are approximate and per Cloudflare location (map decision N1). A
+key is `ink_live_` and 32 base64url characters; the table holds its
+SHA-256 digest, and only rows of the app `inkoranyamuga` that are not
+revoked are found. A malformed, unknown, revoked or foreign key is a 401
+for every tool (`WWW-Authenticate: Bearer error="invalid_token"`).
+
+**Legacy routes.** They keep the header rules, statuses and bodies of
+`requireApiKey`; `src/auth.rs` lists where `api-tokens` reads headers
+otherwise (`bearer` in lower case, two spaces, two headers, an empty
+header). Differences that remain, by design:
+
+- The outer limit comes first: a client over 300 requests a minute gets
+  the 429 body of today, also without a key or with an invalid key (today
+  401).
+- Today's limit was a sliding window in the memory of one server; now it
+  is the binding: a fixed minute per location. The 429 now also has a
+  `Retry-After: 60` header (the body is unchanged).
+- A failed key lookup is `{"error":"Internal error"}` with 500 (today the
+  error page of Next.js).
+- "Last used" and the request count of a key are not written (today: on
+  each request). Ticket 05 can add `api_tokens::sql::touch`.
+
+**Origin.** The agent surface needs the Worker variable `PUBLIC_ORIGIN`
+(`https://` or `http://`, a host and maybe a port). Its links and the MCP
+origin rule use it, never the `Host` header. Without it, the surface
+answers 500 and the log says `PUBLIC_ORIGIN: Missing`; the other routes
+work. `npm run dev` and the scripts pass a local value with `--var`.
 
 ## Data in D1
 
@@ -82,8 +135,22 @@ bytes (D1 Worker API, "Type conversion"), so the pieces stay TEXT.
 ```bash
 cargo test -p ink-worker          # native: routes, recorded answers, cache, pieces
 bash scripts/e2e.sh               # from crates/ink-worker; wrangler dev on port 8791 (E2E_PORT, E2E_INSPECTOR_PORT)
-npm run test:browser              # from crates/ink-worker; needs a seeded wrangler dev on BASE_URL (default http://127.0.0.1:8792)
+bash scripts/e2e-agent.sh         # then: keys, limits and the agent surface
+bash scripts/conformance.sh       # then: the official MCP client and python-utcp (needs uv)
+npm run test:browser              # needs a seeded wrangler dev on BASE_URL (default http://127.0.0.1:8792)
 ```
+
+Natively, `tests/surface_*.rs` and `tests/legacy.rs` run the agent surface
+and the legacy gate with a counter that counts as the binding does and a
+key store on rows that `api_tokens::sql` builds: every limit, a revoked,
+unknown, malformed and foreign key, `bearer` in any case and `X-API-Key`,
+the outer limit before the lookup, the origin, and no load for a refused
+request. `tests/schema.rs` keeps the key migration equal to the schema of
+`api-tokens` and each level equal to its binding. `e2e-agent.sh` also
+sends six methods to each agent path (never an HTML page), 300 page
+requests of one client (then the HTML 429 page on `/` and `/results`),
+and 310 static files (not counted): 77 checks, then 2 without
+`PUBLIC_ORIGIN` and 1 on the log.
 
 `npm run test:browser` needs Chromium for Playwright once:
 `npx playwright install chromium`.
@@ -169,3 +236,54 @@ upload of 820.74 KiB, gzip 280.89 KiB. The Workers limits page (read on
 limit; the files of `public/` are static assets, with their own limits
 (20,000 files, 25 MiB each), not part of this size. The stored index is
 721,369 B in D1 (8 pieces); the seed file is about 2.5 MB.
+
+### With the agent surface (ticket 03)
+
+Same machine and method, 2026-12-22. The kit crates (`agent-surface`
+with `schemars` and `serde_json`, `api-tokens` with `sha2`,
+`rate-limit`) about double the Wasm.
+
+| What | Ticket 09 | Ticket 03 |
+| --- | --- | --- |
+| `build/index_bg.wasm` | 519,007 B raw, 195,328 B gzip -9 | 1,081,006 B raw, 366,173 B gzip -9 |
+| Upload (`wrangler deploy --dry-run`) | 544.82 KiB, gzip 204.14 KiB | 1,096.26 KiB, gzip 373.23 KiB |
+| Start-up (`wrangler check startup`, 4 runs) | 4.5 ms | 4.8, 5.1, 6.7 ms; one run 15.2 ms |
+| First `/api/internal/terms?q=computer` of an isolate (`cpu.sh 10`) | 4.45–5.30 ms, median 4.71 | 5.06–6.26 ms, median 5.35 |
+| Warm search / 100-row search / browse / domains | 0.47–0.78 / 0.78–1.19 / 0.16–0.31 / 0.08–0.24 ms | 0.46–0.86 / 0.79–0.95 / 0.19–0.54 / 0.06–0.27 ms |
+
+With the web pages of ticket 04 and `wasm-opt -Oz` (CTO review, item 8;
+6 new isolates for each build, `CPU_STATE=.wrangler/e2e-agent/state
+CPU_PATHS="/api/v1/terms?q=computer /api/v1/domains
+/api/v1/translate?term=computer" bash scripts/cpu.sh 6`):
+
+| Build | First `/api/v1/terms?q=computer` | `index_bg.wasm` |
+| --- | --- | --- |
+| opt-level 3, wasm-opt default (after the merge) | 7.67–12.04 ms, median 8.0 | 1,332,194 B, 437,257 B gzip -9 |
+| opt-level "s" for the workspace (not kept: warm requests slower) | 7.61–9.50 ms, median 8.25 | 1,198,572 B |
+| **wasm-opt -Oz (kept)** | **7.52–9.50 ms, median 7.77** | **1,124,474 B, 410,602 B gzip -9** |
+| -Oz and opt-level "z" for the kit, serde_json, schemars, url, askama (not kept) | 7.36–8.45 ms, median 7.73 | 1,077,222 B |
+
+`cpu.sh 10` on the kept build: first request API 4.81–5.35 ms, page
+5.40–5.68 ms; warm search 0.46–0.99 ms, 100-row search 0.73–0.92 ms,
+`/` 0.33–0.73 ms, `/sitemap.xml` 0.84–1.04 ms. An API reference page
+runs the registry for its examples: 6.93–7.33 ms as the first request of
+an isolate, 0.33–0.47 ms warm (2.8–3.0 ms as the first doc page after
+another first request).
+
+Where the first `/api/v1` request goes (`CPU_PROFILE_AT=n`): the load of
+the dictionary, as for every first request (about 2.3 ms); the first use
+of the surface code, 2.5 ms more than its second use, almost all in the
+self time of the `fetch` closure; the first search call about 0.4 ms;
+search and JSON about 0.7 ms. The surface code is not slow when warm
+(0.66 ms for the same request). The self time at the first use is most
+likely V8 compiling each Wasm function at its first call; this is not
+proven, and smaller code did not reduce it much. No schema is built and
+no regular expression runs on a call path. The first `translate` builds
+the term order once (1.7 ms). **The target of a median of 6.5 ms is not
+reached.**
+
+Before the merge (ticket 03 alone, 1,081,006 B module), the first
+`/api/v1/terms` was 7.15–8.52 ms, median 7.80; `/api/v1/openapi.json`
+2.84–3.10 ms warm. **The first request of an isolate on the agent surface
+stays below 10 ms on this machine, but not with much margin; a Cloudflare
+machine is slower.** Not measured: a deployed Worker.

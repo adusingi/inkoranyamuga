@@ -47,7 +47,7 @@ thread_local! {
 
 /// The current stored index: from the cache, or from D1 with the I/O of
 /// this request.
-async fn load(env: &Env) -> Result<Rc<Index>, LoadProblem> {
+pub(crate) async fn load(env: &Env) -> Result<Rc<Index>, LoadProblem> {
     let cache = INDEX.with(Cache::clone);
     let fetch = || async {
         let db = env.d1("DB").map_err(|_| LoadProblem::Storage)?;
@@ -72,31 +72,39 @@ async fn load(env: &Env) -> Result<Rc<Index>, LoadProblem> {
     cache.get_or_load(fetch, |rows| chunks::index(&rows)).await
 }
 
-async fn reply(req: &Request, env: &Env) -> worker::Result<(Reply, bool)> {
+/// The dictionary, then the answer of `route`.
+async fn answer(route: &routes::Route, env: &Env) -> Reply {
+    let index = load(env).await;
+    if let Err(problem) = &index {
+        // The log names the step; the client gets the generic body.
+        console_error!("dictionary load failed: {problem}");
+    }
+    routes::answer(route, index.as_deref().ok())
+}
+
+/// The reply, whether it is for a HEAD, and its `Retry-After`.
+async fn reply(req: &Request, env: &Env) -> worker::Result<(Reply, bool, Option<u32>)> {
     let url = req.url()?;
     // `Request::method` maps an unknown method to GET; read the real one.
     let method = req.inner().method();
-    let authorization = req.headers().get("authorization")?;
-    let x_api_key = req.headers().get("x-api-key")?;
     let request = routes::Request {
         method: &method,
         path: url.path(),
         query: url.query().unwrap_or(""),
-        authorization: authorization.as_deref(),
-        x_api_key: x_api_key.as_deref(),
     };
+    let mut retry_after = None;
     let reply = match routes::plan(&request) {
         Plan::Reply(reply) => reply,
-        Plan::Load(route) => {
-            let index = load(env).await;
-            if let Err(problem) = &index {
-                // The log names the step; the client gets the generic body.
-                console_error!("dictionary load failed: {problem}");
+        Plan::Load(route) => answer(&route, env).await,
+        Plan::Key(route) => match crate::kit_glue::legacy(req, env).await? {
+            Ok(()) => answer(&route, env).await,
+            Err(refused) => {
+                retry_after = refused.retry_after;
+                refused.reply
             }
-            routes::answer(&route, index.as_deref().ok())
-        }
+        },
     };
-    Ok((reply, method == "HEAD"))
+    Ok((reply, method == "HEAD", retry_after))
 }
 
 /// A web page (see [`crate::pages`]).
@@ -110,6 +118,10 @@ async fn page(page: &Page, req: &Request, env: &Env) -> worker::Result<Response>
         query: url.query().unwrap_or(""),
         origin: &origin,
     };
+    // The site limit first: a refused page loads no dictionary.
+    if let Err(seconds) = crate::kit_glue::page_limit(req, env).await? {
+        return page_response(pages::too_many(&request, seconds), &method);
+    }
     let index = if page.needs_index() {
         let index = load(env).await;
         if let Err(problem) = &index {
@@ -119,7 +131,11 @@ async fn page(page: &Page, req: &Request, env: &Env) -> worker::Result<Response>
     } else {
         None
     };
-    let reply = pages::render(page, &request, index.as_deref());
+    page_response(pages::render(page, &request, index.as_ref()), &method)
+}
+
+/// A page answer as a response; a HEAD gets no body.
+fn page_response(reply: pages::PageReply, method: &str) -> worker::Result<Response> {
     let body = if method == "HEAD" {
         String::new()
     } else {
@@ -135,6 +151,11 @@ async fn page(page: &Page, req: &Request, env: &Env) -> worker::Result<Response>
 /// Every request.
 #[event(fetch)]
 async fn fetch(req: Request, env: Env, _ctx: Context) -> worker::Result<Response> {
+    // The agent surface first: its paths are outside `/api/` too
+    // (`/mcp`, `/llms.txt`, …), and every method of them is its own.
+    if crate::surface::is_surface(req.path().as_str()) {
+        return crate::kit_glue::surface(req, &env).await;
+    }
     let found = req
         .url()
         .ok()
@@ -142,11 +163,11 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> worker::Result<Response
     if let Some(found) = found {
         return page(&found, &req, &env).await;
     }
-    let (reply, head) = match reply(&req, &env).await {
+    let (reply, head, retry_after) = match reply(&req, &env).await {
         Ok(found) => found,
         Err(_) => {
             console_error!("request failed in the runtime");
-            (Reply::error(500, "Internal error"), false)
+            (Reply::error(500, "Internal error"), false, None)
         }
     };
     let mut response = if head {
@@ -158,5 +179,10 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> worker::Result<Response
     response
         .headers_mut()
         .set("content-type", "application/json")?;
+    if let Some(seconds) = retry_after {
+        response
+            .headers_mut()
+            .set("retry-after", &seconds.to_string())?;
+    }
     Ok(response)
 }

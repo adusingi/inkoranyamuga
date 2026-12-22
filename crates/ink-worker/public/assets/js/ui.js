@@ -8,7 +8,7 @@
   const store = (key, value) => {
     try {
       window.localStorage.setItem(key, value);
-    } catch (e) {
+    } catch {
       // Storage blocked: the choice lasts for this page only.
     }
   };

@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "crates/*/build/**",
     "crates/*/.wrangler/**",
     "crates/*/node_modules/**",
+    // Cargo output (`cargo doc` writes JavaScript there; git-ignored).
+    "target/**",
   ]),
 ]);
 

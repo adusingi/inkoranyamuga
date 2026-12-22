@@ -1,0 +1,13 @@
+{
+  "name": "ink-worker-conformance",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "The official MCP TypeScript client calls the four tools of the Worker.",
+  "scripts": {
+    "mcp": "node mcp_client.mjs"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0"
+  }
+}

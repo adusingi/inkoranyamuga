@@ -8,14 +8,16 @@
 
   <section class="doc-section">
     <h2 class="doc-h2">Status codes</h2>
-    <div class="doc-body">{% include "docs/status_table.html" %}</div>
+    <div class="doc-body"><p>The statuses of <code class="inline-code">/api/v1</code>, MCP and UTCP:</p>{% include "docs/status_table.html" %}</div>
   </section>
 
   <section class="doc-section">
     <h2 class="doc-h2">Error bodies</h2>
     <div class="doc-body">
-      <p>The errors of <code class="inline-code">/api/v1</code> are described in <a href="/api/v1/openapi.json" class="text-link">/api/v1/openapi.json</a>. The legacy routes answer with these bodies:</p>
-      {% call m::code_tabs(legacy_errors, "errors", "plain") %}{% endcall %}
+      <p>An error of <code class="inline-code">/api/v1</code> has the body <code class="inline-code">{"success": false, "error": {"code": …, "message": …}}</code>; the code is in the table above. A 401 also has a <code class="inline-code">WWW-Authenticate</code> header, and a 429 a <code class="inline-code">Retry-After</code> header. <a href="/api/v1/openapi.json" class="text-link">/api/v1/openapi.json</a> describes them too.</p>
+      {% call m::code_tabs(v1_errors, "errors", "plain") %}{% endcall %}
+      <p>The legacy routes keep the bodies of the first version:</p>
+      {% call m::code_tabs(legacy_errors, "legacy-errors", "plain") %}{% endcall %}
     </div>
   </section>
 </div>

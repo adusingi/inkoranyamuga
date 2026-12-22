@@ -1,9 +1,12 @@
-//! The access numbers that the pages state: the decisions D6, D8 and N2 of
-//! `docs/rust-migration/map.md`. The pages read them from here only, so the
-//! text never disagrees with itself.
-//!
-//! Ticket 03 enforces these limits. When its constants exist, this module
-//! takes them from there instead of repeating them.
+//! The access numbers and the tool names that the pages state. They come
+//! from the code that enforces them: the rate-limit levels of
+//! [`crate::caller`], the result limits of `ink_tools::Limits`, the page
+//! sizes of `ink_core` and the tools of `ink_tools::REGISTRY`. Nothing is
+//! repeated here.
+
+use ink_tools::{Limits, REGISTRY};
+
+use crate::caller;
 
 /// One kind of caller and what it may do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -14,33 +17,44 @@ pub struct Tier {
     pub max_results: u32,
 }
 
-/// Without a key (D6).
+/// Without a key (map decision D6).
 pub const ANONYMOUS: Tier = Tier {
-    per_minute: 30,
-    max_results: 20,
+    per_minute: caller::ANONYMOUS.limit(),
+    max_results: Limits::ANONYMOUS.max,
 };
 
 /// With a free key (D6).
 pub const WITH_KEY: Tier = Tier {
-    per_minute: 120,
-    max_results: 100,
+    per_minute: caller::KEY.limit(),
+    max_results: Limits::KEY.max,
 };
 
-/// The legacy routes `/api/terms*` and `/api/domains`: requests per minute
-/// for one key (D8).
-pub const LEGACY_PER_MINUTE: u32 = 30;
+/// Requests per minute for one key on the legacy routes (D8).
+pub const LEGACY_PER_MINUTE: u32 = caller::LEGACY.limit();
 
-/// The largest `limit` of the legacy routes, as today (`src/lib/search.ts`).
-pub const LEGACY_MAX_RESULTS: u32 = 100;
+/// The largest `limit` of the legacy routes, as `search.ts`.
+pub const LEGACY_MAX_RESULTS: u32 = ink_core::MAX_LIMIT;
 
-/// The page size of the legacy routes and of the site search.
-pub const DEFAULT_LIMIT: u32 = 20;
+/// Requests per minute for one client over the pages and the API
+/// together (N2).
+pub const SITE_PER_MINUTE: u32 = caller::SITE.limit();
 
-/// The tools of the agent surface (D7), in the order of the docs.
-pub const TOOLS: [&str; 4] = ["search_terms", "get_term", "list_domains", "translate_term"];
+/// The `Retry-After` of a refusal: the period of the level, the longest
+/// wait until a new minute starts (crate `rate-limit`).
+pub const RETRY_AFTER_SECS: u32 = caller::ANONYMOUS.period().seconds();
 
-// A key gives more than no key; the site search shows one page of the
-// anonymous size.
-const _: () = assert!(WITH_KEY.per_minute > ANONYMOUS.per_minute);
-const _: () = assert!(WITH_KEY.max_results > ANONYMOUS.max_results);
+/// The page size of the legacy routes, of `/api/v1` and of the site.
+pub const DEFAULT_LIMIT: u32 = ink_core::DEFAULT_LIMIT;
+
+/// The tools of the agent surface (D7), in the order of the registry.
+pub fn tools() -> Vec<&'static str> {
+    REGISTRY.tools.iter().map(|t| t.name).collect()
+}
+
+// The pages say "per minute": every level counts a minute.
+const _: () = assert!(caller::SITE.period().seconds() == 60);
+const _: () = assert!(caller::ANONYMOUS.period().seconds() == 60);
+const _: () = assert!(caller::KEY.period().seconds() == 60);
+const _: () = assert!(caller::LEGACY.period().seconds() == 60);
+// The site search shows one page of the anonymous size.
 const _: () = assert!(DEFAULT_LIMIT == ANONYMOUS.max_results);

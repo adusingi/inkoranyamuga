@@ -10,6 +10,9 @@
 // Usage: node scripts/cpu-profile.mjs <inspector ws url> <url>...
 // With CPU_PROFILE_OUT=<file>, the profile of the first URL is written
 // there (open it in the devtools, or sum it with scripts/profile-top.mjs).
+// CPU_PROFILE_AT=<n> writes the profile of the URL at index n instead, for
+// example the first call of a route after another request loaded the
+// dictionary.
 import { writeFileSync } from "node:fs";
 
 const [ws, ...urls] = process.argv.slice(2);
@@ -69,7 +72,8 @@ function cpu(profile) {
 
 await send("Profiler.enable");
 await send("Profiler.setSamplingInterval", { interval: 50 });
-for (const url of urls) {
+const profiled = Number(process.env.CPU_PROFILE_AT ?? 0);
+for (const [at, url] of urls.entries()) {
   await send("Profiler.start");
   const started = performance.now();
   const response = await fetch(url);
@@ -79,9 +83,8 @@ for (const url of urls) {
   await new Promise((resolve) => setTimeout(resolve, 50));
   const { result } = await send("Profiler.stop");
   const t = cpu(result.profile);
-  if (process.env.CPU_PROFILE_OUT && url === urls[0] && !globalThis.written) {
+  if (process.env.CPU_PROFILE_OUT && at === profiled) {
     writeFileSync(process.env.CPU_PROFILE_OUT, JSON.stringify(result.profile));
-    globalThis.written = true;
   }
   console.log(
     `${response.status}\t${body.length} B\twall ${wall.toFixed(1)} ms\tCPU ${t.busy.toFixed(2)} ms` +

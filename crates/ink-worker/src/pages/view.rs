@@ -159,25 +159,6 @@ pub mod json {
     pub fn domains(index: &Index) -> String {
         body::domains(index.domains())
     }
-
-    /// The array of `/api/domains` without its `{"data": …}`.
-    pub fn domain_list(index: &Index) -> String {
-        let all = domains(index);
-        all.strip_prefix("{\"data\":")
-            .and_then(|rest| rest.strip_suffix('}'))
-            .map_or_else(|| all.clone(), str::to_owned)
-    }
-
-    /// The entries whose English or French term is `term`, as a JSON
-    /// array of rows of `/api/terms/{id}`.
-    pub fn translate(index: &Index, term: &str) -> String {
-        let rows: Vec<String> = index
-            .translate(term)
-            .iter()
-            .map(|e| body::entry(index, e))
-            .collect();
-        format!("[{}]", rows.join(","))
-    }
 }
 
 #[cfg(test)]
