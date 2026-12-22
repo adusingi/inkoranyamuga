@@ -117,8 +117,7 @@
         {
           "binding": "DB",
           "database_name": "inkoranyamuga",
-          // Placeholder until the database is made (docs/RUNBOOK-CUTOVER.md, B1).
-          "database_id": "REPLACE-WITH-THE-PRODUCTION-D1-ID",
+          "database_id": "15fcffa9-7732-4bd1-b6a3-045315eff284",
           "migrations_dir": "migrations"
         }
       ],
