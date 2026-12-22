@@ -2,10 +2,11 @@
 type: Readme
 title: ink-core
 description: Dictionary types and trigram search of Inkoranyamuga, with the same results as the PostgreSQL pg_trgm search of the Next.js app.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T11:29:14+09:00" }
 ---
 
 # ink-core
+
+Maintained by adusingi. AI tools wrote much of the code.
 
 Loads `data/dictionary.json` and searches it in memory. The results are the
 results of `src/lib/search.ts` on PostgreSQL 16 (`postgres:16-alpine`):

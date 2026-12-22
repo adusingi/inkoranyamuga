@@ -2,10 +2,11 @@
 type: Readme
 title: Dictionary data folder
 description: The dictionary entries as JSON, parsed from the RCHA publication.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T09:58:55+09:00" }
 ---
 
 # Dictionary data
+
+Maintained by adusingi. AI tools wrote much of the code.
 
 `dictionary.json` holds the 1,356 entries of *Inkoranyamuga y'ikoranabuhanga*
 (2026), which the Rwanda Cultural Heritage Academy (RCHA) published as a PDF.

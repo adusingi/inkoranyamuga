@@ -2,10 +2,11 @@
 type: Readme
 title: Inkoranyamuga
 description: Unofficial, searchable web edition and REST API of RCHA's Kinyarwanda IT terminology dictionary.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T09:58:55+09:00" }
 ---
 
 # Inkoranyamuga
+
+Maintained by adusingi. AI tools wrote much of the code.
 
 Inkoranyamuga is a search website and a REST API for the Kinyarwanda IT
 terminology dictionary *Inkoranyamuga y'ikoranabuhanga* (2026). The
