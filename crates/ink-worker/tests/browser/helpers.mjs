@@ -49,5 +49,11 @@ export async function codeFor(to) {
   throw new Error(`no code for ${to}`);
 }
 
-/** A client address of its own, so that tests never share a limit. */
-export const clientAddress = () => `198.51.100.${10 + Math.floor(Math.random() * 200)}`;
+/** A client address of its own, so that tests never share a limit: a
+ * random /64 of the IPv6 documentation prefix (the limits count a /64),
+ * never an address of scripts/e2e-accounts.sh, which can run first on
+ * the same local state. */
+export const clientAddress = () => {
+  const part = () => Math.floor(Math.random() * 0x10000).toString(16);
+  return `2001:db8:${part()}:${part()}::1`;
+};

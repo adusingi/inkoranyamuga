@@ -128,8 +128,10 @@ test('the confirm button waits for a user action, and works without JavaScript',
   await noScript.page.waitForURL(`${BASE}/get-api-key`);
   assert.ok(await noScript.page.locator('h1:has-text("Your API keys")').isVisible());
   await noScript.context.close();
-  assert.ok(referers.length > 0, 'the requests carry a Referer');
-  for (const referer of referers) assert.equal(referer, `${BASE}/`, 'only the origin');
+  // The confirm page sends only the origin; later pages send their own
+  // address, which has no query string.
+  assert.ok(referers.includes(`${BASE}/`), 'the confirm page sends only the origin');
+  for (const referer of referers) assert.ok(!referer.includes('?'), `no query string: ${referer}`);
 });
 
 test('a refused contact message keeps the text and moves the focus to the field', { skip: !https }, async () => {
