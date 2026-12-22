@@ -39,8 +39,8 @@ fn inside_repository(path: &Path) -> Result<bool, String> {
     Ok(parent.starts_with(&root))
 }
 
-/// `import-keys`: reads the export, writes the SQL (mode 0600 on Unix),
-/// and reports counts.
+/// `import-keys`: reads the export, writes the SQL to a new file (mode
+/// 0600 on Unix; an existing file is refused), and reports counts.
 fn import_keys(export: &Path, out: &Path) -> Result<String, String> {
     for path in [export, out] {
         if inside_repository(path)? {
@@ -52,13 +52,18 @@ fn import_keys(export: &Path, out: &Path) -> Result<String, String> {
     }
     let csv = std::fs::read_to_string(export).map_err(|e| format!("{}: {e}", export.display()))?;
     let found = import::import(&csv)?;
+    // A new file only: the mode applies only when the file is made, and an
+    // existing file could be readable by others or hold other data.
     let mut options = std::fs::OpenOptions::new();
-    options.write(true).create(true).truncate(true);
+    options.write(true).create_new(true);
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    let mut file = options
-        .open(out)
-        .map_err(|e| format!("{}: {e}", out.display()))?;
+    let mut file = options.open(out).map_err(|e| match e.kind() {
+        std::io::ErrorKind::AlreadyExists => {
+            format!("{}: the file exists; give a new file", out.display())
+        }
+        _ => format!("{}: {e}", out.display()),
+    })?;
     std::io::Write::write_all(&mut file, found.sql.as_bytes())
         .map_err(|e| format!("{}: {e}", out.display()))?;
     Ok(format!("{}: {}", out.display(), found.report()))
@@ -117,6 +122,7 @@ fn main() -> ExitCode {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used, reason = "tests")]
 mod tests {
     use super::*;
 
@@ -128,5 +134,34 @@ mod tests {
         assert_eq!(inside_repository(&outside), Ok(false));
         let refused = import_keys(&outside, &root().join("target/keys.sql"));
         assert!(refused.is_err_and(|e| e.contains("refused inside the repository")));
+    }
+
+    #[test]
+    fn the_output_is_a_new_file_of_mode_0600_and_an_existing_one_is_refused() {
+        let dir = std::env::temp_dir().join(format!("ink-import-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let export = dir.join("export.csv");
+        std::fs::write(
+            &export,
+            "key_hash,key_prefix,name,email,created_at,revoked_at\n",
+        )
+        .unwrap();
+        let existing = dir.join("old.sql");
+        std::fs::write(&existing, "kept").unwrap();
+        let refused = import_keys(&export, &existing);
+        assert!(
+            refused.is_err_and(|e| e.contains("exists")),
+            "an existing file"
+        );
+        assert_eq!(std::fs::read_to_string(&existing).unwrap(), "kept");
+        let new = dir.join("new.sql");
+        assert!(import_keys(&export, &new).is_ok());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&new).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600);
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
