@@ -5,7 +5,7 @@ description: Continuous integration, a workers.dev preview, measurements on a de
 x-wayfinder-type: task
 x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["05", "09"]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T17:38:11+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T18:06:47+09:00" }
 ---
 
 # 06 — CI, preview and comparison with production
@@ -23,7 +23,7 @@ Part of [the map](../map.md).
 ## Done when
 
 - [ ] The comparison report has no difference, or each difference is listed and accepted by the owner
-- [ ] The CPU numbers are below 10 ms, or the owner accepted another plan
+- [x] The CPU numbers are below 10 ms, or the owner accepted another plan (above 10 ms; the owner accepted it, see "CPU time on Cloudflare")
 - [ ] The owner confirmed that the emails arrived
 
 ## Outcome
@@ -70,3 +70,20 @@ the CPU time of a deployed Worker; the real emails.
 All checks run again: formatting, clippy native and wasm32, audit, deny, documentation, 235 tests, configuration and script tests, the deploy dry-run of both environments, `e2e.sh` 74 of 74, `e2e-agent.sh` 77 and 2 checks, the smoke test in both modes 49 of 49, the MCP and UTCP clients, accounts 114 of 114, browser tests 26 of 26, Next.js lint and types. `actionlint` has one note, on `deploy.yml`, which this ticket does not change and ticket 07 edits. The workflow did not run on GitHub yet.
 
 The rule in the Cloudflare zone is replaced by daily limits in the code (ticket 07, step 3).
+
+### CPU time on Cloudflare (2026-12-22)
+
+The preview is deployed (Workers Free plan, limit 10 ms for one request). `scripts/cpu-remote.mjs`, a new deploy before each first request; `cpuTime` comes in whole milliseconds.
+
+| Route | First request, median of 2 | First, maximum | Warm, median | Warm, maximum |
+| --- | --- | --- | --- | --- |
+| `/?q=computer` | 29 | 32 | 8 | 29 |
+| `/api/internal/terms` | 37 | 64 | 4 | 28 |
+| `/api/v1/terms` | 43 | 58 | 4 | 14 |
+| `/api/v1/translate` | 47 | 60 | 9 | 16 |
+| `/mcp` | 58 | 63 | 5 | 9 |
+| `/api-docs/reference/get-term` | 74 | 77 | 2 | 5 |
+
+The target of 10 ms is not reached: the first request of an isolate is far above it, and some warm requests are above it too. All 96 requests got a 200, and no event had the outcome `exceededCpu`. Cloudflare allows an infrequent request over the limit and stops a Worker that is over it often (error 1102).
+
+**Decision of the owner, 2026-12-22:** stay on the Free plan for the release, monitor the CPU time after it (ticket 07), and take the paid plan when more requests go above 10 ms.
