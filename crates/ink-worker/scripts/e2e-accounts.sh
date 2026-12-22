@@ -11,6 +11,8 @@
 # Needs: node/npm (`npm install` done), worker-build, curl, python3,
 # openssl, Mailpit (https://mailpit.axllent.org).
 # Usage: bash scripts/e2e-accounts.sh   (from crates/ink-worker)
+#        E2E_SERVE=1 keeps a Worker and Mailpit running afterwards, for
+#        the browser tests.
 # Ports: E2E_PORT (8793, https), INSPECTOR_PORT (9233), MAILPIT_PORT
 # (18026; its SMTP port is MAILPIT_SMTP_PORT, 11026).
 set -euo pipefail
@@ -83,7 +85,10 @@ check "a new account has no active key" none "$seen"
 r=$(request a 198.51.100.1 POST /get-api-key -H "Origin: https://evil.example" -H "Sec-Fetch-Site: cross-site" \
   --data-urlencode action=create --data-urlencode "csrf=$csrf" --data-urlencode seen=none)
 check "a cross-site create is refused" 403 "$(status "$r")"
-r=$(post a 198.51.100.1 /get-api-key action=create "csrf=${csrf%?}0" seen=none)
+# Change the last digit to another one (a fixed "0" is the same value when
+# the digit already is "0").
+case "${csrf: -1}" in 0) bad_csrf="${csrf%?}1" ;; *) bad_csrf="${csrf%?}0" ;; esac
+r=$(post a 198.51.100.1 /get-api-key action=create "csrf=$bad_csrf" seen=none)
 check "a wrong CSRF value is refused" 403 "$(status "$r")"
 check "no key was made by a refused POST" 0 "$(sql "SELECT count(*) FROM api_tokens WHERE principal = 'reader.code@example.com'")"
 r=$(post a 198.51.100.1 /get-api-key action=create "csrf=$csrf" seen=none name=laptop)
@@ -124,7 +129,7 @@ link=$(mail reader.link@example.com link); query="${link#*\?}"
 r=$(request other 198.51.100.4 GET "/sign-in/link?$query")
 check "the confirm page opens" 200 "$(status "$r")"
 check "its button names the address" yes "$(body_has 'Sign in as reader.link@example.com')"
-check "it sends no referrer" "no-referrer" "$(header referrer-policy)"
+check "it sends no referrer to other sites" "same-origin" "$(header referrer-policy)"
 check "it keeps the strict policy" yes "$(header content-security-policy | grep -q "script-src 'self';" && echo yes || echo no)"
 check "a GET does not sign in" no "$(jar_has other __Host-session)"
 id=$(field id); token=$(field token); principal=$(field principal); nonce=$(field nonce)

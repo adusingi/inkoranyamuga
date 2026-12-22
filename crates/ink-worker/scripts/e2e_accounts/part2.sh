@@ -86,3 +86,11 @@ check "the Worker log holds no code, token, key, address or query string" 0 "$le
 check "the log names the missing provider" yes "$(grep -q 'sign-in: no mail provider' <<< "$logs" && echo yes || echo no)"
 
 echo "All $PASS checks passed."
+
+# E2E_SERVE=1: keep a Worker with Mailpit running for the browser tests
+# (`BASE_URL=https://localhost:8793 npm run test:browser`) until stopped.
+if [ "${E2E_SERVE:-0}" = 1 ]; then
+  start_worker "$WORK/vars"
+  echo "Serving $ORIGIN with Mailpit on $MAILPIT; stop with Ctrl-C."
+  wait
+fi

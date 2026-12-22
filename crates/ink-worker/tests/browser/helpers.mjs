@@ -13,7 +13,8 @@ export const launch = () => chromium.launch();
  * every console error in the returned `errors` list.
  */
 export async function openPage(browser, options = {}) {
-  const context = await browser.newContext(options);
+  // `wrangler dev --local-protocol https` has a local certificate.
+  const context = await browser.newContext({ ignoreHTTPSErrors: true, ...options });
   const page = await context.newPage();
   const errors = [];
   page.on('console', (message) => {
@@ -30,3 +31,23 @@ export async function openPage(browser, options = {}) {
   }
   return { context, page, errors };
 }
+
+/** Mailpit of the accounts tests (scripts/e2e-accounts.sh starts one). */
+export const MAILPIT = process.env.MAILPIT_URL || 'http://127.0.0.1:18026';
+
+/** The 6-digit code of the newest mail to `to`, waiting up to 10 s. */
+export async function codeFor(to) {
+  for (let i = 0; i < 50; i += 1) {
+    const found = await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${to}`)}`)).json();
+    if (found.messages?.length) {
+      const message = await (await fetch(`${MAILPIT}/api/v1/message/${found.messages[0].ID}`)).json();
+      const match = message.Text.match(/^(\d{6})$/m);
+      if (match) return match[1];
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`no code for ${to}`);
+}
+
+/** A client address of its own, so that tests never share a limit. */
+export const clientAddress = () => `198.51.100.${10 + Math.floor(Math.random() * 200)}`;
