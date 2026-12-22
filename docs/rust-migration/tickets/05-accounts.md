@@ -3,9 +3,9 @@ type: Ticket
 title: "05 — Accounts, API keys and contact form"
 description: Sign-in with the kit, self-service API keys, import of the old keys with their owners, and the contact form.
 x-wayfinder-type: task
-x-wayfinder-status: claimed
+x-wayfinder-status: resolved
 x-wayfinder-blocked-by: ["03", "04"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T16:35:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T16:46:26+09:00" }
 ---
 
 # 05 — Accounts, API keys and contact form
@@ -26,7 +26,7 @@ Part of [the map](../map.md).
 
 - [x] An end-to-end script with Mailpit covers sign-in by code and by link, make, use, replace and revoke a key, sign-out and the contact form
 - [x] An imported key works on `/api/terms`; its owner signs in and sees it; another address does not see it
-- [ ] A fresh agent reviewed the product part of sign-in and keys, and the fixes
+- [x] A fresh agent reviewed the product part of sign-in and keys, and the fixes
 
 ## Outcome
 
@@ -96,3 +96,13 @@ Differences from the kit, for the CTO session:
 Not verified: a deployed Worker, the rate limiting rule of the zone (its
 limits depend on the plan), a real ZeptoMail send and how ZeptoMail
 treats reply-to, the CPU time of a sign-in or a key creation.
+
+### CTO review
+
+All checks run again on the corrected branch: formatting, clippy native and wasm32, audit, documentation, 225 tests, `scripts/e2e.sh` 74 of 74, `scripts/e2e-agent.sh` 77 and 2 checks, the official MCP and UTCP clients, `scripts/e2e-accounts.sh` 100 of 100 with a real Mailpit, browser tests 26 of 26, Next.js lint and types. A sign-in by hand at two widths, with the email: correct.
+
+CPU of the first `/api/v1/terms` request of a new isolate, old and new build in turns on a quiet computer (12 rounds each): median 7.92 ms before this ticket and 7.83 ms after it, maximum 9.17 and 8.78 ms. The higher numbers of the Outcome came from a busy computer.
+
+Two reviews by agents that did not write the code: [the first](../reviews/05-accounts.md) found one Medium and four Low, all corrected; [the second](../reviews/05-accounts-fixes.md) found them closed and said "merge". Its three Low findings: N1 is written in `ACCOUNTS.md` as an accepted limit; N2 and N3 (order and check of the key import, key changes between the export and the switch) are part of the Cloudflare runbook of ticket 06.
+
+For the kit: a client key for a network, a guarded replace of a key, and the referrer policy of the confirm page.

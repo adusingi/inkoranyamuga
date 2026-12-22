@@ -2,7 +2,7 @@
 type: Reference
 title: ink-worker accounts
 description: Sign-in by email (6-digit code or link), the API key page, the contact form and the key import of the Worker, with the order of the checks, the settings, what is logged, and every place where it differs from the Next.js app or from the kit README.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T16:30:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T16:46:26+09:00" }
 ---
 
 # ink-worker accounts
@@ -158,6 +158,12 @@ names no term count.
 
 ## Known limits
 
+- **Mail volume.** The limits count per minute, not per day. One IPv6 /48
+  can still cause about 43,000 sign-in emails a day (30 a minute; at most
+  50 a day to one address), and more when it reaches several Cloudflare
+  locations. Two clients of a shared /48 can use up its 30 a minute, and
+  then nobody of that /48 can sign in or send a message for that time.
+  The rule in the zone (`docs/RUNBOOK-ACCOUNTS.md`) is the second wall.
 - **Two creates at the same time.** The guard (`seen`) reads the list,
   then the create batch runs: two steps. Two equal `POST`s at the same
   moment can both pass it; the later batch then revokes the key of the

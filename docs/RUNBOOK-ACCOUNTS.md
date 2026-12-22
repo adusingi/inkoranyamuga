@@ -2,7 +2,7 @@
 type: Runbook
 title: RUNBOOK — accounts in the Worker (sign-in, keys, contact)
 description: Settings, secrets, local set-up, the import of the old API keys with its check, logs that must stay off for sign-in, and the rate limiting rule in the Cloudflare zone, for the account part of the Rust Worker.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T16:30:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T16:46:26+09:00" }
 ---
 
 # RUNBOOK — accounts in the Worker
@@ -75,8 +75,8 @@ still holds the token.
 ## A second wall: a rate limiting rule in the zone
 
 The Worker limits `POST /sign-in` and `POST /contact` per client and per
-IPv6 /48 (`ACCOUNTS.md`). The owner can add a Cloudflare rate limiting
-rule in the zone as a second wall in front of the Worker (dashboard:
+IPv6 /48 (`ACCOUNTS.md`). Before the domain goes live, there must be a
+Cloudflare rate limiting rule in the zone as a second wall in front of the Worker (dashboard:
 Security, rate limiting rules): the expression matches the method
 `POST` and the paths `/sign-in` and `/contact`, counted by IP, with
 the period, the requests per period and the duration that the plan
