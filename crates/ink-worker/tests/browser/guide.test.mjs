@@ -19,7 +19,10 @@ before(async () => {
 });
 after(async () => { await browser.close(); });
 
-const TITLES = ['Start', 'Get an API key', 'Use the REST API', 'Connect your agent', 'Explain a concept'];
+const TITLES = [
+  'Start', 'Get an API key', 'Use the REST API', 'Connect your agent',
+  'Check a translation', 'Explain a concept', 'Suggest terms while a person types',
+];
 
 async function open(path, { width = 1440, size = 'large', js = true } = {}) {
   const opened = await openPage(browser, { viewport: { width, height: 900 }, javaScriptEnabled: js });
@@ -49,7 +52,7 @@ test('the menu numbers the pages, marks the shown one, and Next and Back follow 
 });
 
 test('the first page has no Back, the last has no Next', async () => {
-  assert.ok(PAGES.length >= 5, `the sitemap has ${PAGES.length} guide pages`);
+  assert.ok(PAGES.length >= 7, `the sitemap has ${PAGES.length} guide pages`);
   const { page, context } = await open(PAGES[0]);
   assert.equal(await page.locator('.guide-pager .back-link').count(), 0);
   await page.goto(`${BASE}${PAGES[PAGES.length - 1]}`);
