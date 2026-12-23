@@ -1,6 +1,7 @@
 //! The web pages name only paths and parameters that the registry of
 //! `ink-tools` has: every `/api/v1` address in a page, its query
-//! parameters, and the parameter names of the endpoint pages.
+//! parameters, and the parameter and body field names of the endpoint
+//! pages.
 #![allow(clippy::unwrap_used, missing_docs, reason = "tests")]
 
 use std::rc::Rc;
@@ -80,7 +81,7 @@ fn problems(html: &str) -> Vec<String> {
             }
         }
     }
-    let known: Vec<&str> = REGISTRY
+    let mut known: Vec<String> = REGISTRY
         .tools
         .iter()
         .flat_map(|t| {
@@ -88,13 +89,24 @@ fn problems(html: &str) -> Vec<String> {
                 RestInput::Query(params) => params,
                 RestInput::JsonBody => &[],
             };
-            t.rest.path_params.iter().chain(query).map(|q| q.name)
+            t.rest
+                .path_params
+                .iter()
+                .chain(query)
+                .map(|q| q.name.to_owned())
         })
-        .chain(HEADERS)
+        .chain(HEADERS.map(str::to_owned))
         .collect();
+    for tool in REGISTRY.tools {
+        if matches!(tool.rest.input, RestInput::JsonBody) {
+            let schema = tool.input_schema();
+            let fields = schema.get("properties").and_then(|p| p.as_object());
+            known.extend(fields.into_iter().flat_map(|f| f.keys().cloned()));
+        }
+    }
     for part in text.split("<code class=\"param-name\">").skip(1) {
         let name = part.split('<').next().unwrap_or("");
-        if !known.contains(&name) {
+        if !known.iter().any(|k| k == name) {
             out.push(format!("the registry has no parameter {name}"));
         }
     }
@@ -129,7 +141,7 @@ fn every_api_page_names_only_paths_and_parameters_of_the_registry() {
         .filter(|path| path.starts_with("/api-docs") || path.starts_with("/guide"))
         .map(str::to_owned)
         .collect();
-    assert!(paths.len() >= 17, "{paths:?}");
+    assert_eq!(paths.len(), 20, "{paths:?}");
     paths.extend(["/", "/about", "/get-api-key"].map(str::to_owned));
     let found: Vec<String> = paths
         .iter()
@@ -149,6 +161,14 @@ fn the_endpoint_pages_list_the_parameters_of_their_tool() {
     assert!(get_term.contains("<code class=\"param-name\">id</code>"));
     let translate = page(&index, "/api-docs/reference/translate-term");
     assert!(translate.contains("<code class=\"param-name\">term</code>"));
+    let find = page(&index, "/api-docs/reference/find-terms");
+    assert!(find.contains("<code class=\"param-name\">text</code>"));
+    let check = page(&index, "/api-docs/reference/check-translation");
+    for name in ["source", "translation"] {
+        assert!(check.contains(&format!("<code class=\"param-name\">{name}</code>")));
+    }
+    let suggest = page(&index, "/api-docs/reference/suggest-terms");
+    assert!(suggest.contains("<code class=\"param-name\">prefix</code>"));
     let list = page(&index, "/api-docs/reference/list-terms");
     for name in ["q", "domain", "letter", "page", "limit"] {
         assert!(

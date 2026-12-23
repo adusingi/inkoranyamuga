@@ -55,6 +55,13 @@ pub fn get(target: &str) -> Request {
     Request::new("GET", "", target)
 }
 
+/// A REST `POST` with a JSON body.
+pub fn post(target: &str, body: &Value) -> Request {
+    Request::new("POST", "", target)
+        .with_header("content-type", "application/json")
+        .with_body(body.to_string())
+}
+
 pub fn mcp_call(name: &str, arguments: Value) -> Request {
     let body = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":name,"arguments":arguments}});
     Request::new("POST", "", "/mcp")

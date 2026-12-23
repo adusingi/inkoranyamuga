@@ -52,7 +52,7 @@ SQL or data.
 | `tests/recorded/production.json` | 35 answers of the old site, recorded before the cutover by `scripts/recorded/record.py` of the tag `nextjs-final`. |
 | `scripts/e2e.sh`, `scripts/cpu.sh` | End-to-end test and CPU measurement under `wrangler dev`. |
 | `scripts/e2e-agent.sh`, `scripts/e2e_agent.py` | Keys, limits and the agent surface under `wrangler dev`. |
-| `scripts/conformance.sh`, `scripts/conformance/` | The official MCP TypeScript client and python-utcp call the four tools. |
+| `scripts/conformance.sh`, `scripts/conformance/` | The official MCP TypeScript client and python-utcp call the seven tools. |
 | `scripts/cpu-profile.mjs`, `scripts/profile-top.mjs` | CPU time of each request from the V8 profiler; the time of each function in a kept profile. |
 | `scripts/preflight.sh`, `scripts/smoke.sh`, `scripts/compare.py`, `scripts/cpu-remote.mjs`, `scripts/deploy/` | Before and after a deploy to the `preview` or `production` environment ([RUNBOOK](../../docs/RUNBOOK.md), [RUNBOOK-CLOUDFLARE](../../docs/RUNBOOK-CLOUDFLARE.md)); tested by `npm run test:config` and `npm run test:scripts`. |
 

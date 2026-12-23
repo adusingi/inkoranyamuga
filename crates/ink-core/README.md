@@ -42,6 +42,7 @@ let same = ink_core::Index::from_stored(stored)?;
 | `Order::ExactFirst` (not in the old app): the entries with the query as headword, synonym, English or French term, by the key of `translate`, first; then the order above | `src/search.rs`, `src/exact.rs` |
 | JavaScript `trim()` for the query, domain and letter | `src/text.rs` |
 | `translate`: case, surrounding space, runs of white space and the quote forms of `normalizeQuotes` (and `'`) are ignored | `src/translate.rs` (`term_key`) |
+| `find_terms`, `check_translation`, `suggest` (not in the old app): the key of `translate` for a text, with the place of each character; a combining accent joins its letter, U+2010 and U+2011 are `-`, "Pare- feu" is "pare-feu", and the end marks of "Tripod," are left out. Whole words: letters, digits and accents; `-`, `–` and `.` between them join a word, an apostrophe ends it. The search uses the stored term order; about 70 terms with another key in a text are in a small list, made at the first call | `src/words.rs`, `src/sorted.rs`, `src/find.rs`, `src/check.rs`, `src/suggest.rs` |
 
 PostgreSQL returns equal headwords (and equal scores) in no fixed order. The
 crate orders them by entry id; the golden file used the same SQL with `e.id`

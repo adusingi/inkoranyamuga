@@ -2,7 +2,7 @@
 type: Spec
 title: PRD — Inkoranyamuga Online Dictionary
 description: Product requirements for the searchable Kinyarwanda IT terminology dictionary and its REST API.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T17:03:14+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T18:39:58+09:00" }
 ---
 
 # PRD.md — Inkoranyamuga Online Dictionary
@@ -113,6 +113,10 @@ A publicly accessible trilingual search interface backed by a REST API and agent
 - `GET /api/v1/terms/{id}` — single entry by `entry_id`
 - `GET /api/v1/domains` — list of domains
 - `GET /api/v1/translate?term=` — entries with exactly this English or French term
+- `POST /api/v1/find-terms` — the glossary terms of an English or French text (at most 2,000 characters, 50 terms)
+- `POST /api/v1/check-translation` — for each term of a source text, whether its Kinyarwanda translation has the headword or a synonym (`used` or `not_found`; `not_found` is not "wrong")
+- `GET /api/v1/suggest?prefix=` — at most 10 terms in the three languages for the beginning of a word (at least 2 characters)
+- The same seven tools for agents through MCP, UTCP, the A2A card and `llms.txt`
 - JSON responses. No key needed: 30 requests a minute and at most 20 results; with a free key, 120 and 100
 - The older routes `/api/terms`, `/api/terms/[id]` and `/api/domains` stay and need a key
 

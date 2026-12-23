@@ -34,7 +34,9 @@
   <div class="endpoint-aside">
     <div class="url-box">
       <div class="url-bar">{% call m::method(page.method) %}{% endcall %}<code class="url-text">{{ page.url }}</code><button type="button" class="code-copy" data-copy-text="{{ page.method }} {{ page.url }}">Copy</button></div>
+      {% if page.method == "GET" -%}
       <a href="{{ page.url }}" target="_blank" rel="noopener noreferrer" class="try-it">Try It →</a>
+      {% endif -%}
     </div>
     {% call m::code_tabs(page.samples, "lang", "panel") %}{% endcall %}
     {% if !page.responses.is_empty() -%}

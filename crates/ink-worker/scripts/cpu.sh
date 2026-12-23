@@ -15,7 +15,8 @@
 # V8 profile of each first request there (round-N.cpuprofile); with
 # CPU_PROFILE_AT=n, of the request at index n of the round.
 # CPU_STATE (default .wrangler/e2e/state) is the local D1; CPU_PATHS
-# (space-separated) replaces the requests of every round; CPU_FRESH_MINUTE=1
+# (space-separated) replaces the requests of every round (`/path|FILE`
+# is a POST of the JSON in FILE); CPU_FRESH_MINUTE=1
 # starts each round in a new minute, so that the anonymous limit (30 a
 # minute) never refuses a measured request.
 set -euo pipefail

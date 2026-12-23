@@ -195,7 +195,38 @@ def exact_first(origin, k):
     check("exact first: the legacy route keeps place 7", 6, ids.index(PASSWORD))
 
 
-AGENT_PATHS = ["/mcp", "/utcp", "/.well-known/agent-card.json", "/llms.txt", "/api/v1/openapi.json", "/api/v1/terms"]
+def jobs(origin):
+    """Ticket 14: the three jobs of an agent through REST and MCP, with the examples of the ticket."""
+    ip = "198.51.100.12"
+    text = "Enter your password to open the file."
+
+    def mcp(name, arguments):
+        call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments}}
+        return json.loads(send(origin, "/mcp", ip, MCP, "POST", json.dumps(call).encode())[1])["result"]["structuredContent"]
+
+    def rest(path, body=None):
+        if body is None:
+            return json.loads(send(origin, path, ip)[1])["data"]
+        headers = {"Content-Type": "application/json"}
+        return json.loads(send(origin, path, ip, headers, "POST", json.dumps(body).encode())[1])["data"]
+
+    for via, data in [("REST", rest("/api/v1/find-terms", {"text": text})), ("MCP", mcp("find_terms", {"text": text}))]:
+        got = [(t["term"], t["entries"][0]["headword_kin"]) for t in data["terms"]]
+        check(f"job 1, {via}: find_terms finds Password and File", [("Password", "Ijambo banga"), ("File", "Ifayiro")], got)
+    body = {"source": text, "translation": "Andika ijambo banga kugira ngo ufungure dosiye."}
+    for via, data in [("REST", rest("/api/v1/check-translation", body)), ("MCP", mcp("check_translation", body))]:
+        got = [(t["term"], t["status"]) for t in data["terms"]]
+        check(f"job 1, {via}: check_translation", [("Password", "used"), ("File", "not_found")], got)
+    for via, data in [("REST", rest("/api/v1/translate?term=firewall")), ("MCP", mcp("translate_term", {"term": "firewall"}))]:
+        m = data["matches"][0]
+        got = (m["headword_kin"], len(m["definition_kin"]) > 40, m["source_page"] is not None)
+        check(f"job 2, {via}: translate_term gives the headword, the definition and the page", ("Indindampuzanzira", True, True), got)
+    for via, data in [("REST", rest("/api/v1/suggest?prefix=pass&limit=3")), ("MCP", mcp("suggest_terms", {"prefix": "pass", "limit": 3}))]:
+        got = [s["headword_kin"] for s in data["suggestions"]]
+        check(f"job 3, {via}: suggest_terms gives Ijambo banga for pass", True, "Ijambo banga" in got)
+
+
+AGENT_PATHS = ["/mcp", "/utcp", "/.well-known/agent-card.json", "/llms.txt", "/api/v1/openapi.json", "/api/v1/terms", "/api/v1/find-terms"]
 
 
 def surface_routing(origin):
@@ -236,6 +267,7 @@ def main():
         surface_keys(origin, k)
         surface_misc(origin)
         exact_first(origin, k)
+        jobs(origin)
         surface_routing(origin)
         surface_limits(origin, k)
         page_limit(origin)

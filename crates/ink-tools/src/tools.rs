@@ -1,4 +1,4 @@
-//! The four tools. Each reads the dictionary of the request's
+//! The four tools of the glossary. Each reads the dictionary of the request's
 //! [`Glossary`] and checks what `schemars` limits only describe.
 
 use agent_surface::{Access, Effects, Param, ParamKind, Rest, Tool, ToolError};
@@ -12,7 +12,7 @@ use crate::types::{
 
 /// The longest `q` or `term`, in characters. The longest term of the
 /// dictionary has fewer than 120.
-const MAX_TEXT_CHARS: usize = 200;
+pub(crate) const MAX_TEXT_CHARS: usize = 200;
 
 /// The answer of `translate_term` when no entry has the term.
 const NO_MATCH: &str = "No entry has exactly this English or French term. \
@@ -79,11 +79,12 @@ const TERM: Param = Param {
     example: "computer",
 };
 
-/// `text`, or an error when it is longer than [`MAX_TEXT_CHARS`].
-fn text<'a>(name: &str, text: &'a str) -> Result<&'a str, ToolError> {
-    if text.chars().count() > MAX_TEXT_CHARS {
+/// `text`, or an error that names the field when it is longer than `max`
+/// characters.
+pub(crate) fn text<'a>(name: &str, text: &'a str, max: usize) -> Result<&'a str, ToolError> {
+    if text.chars().count() > max {
         return Err(ToolError::invalid(format!(
-            "{name} is longer than {MAX_TEXT_CHARS} characters"
+            "{name} is longer than {max} characters"
         )));
     }
     Ok(text)
@@ -105,7 +106,7 @@ impl Tool<Glossary> for SearchTerms {
 
     async fn call(backend: &Glossary, input: SearchInput) -> Result<SearchPage, ToolError> {
         let index = backend.index()?;
-        let q = text("q", input.q.as_deref().unwrap_or(""))?;
+        let q = text("q", input.q.as_deref().unwrap_or(""), MAX_TEXT_CHARS)?;
         if let Some(letter) = &input.letter
             && !(letter.len() == 1 && letter.as_bytes()[0].is_ascii_alphabetic())
         {
@@ -208,7 +209,7 @@ impl Tool<Glossary> for TranslateTerm {
 
     async fn call(backend: &Glossary, input: TranslateInput) -> Result<Translation, ToolError> {
         let index = backend.index()?;
-        let term = text("term", &input.term)?;
+        let term = text("term", &input.term, MAX_TEXT_CHARS)?;
         if term.trim().is_empty() {
             return Err(ToolError::invalid("term is empty"));
         }

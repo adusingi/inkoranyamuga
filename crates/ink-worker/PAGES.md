@@ -2,7 +2,7 @@
 type: Reference
 title: ink-worker web pages
 description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, the guide and its tested commands, the Entry ID and its copy button, the correction page of an entry, the look, fonts, security headers) and every place where they differ from the pages of the old app (tag nextjs-final), with the reason.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T17:03:14+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T18:39:58+09:00" }
 ---
 
 # ink-worker web pages
@@ -323,6 +323,13 @@ latte, with the same data, before ticket 12. The look changed in ticket 12
   "MCP and UTCP"), the legacy routes (new page "Legacy Routes") and
   `GET /api/v1/translate` (new page "Translate Term"). The numbers come
   from `src/pages/facts.rs`. The old addresses stay.
+- Ticket 14 added the group "Texts": "Find Terms" (`POST
+  /api/v1/find-terms`), "Check Translation" (`POST
+  /api/v1/check-translation`) and "Suggest Terms" (`GET
+  /api/v1/suggest`). A `POST` page lists the body fields of the input
+  schema, shows the request with its JSON body in five languages and the
+  real answers of `Registry::handle`, and has no "Try It" link (a link is
+  a `GET`). The API reference has 15 pages.
 - After the merge with ticket 03, the API pages were checked against the
   real answers and corrected: the path parameter is `{id}`, not
   `{entry_id}`; a list is `results` with `max_limit`, not `data`; a

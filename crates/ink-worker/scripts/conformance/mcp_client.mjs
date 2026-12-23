@@ -1,12 +1,20 @@
 // The official MCP TypeScript client against the Worker: in each mode it
-// lists the tools and calls all four, without a key and with one.
+// lists the tools and calls all seven, without a key and with one.
 //
 //   node mcp_client.mjs http://127.0.0.1:8791 [key]
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
 const base = (process.argv[2] ?? "http://127.0.0.1:8791").replace(/\/+$/, "");
 const key = process.argv[3];
-const TOOLS = ["get_term", "list_domains", "search_terms", "translate_term"];
+const TOOLS = [
+  "check_translation",
+  "find_terms",
+  "get_term",
+  "list_domains",
+  "search_terms",
+  "suggest_terms",
+  "translate_term",
+];
 
 function expect(condition, message) {
   if (!condition) throw new Error(message);
@@ -36,15 +44,32 @@ async function run(mode, withKey) {
     expect(found.matches[0].headword_kin === "Mudasobwa", "translate_term");
     const none = await call("translate_term", { term: "ordina" });
     expect(none.matches.length === 0 && none.note.includes("search_terms"), "translate_term without a match");
+    const text = "Enter your password to open the file.";
+    const terms = await call("find_terms", { text });
+    expect(terms.terms[0].entries[0].headword_kin === "Ijambo banga", "find_terms");
+    const checked = await call("check_translation", { source: text, translation: "Andika ijambo banga." });
+    expect(checked.terms[0].status === "used" && checked.not_found === 1, "check_translation");
+    const suggested = await call("suggest_terms", { prefix: "pass", limit: 3 });
+    expect(suggested.suggestions.some((s) => s.headword_kin === "Ijambo banga"), "suggest_terms");
     const version = client.getNegotiatedProtocolVersion();
-    console.log(`${JSON.stringify(mode)}${withKey ? " (key)" : ""}: protocol ${version}, 4 tools called`);
+    console.log(`${JSON.stringify(mode)}${withKey ? " (key)" : ""}: protocol ${version}, ${TOOLS.length} tools called`);
   } finally {
     await client.close();
   }
 }
 
+// The anonymous limit is 30 requests a minute for one client, and one run
+// sends about 12: each anonymous run after the first starts in a new minute.
+async function freshMinute() {
+  const wait = 61_000 - (Date.now() % 60_000);
+  await new Promise((resolve) => setTimeout(resolve, wait));
+}
+
 try {
-  for (const mode of ["auto", "legacy", { pin: "2026-07-28" }]) await run(mode, false);
+  for (const [at, mode] of ["auto", "legacy", { pin: "2026-07-28" }].entries()) {
+    if (at > 0) await freshMinute();
+    await run(mode, false);
+  }
   if (key) await run("auto", true);
   console.log("MCP OK");
 } catch (error) {

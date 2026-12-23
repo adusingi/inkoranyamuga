@@ -16,15 +16,81 @@ use crate::view::EntryView;
 /// replaces. The key writes all of them as `’`.
 pub(crate) const QUOTES: [char; 7] = ['\'', '‘', '’', '‚', '‛', '`', '´'];
 
+/// A character with each quote as `’`.
+fn quote(c: char) -> char {
+    if !c.is_ascii_alphanumeric() && QUOTES.contains(&c) {
+        '’'
+    } else {
+        c
+    }
+}
+
+/// The key form of one character that is not white space: its lower case,
+/// with each quote as `’`. [`term_key`] and the text key of `find_terms`
+/// (`words.rs`) both use it.
+pub(crate) fn fold(c: char) -> impl Iterator<Item = char> {
+    c.to_lowercase().map(quote)
+}
+
+/// The characters of [`term_key`], without allocation. One hand-written
+/// iterator, with a fast path for ASCII, because every comparison of a key
+/// (the term order, `translate`, `find_terms`, `suggest`) runs it.
+#[derive(Debug, Clone)]
+pub(crate) struct KeyChars<'a> {
+    rest: std::str::Chars<'a>,
+    /// The rest of a lower case of more than one character.
+    lower: Option<std::char::ToLowercase>,
+    /// The character after a space that was just given.
+    held: Option<char>,
+    started: bool,
+}
+
+impl Iterator for KeyChars<'_> {
+    type Item = char;
+
+    fn next(&mut self) -> Option<char> {
+        if let Some(c) = self.lower.as_mut().and_then(Iterator::next) {
+            return Some(quote(c));
+        }
+        self.lower = None;
+        let c = match self.held.take() {
+            Some(c) => c,
+            None => {
+                let mut space = false;
+                loop {
+                    let c = self.rest.next()?;
+                    if c.is_whitespace() {
+                        space = true;
+                    } else if space && self.started {
+                        self.held = Some(c);
+                        return Some(' ');
+                    } else {
+                        break c;
+                    }
+                }
+            }
+        };
+        self.started = true;
+        if c.is_ascii() {
+            return Some(quote(c.to_ascii_lowercase()));
+        }
+        let mut lower = c.to_lowercase();
+        let first = lower.next().unwrap_or(c);
+        if lower.len() > 0 {
+            self.lower = Some(lower);
+        }
+        Some(quote(first))
+    }
+}
+
 /// The characters of [`term_key`], without allocation.
-fn key_chars(term: &str) -> impl Iterator<Item = char> + '_ {
-    term.split_whitespace().enumerate().flat_map(|(i, word)| {
-        let space = (i > 0).then_some(' ');
-        let word = word.chars().flat_map(char::to_lowercase);
-        space
-            .into_iter()
-            .chain(word.map(|c| if QUOTES.contains(&c) { '’' } else { c }))
-    })
+pub(crate) fn key_chars(term: &str) -> KeyChars<'_> {
+    KeyChars {
+        rest: term.chars(),
+        lower: None,
+        held: None,
+        started: false,
+    }
 }
 
 /// The key of a term: lower case, no surrounding white space, each run of
@@ -73,7 +139,7 @@ impl Index {
     }
 
     /// The checked term order.
-    fn term_order(&self) -> &[u32] {
+    pub(crate) fn term_order(&self) -> &[u32] {
         let rebuilt = self.term_order.get_or_init(|| {
             let stored = &self.parts.term_order;
             let sorted = stored

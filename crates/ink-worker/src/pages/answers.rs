@@ -28,7 +28,25 @@ pub enum As {
 /// The answer of `GET target` for the caller `who`. `None` when the
 /// registry has no answer for `target` or did not finish at once.
 pub fn get(index: &Rc<Index>, target: &str, who: As) -> Option<Response> {
-    send(index, Request::new("GET", "", target), who)
+    handle(index, &Request::new("GET", "", target), who)
+}
+
+/// The answer of `method target` with the JSON `body` for the caller
+/// `who`, as [`get`].
+pub fn send(
+    index: &Rc<Index>,
+    method: &str,
+    target: &str,
+    body: &str,
+    who: As,
+) -> Option<Response> {
+    let mut request = Request::new(method, "", target);
+    if !body.is_empty() {
+        request = request
+            .with_header("content-type", "application/json")
+            .with_body(body.as_bytes().to_vec());
+    }
+    handle(index, &request, who)
 }
 
 /// The answer of the MCP request `body` (JSON-RPC) for the caller `who`,
@@ -38,10 +56,10 @@ pub fn mcp(index: &Rc<Index>, body: &str, who: As) -> Option<Response> {
         .with_header("content-type", "application/json")
         .with_header("accept", "application/json, text/event-stream")
         .with_body(body.as_bytes().to_vec());
-    send(index, request, who)
+    handle(index, &request, who)
 }
 
-fn send(index: &Rc<Index>, request: Request, who: As) -> Option<Response> {
+fn handle(index: &Rc<Index>, request: &Request, who: As) -> Option<Response> {
     let (admission, limits) = match who {
         As::Anonymous => (Admission::Anonymous, Limits::ANONYMOUS),
         As::RateLimited(retry_after_secs) => (
@@ -62,7 +80,7 @@ fn send(index: &Rc<Index>, request: Request, who: As) -> Option<Response> {
         admission: &admission,
         allowed_origins: &[],
     };
-    now(REGISTRY.handle(&request, &cx))?.map(|answer| answer.response)
+    now(REGISTRY.handle(request, &cx))?.map(|answer| answer.response)
 }
 
 /// The answer as an HTTP text: the status line, the headers that a
