@@ -8,6 +8,7 @@
 // (scripts/accounts-browser.sh); skipped over http.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { BASE, MAILPIT, clientAddress, launch, openPage } from './helpers.mjs';
 
@@ -45,7 +46,7 @@ const thanks = (page) => page.locator('h1:has-text("Thank you")');
 test('two clicks and one text: the fastest path, and the email arrives once', { skip: !https }, async () => {
   const { page, context } = await client({ viewport: { width: 390, height: 844 } });
   await page.goto(`${BASE}${ENTRY}`);
-  const marker = `Fastest ${Date.now()}`;
+  const marker = `Fastest ${randomUUID()}`; // unique, also when two runs start together
   const start = Date.now();
   await page.getByRole('link', { name: 'Suggest a correction' }).click(); // click 1
   await page.waitForURL(`${BASE}${SUGGEST}`);
@@ -110,8 +111,8 @@ test('a refused form keeps the text, says what to do and moves the focus', { ski
   await page.goto(`${BASE}${SUGGEST}`);
   await page.fill('#message-text', 'Too fast, kept.');
   await page.click('#message-send'); // within 3 seconds
+  await page.getByRole('alert').filter({ hasText: 'You sent this very fast, so it is not sent yet.' }).waitFor();
   const loadedAt = Date.now();
-  assert.ok(await page.getByRole('alert').filter({ hasText: 'You sent this very fast, so it is not sent yet.' }).isVisible());
   assert.equal(await page.inputValue('#message-text'), 'Too fast, kept.');
   assert.equal(await focusedId(page, 'message-send'), 'message-send', 'the action is to send again');
   assert.equal(await page.getAttribute('#message-send', 'aria-describedby'), 'message-notice');
@@ -125,9 +126,9 @@ test('a refused form keeps the text, says what to do and moves the focus', { ski
   await page.fill('#message-email', 'a@b');
   await ripe(again);
   await page.click('#message-send');
+  await page.locator('#message-email-error').waitFor();
   assert.equal(await focusedId(page, 'message-email'), 'message-email');
   assert.equal(await page.getAttribute('#message-email', 'aria-invalid'), 'true');
-  assert.ok(await page.locator('#message-email-error').isVisible());
   assert.equal(await page.inputValue('#message-text'), 'Bad address, kept.');
   await context.close();
 });
@@ -141,8 +142,8 @@ test('a trap that a script fills is refused, and the form is sent again', { skip
   await page.evaluate(() => { document.querySelector('input[name="extra_details"]').value = 'filled by a script'; });
   await ripe(loadedAt);
   await page.click('#message-send');
+  await page.getByRole('alert').filter({ hasText: 'Your message is not sent yet. Send it again.' }).waitFor();
   const refusedAt = Date.now();
-  assert.ok(await page.getByRole('alert').filter({ hasText: 'Your message is not sent yet. Send it again.' }).isVisible());
   assert.equal(await page.inputValue('#message-text'), 'Trap: kept.');
   assert.equal(await page.inputValue('input[name="extra_details"]'), '', 'an empty trap');
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/suggest-refused-mobayilo-1440.png`, fullPage: true });

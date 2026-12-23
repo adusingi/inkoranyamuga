@@ -61,9 +61,9 @@ test('a wrong code puts the focus back on the field with an alert', { skip: !htt
   const code = await codeFor(address);
   await page.fill('#code', String((Number(code) + 1) % 1000000).padStart(6, '0'));
   await page.click('button:has-text("Sign in")');
+  await page.locator('#code[aria-invalid="true"]').waitFor();
   assert.equal(await focusedId(page, 'code'), 'code');
   assert.equal(await page.getAttribute('#code-message', 'role'), 'alert');
-  assert.equal(await page.getAttribute('#code', 'aria-invalid'), 'true');
   await context.close();
 });
 
@@ -114,8 +114,8 @@ test('a refused contact message keeps the text and moves the focus to the field'
     await page.fill('#message-email', 'a@b');
     await new Promise((r) => setTimeout(r, Math.max(0, loadedAt + 3200 - Date.now())));
     await page.click('text=Send');
+    await page.locator('text=Enter an email address like name@example.com').waitFor();
     assert.equal(await page.inputValue('#message-text'), 'Hello, kept.');
-    assert.ok(await page.locator('text=Enter an email address like name@example.com').isVisible());
     assert.equal(await focusedId(page, 'message-email'), 'message-email');
     await context.close();
   }
