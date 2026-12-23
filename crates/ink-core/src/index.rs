@@ -111,6 +111,10 @@ pub struct Index {
     /// The checked term order, at the first [`Index::translate`]: `None`
     /// when [`Parts::term_order`] is right, else the order built again.
     pub(crate) term_order: OnceLock<Option<Vec<u32>>>,
+    /// The English and French terms whose key for a text differs from the
+    /// key of `translate` ("Pare- feu", "Tripod,"), sorted by that key; at
+    /// the first `find_terms` or `suggest` (see `find.rs`).
+    pub(crate) loose: OnceLock<Vec<(Vec<char>, u32)>>,
 }
 
 /// Index positions fit in `u32`: the dictionary has far fewer entries.
@@ -131,6 +135,7 @@ impl Index {
             parts,
             first_lower: Vec::new(),
             term_order: OnceLock::new(),
+            loose: OnceLock::new(),
         };
         index.first_lower = index
             .entries()

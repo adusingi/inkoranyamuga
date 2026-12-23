@@ -18,23 +18,32 @@
 //! # Ok::<(), ink_core::LoadError>(())
 //! ```
 
+mod check;
 mod codec;
 mod dictionary;
 mod domains;
 mod exact;
+mod find;
 mod index;
 mod pg_ctype;
 mod pg_ctype_tables;
 mod search;
+mod sorted;
 mod stored;
+mod suggest;
 mod text;
 mod translate;
 mod trigram;
 mod view;
+mod words;
 
+pub use check::Checked;
 pub use dictionary::{Dictionary, Domain, Entry, LoadError};
+pub use find::{Found, Language};
 pub use index::Index;
 pub use search::{DEFAULT_LIMIT, Hit, MAX_LIMIT, Order, SearchOptions, SearchPage};
+pub use suggest::Suggestion;
+
 pub use text::js_trim;
 pub use trigram::similarity;
 pub use view::{EntryView, Terms, TermsIter};

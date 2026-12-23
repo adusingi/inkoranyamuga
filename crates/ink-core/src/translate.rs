@@ -16,14 +16,19 @@ use crate::view::EntryView;
 /// replaces. The key writes all of them as `’`.
 pub(crate) const QUOTES: [char; 7] = ['\'', '‘', '’', '‚', '‛', '`', '´'];
 
+/// The key form of one character that is not white space: its lower case,
+/// with each quote as `’`. [`term_key`] and the text key of `find_terms`
+/// (`words.rs`) both use it.
+pub(crate) fn fold(c: char) -> impl Iterator<Item = char> {
+    c.to_lowercase()
+        .map(|c| if QUOTES.contains(&c) { '’' } else { c })
+}
+
 /// The characters of [`term_key`], without allocation.
-fn key_chars(term: &str) -> impl Iterator<Item = char> + '_ {
+pub(crate) fn key_chars(term: &str) -> impl Iterator<Item = char> + '_ {
     term.split_whitespace().enumerate().flat_map(|(i, word)| {
         let space = (i > 0).then_some(' ');
-        let word = word.chars().flat_map(char::to_lowercase);
-        space
-            .into_iter()
-            .chain(word.map(|c| if QUOTES.contains(&c) { '’' } else { c }))
+        space.into_iter().chain(word.chars().flat_map(fold))
     })
 }
 
@@ -73,7 +78,7 @@ impl Index {
     }
 
     /// The checked term order.
-    fn term_order(&self) -> &[u32] {
+    pub(crate) fn term_order(&self) -> &[u32] {
         let rebuilt = self.term_order.get_or_init(|| {
             let stored = &self.parts.term_order;
             let sorted = stored
