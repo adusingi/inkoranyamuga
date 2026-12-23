@@ -159,6 +159,12 @@ pub struct DocAgents {
     pub docs: DocsCtx,
     /// `(name, path)`.
     pub interfaces: Vec<(&'static str, &'static str)>,
+    /// The address of `/a2a` at the origin.
+    pub a2a_url: String,
+    /// One A2A request to copy and its real answer.
+    pub a2a: Vec<Tab>,
+    /// The body limit of MCP and A2A, in KiB.
+    pub body_kib: usize,
 }
 
 /// `/api-docs/reference/legacy`.

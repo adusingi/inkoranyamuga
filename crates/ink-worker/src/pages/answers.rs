@@ -59,6 +59,16 @@ pub fn mcp(index: &Rc<Index>, body: &str, who: As) -> Option<Response> {
     handle(index, &request, who)
 }
 
+/// The answer of the A2A 1.0 request `body` (JSON-RPC) for the caller
+/// `who`, with the header `A2A-Version: 1.0`.
+pub fn a2a(index: &Rc<Index>, body: &str, who: As) -> Option<Response> {
+    let request = Request::new("POST", "", REGISTRY.service.paths.a2a)
+        .with_header("content-type", "application/json")
+        .with_header("a2a-version", "1.0")
+        .with_body(body.as_bytes().to_vec());
+    handle(index, &request, who)
+}
+
 fn handle(index: &Rc<Index>, request: &Request, who: As) -> Option<Response> {
     let (admission, limits) = match who {
         As::Anonymous => (Admission::Anonymous, Limits::ANONYMOUS),

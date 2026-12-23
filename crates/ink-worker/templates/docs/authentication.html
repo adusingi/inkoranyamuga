@@ -4,7 +4,7 @@
 <div class="doc">
   <p class="eyebrow">Getting Started</p>
   <h1 class="doc-title">Authentication</h1>
-  <p class="doc-lead">A key is optional for <code class="inline-code">/api/v1</code>, MCP and UTCP: it raises your limits from {{ docs.anonymous.per_minute }} to {{ docs.with_key.per_minute }} requests per minute and from {{ docs.anonymous.max_results }} to {{ docs.with_key.max_results }} results per request. The legacy routes need a key.</p>
+  <p class="doc-lead">A key is optional for <code class="inline-code">/api/v1</code>, MCP, A2A and UTCP: it raises your limits from {{ docs.anonymous.per_minute }} to {{ docs.with_key.per_minute }} requests per minute and from {{ docs.anonymous.max_results }} to {{ docs.with_key.max_results }} results per request. The legacy routes need a key.</p>
 
   <section class="doc-section">
     <h2 class="doc-h2">API key format</h2>
@@ -18,7 +18,7 @@
   <section class="doc-section">
     <h2 class="doc-h2">Passing the key</h2>
     <div class="doc-body">
-      <p>Send the key as a Bearer token or in the <code class="inline-code">X-API-Key</code> header. On <code class="inline-code">/api/v1</code>, MCP and UTCP the word <code class="inline-code">Bearer</code> can be in any case, and a key that is not valid is a <code class="inline-code">401</code> with a <code class="inline-code">WWW-Authenticate</code> header, also where no key is needed. The legacy routes read <code class="inline-code">Bearer</code> only with a capital B.</p>
+      <p>Send the key as a Bearer token or in the <code class="inline-code">X-API-Key</code> header. On <code class="inline-code">/api/v1</code>, MCP, A2A and UTCP the word <code class="inline-code">Bearer</code> can be in any case, and a key that is not valid is a <code class="inline-code">401</code> with a <code class="inline-code">WWW-Authenticate</code> header, also where no key is needed. The legacy routes read <code class="inline-code">Bearer</code> only with a capital B.</p>
       <p class="eyebrow eyebrow-step">1. Bearer token</p>
       {% call m::code_tabs(bearer, "bearer", "plain") %}{% endcall %}
       <p class="eyebrow eyebrow-step">2. X-API-Key header</p>
