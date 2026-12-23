@@ -59,7 +59,8 @@ impl Run {
 /// One tab of a box.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Code {
-    /// The tab name (`JavaScript`); empty for a box with one code.
+    /// The tab name (`JavaScript`), or the file name of a box with one
+    /// code; empty for a command.
     pub label: &'static str,
     /// How it runs.
     pub run: Run,
@@ -137,6 +138,14 @@ impl GuideBox {
             }],
             answer: None,
         }
+    }
+
+    /// The same box as a file with this name, shown above it.
+    pub fn file(mut self, name: &'static str) -> Self {
+        for code in &mut self.codes {
+            code.label = name;
+        }
+        self
     }
 
     /// The same box with this answer.

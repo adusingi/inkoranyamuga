@@ -166,8 +166,8 @@ pub fn suggest(origin: &str, index: &Rc<Index>) -> Suggest {
         call: GuideBox::one("call", Run::Shell, boxes::curl_get(origin, CALL, false))
             .answer(boxes::get(index, CALL, As::Anonymous, Keep::default())),
         first,
-        page: GuideBox::one("suggest", Run::Html, web_page(origin)),
-        server: GuideBox::one("server", Run::Server, server(origin)),
+        page: GuideBox::one("suggest", Run::Html, web_page(origin)).file("suggest.html"),
+        server: GuideBox::one("server", Run::Server, server(origin)).file("server.mjs"),
         own_address: OWN_ADDRESS,
         min_prefix: MIN_PREFIX,
         max: MAX_SUGGESTIONS,

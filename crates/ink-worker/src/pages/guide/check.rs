@@ -184,7 +184,13 @@ fn messages(origin: &str, index: &Rc<Index>, pairs: [(&str, &str); 2]) -> GuideB
     let list = |open: &str, close: &str| {
         pairs
             .iter()
-            .map(|(s, t)| format!("  {open}{}, {}{close},\n", Value::from(*s), Value::from(*t)))
+            .map(|(s, t)| {
+                format!(
+                    "  {open}{},\n   {}{close},\n",
+                    Value::from(*s),
+                    Value::from(*t)
+                )
+            })
             .collect::<String>()
     };
     program(
@@ -219,7 +225,12 @@ mod tests {
         let page = check("https://ink.test", &crate::pages::test_shared());
         assert!(page.used.is_some(), "a used term");
         assert!(page.not_found.is_some(), "a not_found term");
-        let shown = page.check.answer.clone().map(|a| a.text).unwrap_or_default();
+        let shown = page
+            .check
+            .answer
+            .clone()
+            .map(|a| a.text)
+            .unwrap_or_default();
         assert!(shown.contains("\"status\": \"used\""), "{shown}");
         assert!(shown.contains("\"status\": \"not_found\""), "{shown}");
         for b in [&page.find, &page.check] {

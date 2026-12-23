@@ -20,7 +20,7 @@
 
 <section class="guide-section">
   {% call k::h2("example", "A list under a text field") %}{% endcall %}
-  <p>Save this page as <code class="inline-code">suggest.html</code> and open it in your browser. It needs no key and no server: the API answers the pages of other sites.</p>
+  <p>Save this file as <code class="inline-code">suggest.html</code> and open it in your browser. It needs no key and no server: the API answers the pages of other sites.</p>
   {% call k::run_box(p.page) %}{% endcall %}
   <p>Type pass. The page asks when you stop typing for 250 ms, so that a word is one request, not one request for each key. If an answer comes after a newer one, the page ignores it.</p>
   <p>Choose a term with the arrow keys, open its entry with Enter, and close the list with Escape.</p>

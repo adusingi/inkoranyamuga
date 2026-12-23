@@ -64,7 +64,8 @@
 /* ── Boxes ──────────────────────────────────────────────────────────── */
 
 /* A command, or a sentence for an agent: the text, and "Copy" at the
- * right. The tabs of a program are the code box of the API pages. */
+ * right. The tabs of a program, and a whole file under its name, are the
+ * code box of the API pages, with "Copy" in its top bar. */
 .command-box, .ask-box, .guide-code {
   margin-top: 20px;
   border: 1px solid var(--line);
@@ -94,6 +95,8 @@
   .ask-box, .command-box { flex-direction: column; }
   .ask-copy, .command-copy { min-height: 44px; border-left: 0; border-top: 1px solid var(--line); }
 }
+
+.code-file { padding-block: 10px; font-family: var(--font-code); color: var(--foreground); }
 
 .guide-see { margin-top: 16px; font-size: 15px; color: var(--muted-soft); }
 
