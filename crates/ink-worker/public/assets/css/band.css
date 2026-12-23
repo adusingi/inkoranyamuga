@@ -40,7 +40,19 @@
   color: var(--foreground);
 }
 
-.search-input::-webkit-search-cancel-button { cursor: pointer; }
+.search-input::-webkit-search-cancel-button {
+  /* Chromium draws its own blue cross; this one has the page colours.
+     The file name carries its version, as /assets/ is cached for a year. */
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-left: 8px;
+  background-color: var(--muted-soft);
+  mask: url("/assets/icons/clear-v1.svg") center / 20px no-repeat;
+  cursor: pointer;
+}
+
+.search-input::-webkit-search-cancel-button:hover { background-color: var(--foreground); }
 
 .spinner-wrap { display: flex; align-items: center; padding-inline: 8px; }
 

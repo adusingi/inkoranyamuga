@@ -185,6 +185,9 @@ async function contrasts(page, selectors) {
  * can be larger than the link (::before of .suggest-link). */
 async function target(link) {
   return link.evaluate((a) => {
+    // elementFromPoint finds only what is in the window: the link and its
+    // edges go to the middle of it.
+    a.scrollIntoView({ block: 'center' });
     const box = a.getBoundingClientRect();
     const x = box.left + box.width / 2;
     const hits = (y) => a.contains(document.elementFromPoint(x, y));
@@ -208,10 +211,13 @@ for (const size of ['large', 'larger']) {
       await page.goto(`${BASE}${ENTRY}`);
       assert.equal(await wide(), false, 'the entry page fits');
       const link = page.getByRole('link', { name: 'Suggest a correction' });
-      const box = await link.boundingBox();
-      const facts = await page.locator('.entry-facts').boundingBox();
-      assert.ok(await target(link) >= 44, `the target of the link is ${await target(link)} px high`);
-      assert.ok(box.y >= facts.y + facts.height && box.y - (facts.y + facts.height) <= 40, 'directly below the facts');
+      const height = await target(link);
+      assert.ok(height >= 44, `the target of the link is ${height} px high`);
+      // The gap in CSS pixels: the boxes are in screen pixels, which the text size zooms.
+      const gap = await link.evaluate((a) => (a.getBoundingClientRect().top
+        - document.querySelector('.entry-facts').getBoundingClientRect().bottom)
+        / parseFloat(getComputedStyle(document.documentElement).zoom));
+      assert.ok(gap >= 0 && gap <= 40, `directly below the facts (${gap} px)`);
       for (const [s, ratio] of await contrasts(page, ['.suggest-link'])) assert.ok(ratio >= 4.5, `${s}: ${ratio.toFixed(2)}`);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/entry-${size}-${width}.png`, fullPage: true });
       await page.goto(`${BASE}${SUGGEST}`);

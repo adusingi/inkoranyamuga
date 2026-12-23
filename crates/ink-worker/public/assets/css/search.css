@@ -102,9 +102,10 @@
 .mobile-domain .select-wrap { flex: 1; }
 .mobile-domain .nojs-submit, .mobile-domain .clear-mobile { margin-top: 0; }
 
+/* The result line shrinks and wraps in its own space; the text-size
+   buttons stay on its row, at the right. */
 .results-top {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -113,6 +114,9 @@
 }
 
 .results-meta {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;

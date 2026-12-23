@@ -37,7 +37,7 @@
   color: var(--foreground);
 }
 
-.confirm-button { overflow-wrap: anywhere; padding-inline: 12px; }
+.confirm-button { overflow-wrap: anywhere; padding: 10px 20px; }
 .button-block:disabled { opacity: 0.55; cursor: not-allowed; }
 
 /* ── Keys ───────────────────────────────────────────────────────────── */
@@ -144,20 +144,21 @@ input.key-text { font-size: 13px; color: var(--accent); }
 /* The correction page: the entry in a compact block, so that on a phone
  * (390 x 844) the field and the Send button are visible without a
  * scroll; a long definition opens with <details>. */
-.suggest .back-link { margin-bottom: 16px; }
+.suggest .back-link { margin-bottom: 8px; }
+:where(.suggest .contact-form > :not(:last-child)) { margin-block-end: 16px; }
 
 .suggest-title {
   font-family: var(--font-display);
   font-weight: 700;
   line-height: 1;
   font-size: clamp(1.6rem, 5cqi, 2.2rem);
-  margin-bottom: 16px;
+  margin-bottom: 12px;
   color: var(--foreground);
 }
 
 .suggest-entry {
-  margin-bottom: 16px;
-  padding-bottom: 16px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
 }
 

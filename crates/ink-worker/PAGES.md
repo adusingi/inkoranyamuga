@@ -2,7 +2,7 @@
 type: Reference
 title: ink-worker web pages
 description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, the Entry ID and its copy button, the correction page of an entry, the look, fonts, security headers) and every place where they differ from the pages of the old app (tag nextjs-final), with the reason.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T14:45:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T16:05:00+09:00" }
 ---
 
 # ink-worker web pages
@@ -124,9 +124,10 @@ Each `/entry/{id}` page shows the Entry ID (`rcha-it-000001`) as the
 first fact row, "Entry ID", in the main text colour, because a reader
 names it when they write about the entry. The id is a plain text span with `user-select: all`, so
 one click selects all of it. Next to it is a copy button (icon and
-"Copy", accessible name "Copy Entry ID", 44 by 44 px). The label stands
-on the baseline of the id; below 376 CSS px of width at the text size
-(the width divided by the zoom) the button goes under the id.
+"Copy", accessible name "Copy Entry ID", 32 px high; the target is above
+24 px). The label stands on the baseline of the id; the button goes under
+the id only when the two do not fit on one row (at 390 px with A+ they
+fit).
 
 ## Correction of an entry
 

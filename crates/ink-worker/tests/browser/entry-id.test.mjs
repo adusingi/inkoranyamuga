@@ -16,7 +16,7 @@ const button = (page) => page.getByRole('button', { name: 'Copy Entry ID' });
 const status = (page) => page.locator('#entry-id-status');
 
 for (const width of [320, 390, 1440]) {
-  test(`at ${width} px the Entry ID is the first fact, readable, with a 44 px copy button`, async () => {
+  test(`at ${width} px the Entry ID is the first fact, readable, with a small copy button`, async () => {
     const { page, context } = await openPage(browser, { viewport: { width, height: 900 } });
     await page.goto(`${BASE}${PATH}`);
     const first = page.locator('.entry-facts > .fact').first();
@@ -33,22 +33,24 @@ for (const width of [320, 390, 1440]) {
     });
     assert.equal(colours[0], colours[1], 'the id has the main text colour');
     const box = await button(page).boundingBox();
-    assert.ok(box.width >= 44 && box.height >= 44, `target ${box.width}×${box.height}`);
+    const zoom = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).zoom));
+    // 32 CSS px high (the boxes are in pixels of the screen: the page has a
+    // zoom, A+ by default); the target is above 24 px (WCAG 2.5.8).
+    assert.ok(Math.abs(box.height / zoom - 32) < 1 && box.width / zoom >= 24, `button ${box.width}×${box.height}`);
     const text = await page.locator('#entry-id-value').boundingBox();
     const label = await first.locator('dt').boundingBox();
     const middle = (b) => b.y + b.height / 2;
     const bottom = (b) => b.y + b.height;
-    // Different sizes on one baseline: the boxes end within 2 CSS px (the
-    // boxes are in pixels of the screen; the page has a zoom, A+ by default).
-    const zoom = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).zoom));
+    // Different sizes on one baseline: the boxes end within 2 CSS px.
     assert.ok(Math.abs(bottom(text) - bottom(label)) / zoom <= 2, 'the label stands on the line of the id');
     if (box.y < bottom(text)) {
       assert.ok(Math.abs(middle(box) - middle(text)) <= 1, 'the button is centred on the id');
       assert.ok(box.x >= text.x + text.width, 'the button follows the id');
     } else {
-      // The rule of PAGES.md, at the text size of the page (A+ by default).
-      const inner = await page.evaluate(() => innerWidth / parseFloat(getComputedStyle(document.documentElement).zoom));
-      assert.ok(inner < 376, `the button wraps only on a narrow page (${inner} px)`);
+      // The rule of PAGES.md: the button goes below only when the id and
+      // the button do not fit on one row (8 px gap).
+      const row = await page.locator('.fact-id-value').boundingBox();
+      assert.ok(text.width + 8 * zoom + box.width > row.width, `the button wraps only when there is no space (${row.width} px)`);
     }
     const facts = await page.locator('.entry-facts').boundingBox();
     assert.ok(box.x + box.width <= facts.x + facts.width + 0.5, 'the button stays in the card');

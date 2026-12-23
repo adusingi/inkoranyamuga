@@ -4,7 +4,7 @@
 
 /* ── Text size ──────────────────────────────────────────────────────── */
 
-.font-size { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.font-size { display: flex; flex: none; align-items: center; gap: 4px; }
 
 .font-size-btn {
   display: inline-flex;
@@ -59,12 +59,12 @@ html[data-font-size="larger"] .font-size-btn[data-font-size-level="larger"] {
   border-radius: var(--radius-button);
   font-size: 14px;
   font-weight: 700;
-  white-space: nowrap;
   background: var(--accent);
   color: var(--background);
   cursor: pointer;
 }
 
+.button-submit { white-space: nowrap; }
 .button-block { display: flex; align-items: center; justify-content: center; width: 100%; text-align: center; }
 .button-submit:hover, .button-block:hover { background: var(--accent-hover); }
 .button-small { min-height: 40px; font-size: 13px; }
@@ -94,14 +94,7 @@ html[data-font-size="larger"] .font-size-btn[data-font-size-level="larger"] {
   color: var(--foreground);
 }
 
-.required-tag {
-  font-size: 12px;
-  font-weight: 400;
-  padding: 0 6px;
-  border-radius: 4px;
-  background: var(--wash);
-  color: var(--accent);
-}
+.required-tag { font-size: 12px; font-weight: 400; color: var(--muted-soft); }
 
 .input, .select {
   display: block;

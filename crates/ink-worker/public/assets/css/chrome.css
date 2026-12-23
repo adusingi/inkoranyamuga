@@ -183,6 +183,8 @@
 
 .footer-note { font-size: 13px; line-height: 1.625; color: var(--muted-soft); }
 
+@container footer (min-width: 40rem) { .footer-note a { white-space: nowrap; } }
+
 @container footer (min-width: 40rem) {
   .footer-top { flex-direction: row; align-items: center; justify-content: space-between; }
 }
