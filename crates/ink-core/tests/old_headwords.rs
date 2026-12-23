@@ -101,3 +101,22 @@ fn the_old_parser_faults_find_their_entry_by_the_term_of_the_book() {
         assert_eq!(hits[0].entry.entry_id, id, "{q}");
     }
 }
+
+#[test]
+fn every_old_headword_suggests_its_entry() {
+    let index = Index::new(Dictionary::from_json(DICTIONARY).unwrap());
+    let old = Dictionary::from_json(OLD).unwrap();
+    let lost: Vec<_> = old
+        .entries
+        .iter()
+        .filter(|e| !NOT_A_TERM.contains(&&*e.entry_id))
+        .filter(|e| {
+            !index
+                .suggest(&e.headword_kin, 20)
+                .iter()
+                .any(|s| s.entry.entry_id == e.entry_id)
+        })
+        .map(|e| format!("{} {:?}", e.entry_id, e.headword_kin))
+        .collect();
+    assert!(lost.is_empty(), "{} lost: {lost:#?}", lost.len());
+}
