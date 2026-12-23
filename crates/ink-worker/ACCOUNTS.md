@@ -2,7 +2,7 @@
 type: Reference
 title: ink-worker accounts
 description: Sign-in by email (6-digit code or link), the API key page and the two message forms (contact and the correction of an entry) of the Worker, with the order of the checks, the minute and daily limits, the settings, what is logged, and every place where it differs from the old app (tag nextjs-final) or from the kit README.
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T10:40:13+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T10:57:06+09:00" }
 ---
 
 # ink-worker accounts
@@ -288,7 +288,7 @@ table).
 | Test | What |
 | --- | --- |
 | `src/account/*` (unit) | Routes, settings, address, form, dates, subject, keys; the message form, its problem texts, and its email (escaping, "> " lines, the order, the worst size of the whole dictionary). |
-| `tests/message_pages.rs` | Both message pages: headers, focus, the texts of every outcome, the stamp and the trap, escaping, the long definition. |
+| `tests/message_pages.rs`, `tests/contact_page.rs` | Both message pages: headers, focus, the texts of every outcome, the stamp and the trap, escaping, the long definition; the `/contact` page and its rotation form. |
 | `tests/account_pages.rs`, `tests/account_outcomes.rs`, `tests/account_session.rs` | Headers, focus, escaping and texts of the pages; the 429, maybe-sent and no-count pages; `finish` on every answer; sign out everywhere; the copy button. |
 | `tests/legacy.rs`, `tests/surface_keys.rs`, `tests/touch.rs` | A key is marked used only after a 2xx answer. |
 | `tests/mail_limits.rs`, `tests/schema.rs` | The minute limits (31 /64s of one /48, a shared budget, no count after a client refusal, the counter keys of before 0.3.0); bindings, logs off; `0004` is `MIGRATION_0_3` and `0003` + `0004` give `sql::SCHEMA`. |

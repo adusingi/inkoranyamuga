@@ -19,7 +19,7 @@
 //! where there is a session. Every answer here is `no-store`.
 //!
 //! The account is the email address, trimmed and in lowercase
-//! ([`principal::normalize`]); imported keys use the same rule.
+//! ([`principal::normalize`]).
 
 pub mod contact_sends;
 pub mod dates;

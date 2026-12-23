@@ -1,7 +1,6 @@
 //! The account: an email address, trimmed and in lowercase (map decision
-//! N5). Sign-in, the key list, the revoke and `cargo xtask import-keys`
-//! use this one rule, so an imported key belongs to the person who signs
-//! in with the same address.
+//! N5). Sign-in, the key list and the revoke use this one rule, so a key
+//! belongs to the person who signs in with the same address.
 //!
 //! The address must also pass the rules of the kit, asked through the kit
 //! itself: `mail-delivery` must accept it as a recipient (the sign-in email
