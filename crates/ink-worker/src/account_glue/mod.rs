@@ -8,18 +8,18 @@
 //! before the body is read; the handler checks the CSRF state where
 //! there is a session.
 
-mod contact;
 mod d1;
 mod keys;
 mod mail;
+mod message;
 mod redeem_steps;
 mod session;
 mod sign_in;
 
 use worker::{Env, Request, Response, console_error};
 
-use crate::account::form::{self, MAX_CONTACT_BYTES, MAX_FORM_BYTES, PostHeaders, Refusal};
-use crate::account::{Route, is_post, settings};
+use crate::account::form::{self, MAX_FORM_BYTES, PostHeaders, Refusal};
+use crate::account::{Route, is_message, is_post, settings};
 use crate::pages::account::{Notice, finish, method_not_allowed, notice, see_other, server_error};
 use crate::pages::{self, PageReply, PageRequest};
 
@@ -102,15 +102,14 @@ pub(crate) fn random() -> worker::Result<[u8; 32]> {
     Ok(bytes)
 }
 
-/// The answer of an account route, `GET /contact` too.
+/// The answer of an account route, the message pages too.
 pub(crate) async fn handle(route: Route, mut req: Request, env: &Env) -> worker::Result<Response> {
     let url = req.url()?;
     let method = req.inner().method();
     let head = method == "HEAD";
     let path = url.path().to_owned();
     let var = |name: &str| setting(env, name);
-    let contact = matches!(route, Route::ContactForm | Route::Contact);
-    let origin = if contact {
+    let origin = if is_message(route) {
         settings::origin(&var)
     } else {
         settings::sign_in_origin(&var)
@@ -136,13 +135,19 @@ pub(crate) async fn handle(route: Route, mut req: Request, env: &Env) -> worker:
     if let Route::MethodNotAllowed(allow) = route {
         return respond(method_not_allowed(&origin, &path, allow).into(), head);
     }
+    // The message pages check their `POST` with `forms`, in its order.
+    if is_message(route) {
+        return match message::answer(route, &mut req, env, origin.clone()).await {
+            Ok(answer) => respond(answer, head),
+            Err(_) => {
+                console_error!("message route failed (storage or runtime)");
+                respond(server_error(&origin, &path).into(), head)
+            }
+        };
+    }
     let mut body = String::new();
     if is_post(route) {
-        let limit = if contact {
-            MAX_CONTACT_BYTES
-        } else {
-            MAX_FORM_BYTES
-        };
+        let limit = MAX_FORM_BYTES;
         let headers = req.headers();
         let (site, from, length) = (
             headers.get("sec-fetch-site")?,
@@ -187,9 +192,11 @@ pub(crate) async fn handle(route: Route, mut req: Request, env: &Env) -> worker:
         Route::SignOut => session::sign_out(&call).await,
         Route::Keys => keys::get(&call).await,
         Route::KeysPost => keys::post(&call).await,
-        Route::Contact => contact::post(&call).await,
-        Route::ContactForm => contact::form(&call).await,
-        Route::MethodNotAllowed(_) => Ok(server_error(&call.origin, &path).into()),
+        Route::Contact
+        | Route::ContactForm
+        | Route::Suggest
+        | Route::SuggestForm
+        | Route::MethodNotAllowed(_) => Ok(server_error(&call.origin, &path).into()),
     };
     match answer {
         Ok(answer) => respond(answer, head),
@@ -221,8 +228,10 @@ fn respond(answer: Answer, head: bool) -> worker::Result<Response> {
 }
 
 /// Housekeeping: deletes what ended (`passwordless_auth::sql::prune`), as
-/// one batch, then the rows of the daily contact limit that no longer
-/// count (`account::contact_limit::prune`). The log names the step only.
+/// one batch; the sends of the message form that no longer count
+/// (`forms::sql::prune`, 7 days); and the rows of the old contact limit
+/// (`account::contact_sends`, until a later migration removes that table).
+/// The log names the step only.
 pub(crate) async fn prune(env: &Env) {
     let Ok(db) = env.d1("DB") else {
         console_error!("prune: no D1 binding");
@@ -237,8 +246,20 @@ pub(crate) async fn prune(env: &Env) {
         }
         Err(_) => console_error!("prune: the clock is not Unix seconds"),
     }
-    let Some(statement) = crate::account::contact_limit::prune(now) else {
+    match forms::sql::prune(now) {
+        Ok(statement) => {
+            if d1::run(&db, &statement).await.is_err() {
+                console_error!("prune: form sends failed");
+            }
+        }
+        Err(_) => console_error!("prune: the clock is not Unix seconds"),
+    }
+    let Some((sql, before)) = crate::account::contact_sends::prune(now) else {
         return;
+    };
+    let statement = d1::Plain {
+        sql,
+        params: vec![before],
     };
     if d1::run(&db, &statement).await.is_err() {
         console_error!("prune: contact sends failed");

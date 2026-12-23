@@ -6,7 +6,8 @@
 //! | `/` | search and browse; works without script (GET form, links) |
 //! | `/results` | the result part of `/`, which the search script fetches |
 //! | `/entry/{id}` | one entry |
-//! | `/about`, `/contact`, `/get-api-key` | text pages; the forms work in ticket 05 |
+//! | `/about` | a text page |
+//! | `/contact`, `/entry/{id}/suggest`, `/get-api-key` | forms of the account handler ([`crate::account`]) |
 //! | `/api-docs`, `/api-docs/reference/{page}` | the API pages |
 //! | `/sitemap.xml`, `/robots.txt` | for search engines |
 //! | any other path outside `/api/` and the agent surface | the 404 page |
@@ -18,7 +19,6 @@
 pub mod account;
 mod answers;
 mod assets;
-pub mod contact_view;
 #[cfg(test)]
 pub(crate) mod contrast;
 mod doc_render;
@@ -30,6 +30,8 @@ mod home;
 pub mod keys_view;
 mod layout;
 mod legacy_prose;
+mod message_outcome;
+pub mod message_view;
 mod notice_view;
 mod pretty;
 mod prose;
@@ -181,6 +183,23 @@ pub fn route(method: &str, path: &str, query: &str) -> Option<Page> {
     Some(page)
 }
 
+/// The bytes that stay as they are in a path segment: the unreserved
+/// characters of RFC 3986 (letters, digits, `-`, `.`, `_`, `~`).
+const SEGMENT: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANUMERIC
+    .remove(b'-')
+    .remove(b'.')
+    .remove(b'_')
+    .remove(b'~');
+
+/// The path of the page of entry `id`, `/entry/{id}`, with the id
+/// percent-encoded, so that [`route`] gives the same id back.
+pub fn entry_path(id: &str) -> String {
+    format!(
+        "/entry/{}",
+        percent_encoding::utf8_percent_encode(id, SEGMENT)
+    )
+}
+
 /// The dictionary of `data/dictionary.json`, built once for the tests.
 #[cfg(test)]
 pub(crate) fn test_index() -> &'static ink_core::Index {
@@ -241,6 +260,29 @@ mod tests {
             );
         }
         assert!(format!("{reply:?}").contains("cache-control"));
+    }
+
+    #[test]
+    fn an_entry_path_gives_its_id_back() {
+        assert_eq!(entry_path("rcha-it-000001"), "/entry/rcha-it-000001");
+        for id in ["a\"><b>x</b>&'", "a b?c#d/e", "ü-1.2_3~"] {
+            let path = entry_path(id);
+            assert!(
+                !path[7..].contains(['/', '?', '#', ' ', '<', '"']),
+                "{path}"
+            );
+            assert_eq!(
+                route("GET", &path, ""),
+                Some(Page::Entry(id.to_owned())),
+                "{path}"
+            );
+            let suggest = format!("{path}/suggest");
+            assert_eq!(
+                crate::account::suggest_id(&suggest).as_deref(),
+                Some(id),
+                "{suggest}"
+            );
+        }
     }
 
     #[test]

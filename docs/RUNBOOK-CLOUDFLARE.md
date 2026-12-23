@@ -2,7 +2,7 @@
 type: Runbook
 title: RUNBOOK — the Worker on Cloudflare (preview and production)
 description: The environments of the Rust Worker, and the steps in order to make the workers.dev preview and production from nothing, each with the command, the check and the way back; CPU time, the comparison of two deployments, the smoke test, a new D1 migration on a deployed Worker, and the way back of a whole environment.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T09:57:56+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T10:40:13+09:00" }
 ---
 
 # RUNBOOK — the Worker on Cloudflare
@@ -152,8 +152,10 @@ browser, on the preview:
 3. Make a key; it shows once. Use it:
    `curl -H "Authorization: Bearer <key>" "$PUBLIC_ORIGIN/api/terms?q=computer"`
    gives 200.
-4. `/contact`: send a message; it arrives in `CONTACT_EMAIL`; "Reply"
-   goes to the address that the form gave.
+4. `/contact`: send a message with an address; it arrives in
+   `CONTACT_EMAIL`; "Reply" goes to that address. Then on an entry page
+   click "Suggest a correction", type a text, wait 3 seconds and send:
+   the page says "Thank you", and the email names the entry.
 
 - **Check:** the owner confirms each of the four in writing.
 - **Way back:** revoke the test key on `/get-api-key`.
@@ -255,8 +257,8 @@ What a new `AUTH_MASTER_KEY` changes: `docs/RUNBOOK-ACCOUNTS.md`.
 
 ## A new migration (preview and production)
 
-A new file in `migrations/` (for example `0004_passwordless_auth_0_3.sql`
-and `0005_contact_sends.sql`) goes to a D1 that a
+A new file in `migrations/` (for example `0004_passwordless_auth_0_3.sql`,
+`0005_contact_sends.sql` or `0006_form_sends.sql`) goes to a D1 that a
 deployed Worker already uses. **Migrate first, then deploy**, for each
 environment (`<env>` is `preview` or `production`):
 
@@ -276,12 +278,15 @@ different schema. Add a new file.
   and preflight names each new file as applied before the deploy. After
   the deploy, one sign-in email and one contact message arrive (A9).
 - **The wrong order:** a Worker on a D1 without its migration answers
-  503 on sign-in or contact (`docs/RUNBOOK-ACCOUNTS.md`, "Daily limits").
-  Fix: apply the migrations at once; no new deploy is needed.
+  503 and sends nothing: on `POST /sign-in` without `0004`, on `/contact`
+  and the correction pages without `0006` (`docs/RUNBOOK-ACCOUNTS.md`,
+  "Daily limits"). Fix: apply the migrations at once; no new deploy is
+  needed.
 - **Way back:** there are no down migrations. The Worker of before keeps
   working on the migrated D1 (`0004` only adds a column that it does not
-  read, `0005` only a table), so `npx wrangler rollback --env <env>` is
-  safe after the migration.
+  read, `0005` and `0006` only a table; the Worker of before writes to
+  `contact_sends` of `0005`, which stays), so `npx wrangler rollback
+  --env <env>` is safe after the migration.
 
 ## Way back of a whole environment
 

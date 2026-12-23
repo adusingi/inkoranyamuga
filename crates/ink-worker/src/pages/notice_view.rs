@@ -41,6 +41,9 @@ pub enum Notice {
     BadCsrf,
     /// Too many sign-in requests from one client (429, `Retry-After`).
     TooMany,
+    /// Too many messages from one client or its network in a minute (429,
+    /// `Retry-After`), before the body is read: nothing was sent.
+    MessagesTooMany,
 }
 
 /// A notice page.
@@ -111,6 +114,14 @@ pub fn notice(origin: &str, which: Notice) -> PageReply {
             true,
             ("/", "Back to Dictionary"),
         ),
+        Notice::MessagesTooMany => (
+            429,
+            "Message not sent",
+            "Your message is not sent: too many messages came from your connection in the last \
+minute. Go back, wait one minute, then send it again.",
+            true,
+            ("/", "Back to Dictionary"),
+        ),
     };
     let page = NoticePage {
         layout: Layout::new(
@@ -125,7 +136,7 @@ pub fn notice(origin: &str, which: Notice) -> PageReply {
         link,
     };
     let mut out = answer(&page, status, true, origin);
-    if which == Notice::TooMany {
+    if matches!(which, Notice::TooMany | Notice::MessagesTooMany) {
         out.headers.push(("retry-after", "60"));
     }
     out

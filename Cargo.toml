@@ -18,13 +18,14 @@ publish = false
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 schemars = { version = "1.2.3", default-features = false, features = ["derive", "std"] }
-# mobayilo-backend-kit 0.3.1 (map decision D4; upgrade: ticket 07, step 3).
-agent-surface = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.3.1" }
-api-tokens = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.3.1" }
-mail-delivery = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.3.1" }
-passwordless-auth = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.3.1" }
-passwordless-email = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.3.1" }
-rate-limit = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.3.1" }
+# mobayilo-backend-kit 0.4.0 (map decision D4; `forms`: ticket 10).
+agent-surface = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.4.0" }
+forms = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.4.0" }
+api-tokens = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.4.0" }
+mail-delivery = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.4.0" }
+passwordless-auth = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.4.0" }
+passwordless-email = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.4.0" }
+rate-limit = { git = "https://github.com/adusingi/mobayilo-backend-kit", tag = "v0.4.0" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

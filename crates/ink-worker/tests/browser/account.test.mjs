@@ -103,27 +103,22 @@ test('the confirm button waits for a user action, and works without JavaScript',
 });
 
 test('a refused contact message keeps the text and moves the focus to the field', { skip: !https }, async () => {
-  const { page, context } = await openPage(browser, { javaScriptEnabled: false });
-  await page.goto(`${BASE}/contact`);
-  await page.fill('#contact-name', 'Uwase');
-  await page.fill('#contact-email', 'uwase@example.org');
-  await page.fill('#contact-message', 'short');
-  // Without JavaScript the browser checks minlength first; skip it to
-  // test the server.
-  await page.evaluate(() => document.querySelector('.contact-form').setAttribute('novalidate', ''));
-  await page.click('text=Send message');
-  assert.equal(await page.inputValue('#contact-name'), 'Uwase');
-  assert.ok(await page.locator('text=Message must be at least 10 characters.').isVisible());
-  await context.close();
-  const js = await openPage(browser);
-  await js.page.goto(`${BASE}/contact`);
-  await js.page.evaluate(() => document.querySelector('.contact-form').setAttribute('novalidate', ''));
-  await js.page.fill('#contact-name', 'Uwase');
-  await js.page.fill('#contact-email', 'uwase@example.org');
-  await js.page.fill('#contact-message', 'short');
-  await js.page.click('text=Send message');
-  assert.equal(await focusedId(js.page, 'contact-message'), 'contact-message');
-  await js.context.close();
+  for (const javaScriptEnabled of [false, true]) {
+    const { page, context } = await openPage(browser, { javaScriptEnabled });
+    await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': clientAddress() });
+    await page.goto(`${BASE}/contact`);
+    const loadedAt = Date.now();
+    assert.equal(await focusedId(page, 'message-text'), 'message-text', 'the cursor is in the message');
+    await page.fill('#message-text', 'Hello, kept.');
+    // The browser accepts a@b as an address; the server does not.
+    await page.fill('#message-email', 'a@b');
+    await new Promise((r) => setTimeout(r, Math.max(0, loadedAt + 3200 - Date.now())));
+    await page.click('text=Send');
+    assert.equal(await page.inputValue('#message-text'), 'Hello, kept.');
+    assert.ok(await page.locator('text=Enter an email address like name@example.com').isVisible());
+    assert.equal(await focusedId(page, 'message-email'), 'message-email');
+    await context.close();
+  }
 });
 
 test('a phone reaches the key page and the contact form by links', async () => {

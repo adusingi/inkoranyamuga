@@ -1,4 +1,4 @@
-//! The D1 migration of the keys is the table of `api-tokens`, and every
+//! The D1 migrations are the tables of the kit crates, and every
 //! rate-limit level has a binding with the same name, limit and period.
 #![allow(clippy::unwrap_used, missing_docs, reason = "tests")]
 
@@ -104,6 +104,20 @@ fn the_sign_in_migrations_give_the_schema_of_passwordless_auth() {
         .replace(NETWORK_INDEX, "");
     let migration = include_str!("../migrations/0003_passwordless_auth.sql");
     assert!(migration.contains(schema_0_2.trim()));
+}
+
+#[test]
+fn migration_0006_is_the_schema_of_forms_unchanged() {
+    // The kit text after a head of comment lines only; a new schema of
+    // `forms` needs a new migration file (D1 does not run 0006 again).
+    let migration = include_str!("../migrations/0006_form_sends.sql");
+    assert!(migration.ends_with(forms::sql::SCHEMA));
+    let head = &migration[..migration.len() - forms::sql::SCHEMA.len()];
+    assert!(
+        !head.trim().is_empty(),
+        "a comment says where the text comes from"
+    );
+    assert!(head.lines().all(|line| line.starts_with("-- ")), "{head}");
 }
 
 #[test]

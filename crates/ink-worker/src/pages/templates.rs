@@ -36,6 +36,8 @@ pub struct ResultsFragment<'a> {
 pub struct EntryPage<'a> {
     pub layout: Layout,
     pub entry: EntryView<'a>,
+    /// `/entry/{id}/suggest`, the id percent-encoded.
+    pub suggest_href: String,
     pub source_pdf: &'static str,
 }
 
@@ -50,24 +52,6 @@ pub struct AboutPage<'a> {
     pub example_id: &'a str,
     pub anonymous: Tier,
     pub with_key: Tier,
-}
-
-/// `/contact`.
-#[derive(Template)]
-#[template(path = "contact.html")]
-pub struct ContactPage {
-    pub layout: Layout,
-    pub count: Option<String>,
-    /// `?mode=api-key-rotation`, or `purpose=api_key_rotation`.
-    pub rotation: bool,
-    /// What the visitor typed (or `?email=` and the rotation text).
-    pub form: crate::account::contact::ContactForm,
-    /// The message was sent.
-    pub sent: bool,
-    /// The error text above the form.
-    pub problem: Option<&'static str>,
-    /// The `id` of the control that gets the focus after an error.
-    pub invalid: &'static str,
 }
 
 /// `/get-api-key` signed out: the email form of sign-in.

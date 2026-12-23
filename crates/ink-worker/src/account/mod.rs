@@ -12,6 +12,7 @@
 //! | POST | `/sign-out` | end the session |
 //! | GET, POST | `/get-api-key` | list, make and revoke keys |
 //! | GET, POST | `/contact` | the contact form |
+//! | GET, POST | `/entry/{id}/suggest` | the correction page of one entry |
 //!
 //! Rules of every `POST` (ticket 05, decision 5): the site limit first,
 //! then the same-origin check, then the body limit, then the CSRF state
@@ -20,12 +21,13 @@
 //! The account is the email address, trimmed and in lowercase
 //! ([`principal::normalize`]); imported keys use the same rule.
 
-pub mod contact;
-pub mod contact_limit;
+pub mod contact_sends;
 pub mod dates;
 pub mod delivery;
 pub mod form;
 pub mod keys;
+pub mod message;
+pub mod message_mail;
 pub mod principal;
 pub mod settings;
 pub mod subject;
@@ -55,6 +57,10 @@ pub enum Route {
     ContactForm,
     /// `POST /contact`.
     Contact,
+    /// `GET /entry/{id}/suggest`: the correction form of one entry.
+    SuggestForm,
+    /// `POST /entry/{id}/suggest`.
+    Suggest,
     /// Another method on one of these paths: 405.
     MethodNotAllowed(&'static str),
 }
@@ -71,6 +77,9 @@ pub fn route(method: &str, path: &str) -> Option<Route> {
         "/sign-out" => (Route::MethodNotAllowed("POST"), Route::SignOut, "POST"),
         "/get-api-key" => (Route::Keys, Route::KeysPost, "GET, HEAD, POST"),
         "/contact" => (Route::ContactForm, Route::Contact, "GET, HEAD, POST"),
+        path if suggest_id(path).is_some() => {
+            (Route::SuggestForm, Route::Suggest, "GET, HEAD, POST")
+        }
         _ => return None,
     };
     Some(match () {
@@ -91,6 +100,30 @@ pub fn is_post(route: Route) -> bool {
             | Route::SignOut
             | Route::KeysPost
             | Route::Contact
+            | Route::Suggest
+    )
+}
+
+/// Whether a route is a page of the message form (`/contact` or a
+/// correction page): `forms` checks its `POST`.
+pub fn is_message(route: Route) -> bool {
+    matches!(
+        route,
+        Route::ContactForm | Route::Contact | Route::SuggestForm | Route::Suggest
+    )
+}
+
+/// The entry id of a correction page `/entry/{id}/suggest`, decoded as
+/// the entry page decodes it; `None` for any other path.
+pub fn suggest_id(path: &str) -> Option<String> {
+    let id = path
+        .strip_prefix("/entry/")?
+        .strip_suffix("/suggest")
+        .filter(|id| !id.is_empty() && !id.contains('/'))?;
+    Some(
+        percent_encoding::percent_decode_str(id)
+            .decode_utf8_lossy()
+            .into_owned(),
     )
 }
 
@@ -141,6 +174,34 @@ mod tests {
             assert_eq!(route("POST", other), None, "{other}");
         }
         assert!(is_post(Route::Contact) && !is_post(Route::Keys));
+    }
+
+    #[test]
+    fn the_correction_page_of_an_entry() {
+        let path = "/entry/rcha-it-000001/suggest";
+        assert_eq!(route("GET", path), Some(Route::SuggestForm));
+        assert_eq!(route("HEAD", path), Some(Route::SuggestForm));
+        assert_eq!(route("POST", path), Some(Route::Suggest));
+        assert_eq!(
+            route("DELETE", path),
+            Some(Route::MethodNotAllowed("GET, HEAD, POST"))
+        );
+        assert!(is_post(Route::Suggest) && is_message(Route::SuggestForm));
+        assert!(!is_message(Route::Keys));
+        assert_eq!(suggest_id(path).as_deref(), Some("rcha-it-000001"));
+        assert_eq!(
+            suggest_id("/entry/rcha%2Dit-1/suggest").as_deref(),
+            Some("rcha-it-1")
+        );
+        for other in [
+            "/entry//suggest",
+            "/entry/a/b/suggest",
+            "/entry/a/suggest/",
+            "/entry/a",
+            "/x/a/suggest",
+        ] {
+            assert_eq!(route("GET", other), None, "{other}");
+        }
     }
 
     #[test]

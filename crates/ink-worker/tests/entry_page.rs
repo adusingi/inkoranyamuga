@@ -1,11 +1,10 @@
 //! The Entry ID on the entry page: the first fact row with the exact id,
-//! escaped, and a copy button that the CSS hides without script. The
-//! hint of the contact form tells where to find the id.
+//! escaped, and a copy button that the CSS hides without script; below
+//! the facts, one link to the correction page of the entry.
 
 use std::rc::Rc;
 
 use ink_core::{Dictionary, Index};
-use ink_worker::pages::contact_view::{ContactOutcome, contact_page, form_from_query};
 use ink_worker::pages::{self, PageRequest};
 
 const ORIGIN: &str = "https://ink.test";
@@ -105,14 +104,33 @@ fn the_entry_id_is_escaped() {
 }
 
 #[test]
-fn the_contact_hint_tells_where_to_find_the_entry_id() {
-    let reply = contact_page(ORIGIN, None, form_from_query(""), ContactOutcome::Form);
-    assert!(reply.body.contains("aria-describedby=\"entry-id-hint\""));
-    assert!(
-        reply.body.contains(
-            "<p class=\"field-hint\" id=\"entry-id-hint\">You find it on the page of the entry.</p>"
-        ),
-        "{}",
-        reply.body
-    );
+fn one_link_below_the_facts_opens_the_correction_page() {
+    let html = entry_page(FULL, "rcha-it-000001");
+    let link = "<a href=\"/entry/rcha-it-000001/suggest\" class=\"button-outline suggest-link\">Suggest a correction</a>";
+    assert_eq!(html.matches(link).count(), 1, "{html}");
+    let facts_end = html.find("</dl>").unwrap_or(usize::MAX);
+    let at = html.find(link).unwrap_or(0);
+    assert!(facts_end < at, "directly below the facts");
+    assert_eq!(html[facts_end + 5..at].trim(), "", "nothing between");
+    assert_eq!(html.matches("/suggest").count(), 1, "one link, no form");
+    // A strange id is percent-encoded in the address and escaped.
+    let json = r#"[{"entry_id":"a b?c","headword_kin":"x","english_terms":[],"french_terms":[],"domain":"D","definition_kin":"y"}]"#;
+    let html = entry_page(json, "a%20b%3Fc");
+    assert!(html.contains("href=\"/entry/a%20b%3Fc/suggest\""), "{html}");
+}
+
+#[test]
+fn the_entry_page_keeps_its_cache_rules() {
+    let path = "/entry/rcha-it-000001";
+    let page = pages::route("GET", path, "").unwrap_or_else(|| panic!("{path}"));
+    let req = PageRequest {
+        method: "GET",
+        path,
+        query: "",
+        origin: ORIGIN,
+    };
+    let reply = pages::render(&page, &req, Some(&index_of(FULL)));
+    let cache = reply.headers.iter().find(|(n, _)| *n == "cache-control");
+    assert_eq!(cache, Some(&("cache-control", "public, max-age=300")));
+    assert!(!reply.headers.iter().any(|(n, _)| *n == "x-robots-tag"));
 }

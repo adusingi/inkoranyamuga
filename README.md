@@ -29,7 +29,8 @@ Live site: <https://inkoranyamuga.mobayilo.com>
   `llms.txt`, all made from one definition of four tools.
 - Free API keys: sign in with your email address (a 6-digit code or a
   link), then make a key on `/get-api-key`.
-- A contact form for corrections, and several colour themes.
+- "Suggest a correction" on each entry page, a contact form, and several
+  colour themes.
 
 It is one Cloudflare Worker in Rust. The dictionary is in Cloudflare D1.
 
@@ -139,8 +140,7 @@ above. The scripts in [pipeline/](pipeline/README.md) parsed them from that
 PDF; you need the scripts only to build the file again. The entries were
 parsed by a program and nobody checked each one by hand.
 
-To report an error in an entry, use the
-[contact form](https://inkoranyamuga.mobayilo.com/contact).
+To report an error, open the entry and click "Suggest a correction".
 
 ## Contributing
 

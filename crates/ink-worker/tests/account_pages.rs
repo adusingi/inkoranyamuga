@@ -1,14 +1,12 @@
-//! The pages of sign-in, keys and contact, rendered natively: the strict
+//! The pages of sign-in and keys, rendered natively: the strict
 //! policy with no inline code, `no-store`, only the origin as referrer on
 //! sign-in pages,
 //! escaping of every value, the hidden fields and the focus after an
 //! error.
 #![allow(clippy::unwrap_used, missing_docs, reason = "tests")]
 
-use ink_worker::account::contact::{ContactForm, Invalid};
 use ink_worker::account::keys::KeyRow;
 use ink_worker::pages::account::{self as views, CodeState, Confirm, Notice};
-use ink_worker::pages::contact_view::{ContactOutcome, contact_page};
 use ink_worker::pages::keys_view::{KeysState, key_notices, keys_page};
 use ink_worker::pages::{CSP, PageReply};
 
@@ -207,77 +205,4 @@ fn a_key_page_message_takes_the_focus() {
     assert!(reply.body.contains("name=\"seen\" value=\"none\""));
     assert!(reply.body.contains("value=\"typed\""));
     assert!(!reply.body.contains("stops working"));
-}
-
-#[test]
-fn the_contact_page_keeps_what_was_typed() {
-    let form = ContactForm {
-        entry_id: EVIL.to_owned(),
-        name: EVIL.to_owned(),
-        email: "a@b".to_owned(),
-        message: format!("{EVIL}</textarea>"),
-        ..ContactForm::default()
-    };
-    let reply = contact_page(
-        ORIGIN,
-        Some("1,356".to_owned()),
-        form.clone(),
-        ContactOutcome::Invalid(Invalid::Email),
-    );
-    strict("contact", &reply);
-    assert_eq!(reply.status, 400);
-    assert!(reply.body.contains("Valid email required."));
-    assert!(reply.body.contains(
-        "value=\"a@b\" aria-invalid=\"true\" aria-describedby=\"contact-error\" autofocus"
-    ));
-    assert!(!reply.body.contains("</textarea></textarea>"));
-    let busy = contact_page(
-        ORIGIN,
-        Some("1,356".to_owned()),
-        form.clone(),
-        ContactOutcome::TooMany,
-    );
-    assert_eq!(
-        (busy.status, header(&busy, "retry-after")),
-        (429, Some("60"))
-    );
-    let failed = contact_page(
-        ORIGIN,
-        Some("1,356".to_owned()),
-        form,
-        ContactOutcome::Failed,
-    );
-    assert_eq!(failed.status, 503);
-    assert!(failed.body.contains("Failed to send message.") && failed.body.contains("a@b"));
-}
-
-#[test]
-fn the_success_text_of_today() {
-    let sent = contact_page(
-        ORIGIN,
-        Some("1,356".to_owned()),
-        ContactForm::default(),
-        ContactOutcome::Sent,
-    );
-    assert!(
-        sent.body.contains("Message sent") && sent.body.contains("we'll review your suggestion.")
-    );
-    let rotation = ContactForm {
-        rotation: true,
-        ..ContactForm::default()
-    };
-    let sent = contact_page(
-        ORIGIN,
-        Some("1,356".to_owned()),
-        rotation,
-        ContactOutcome::Sent,
-    );
-    assert!(
-        sent.body
-            .contains("we will review your API key rotation request.")
-    );
-    assert!(
-        sent.body
-            .contains("href=\"/contact?mode=api-key-rotation\"")
-    );
 }

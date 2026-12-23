@@ -1,0 +1,22 @@
+<form method="post" action="{{ form.action }}" class="contact-form">
+  {% if let Some(text) = form.notice() -%}
+  <p class="notice {% if form.notice_warn() %}notice-warn{% else %}notice-bad{% endif %}" id="message-notice" role="alert" tabindex="-1"{% if form.focus_notice() %} autofocus{% endif %}>{{ text }}</p>
+  {% endif -%}
+  <div class="field">
+    <label class="field-label" for="message-text">{% if form.correction %}What should change?{% else %}Message{% endif %}<span class="required-tag">required</span></label>
+    <textarea id="message-text" name="message" rows="{% if form.correction %}4{% else %}5{% endif %}" required minlength="2" maxlength="1000" class="input textarea{% if form.correction %} textarea-short{% endif %}" aria-describedby="message-text-hint{% if form.message_problem().is_some() %} message-text-error{% endif %}"{% if form.message_problem().is_some() %} aria-invalid="true"{% endif %}{% if form.focus_message() %} autofocus{% endif %}>
+{{ form.typed.message }}</textarea>
+    {% if let Some(problem) = form.message_problem() %}<p class="field-error" id="message-text-error">{{ problem }}</p>{% endif %}
+    <p class="field-hint" id="message-text-hint">{% if form.correction %}For example: "The English term is wrong: it is router." 2 to 1000 characters.{% else if form.rotation %}Tell us why you need a new key. We will review the request before rotating it.{% else %}2 to 1000 characters, at most 2 links.{% endif %}</p>
+  </div>
+  <div class="field">
+    <label class="field-label" for="message-email">{% if form.rotation %}Your email<span class="required-tag">required</span>{% else %}Your email, only if you want an answer{% endif %}</label>
+    <input id="message-email" name="email" type="email" autocomplete="email" spellcheck="false" maxlength="254" class="input"{% if form.rotation %} required{% endif %} value="{{ form.typed.email }}"{% if let Some(_) = form.email_problem() %} aria-invalid="true" aria-describedby="message-email-error"{% endif %}{% if form.focus_email() %} autofocus{% endif %}>
+    {% if let Some(problem) = form.email_problem() %}<p class="field-error" id="message-email-error">{{ problem }}</p>{% endif %}
+  </div>
+  {% if let Some(hidden) = form.hidden %}{{ hidden }}{% endif %}
+  <div class="form-actions">
+    <button type="submit" class="button-submit button-send" id="message-send"{% if form.focus_send() %} autofocus aria-describedby="message-notice"{% endif %}>Send</button>
+    <p class="form-note">{% if form.rotation %}Forwarded to the API key support inbox{% else %}Sent to the maintainers for review{% endif %}</p>
+  </div>
+</form>

@@ -9,7 +9,7 @@ let browser;
 before(async () => { browser = await launch(); });
 after(async () => { await browser.close(); });
 
-const PAGES = ['/', '/?q=data', '/entry/rcha-it-000001', '/about', '/contact', '/get-api-key',
+const PAGES = ['/', '/?q=data', '/entry/rcha-it-000001', '/entry/rcha-it-000001/suggest', '/about', '/contact', '/get-api-key',
   '/api-docs', '/api-docs/reference/get-term', '/api-docs/reference/agents', '/nowhere'];
 
 test('no page breaks the content security policy or logs an error', async () => {
@@ -112,7 +112,7 @@ test('the skip link comes first, has a focus ring and skips the header', async (
 
 test('every focusable control shows a focus ring', async () => {
   const { page, context } = await openPage(browser, { viewport: { width: 1440, height: 900 } });
-  for (const path of ['/', '/api-docs', '/contact']) {
+  for (const path of ['/', '/api-docs', '/contact', '/entry/rcha-it-001296/suggest']) {
     await page.goto(`${BASE}${path}`);
     for (let i = 0; i < 40; i += 1) {
       await page.keyboard.press('Tab');
