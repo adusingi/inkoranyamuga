@@ -1,133 +1,131 @@
 #!/usr/bin/env python3
 """Parse the text of the RCHA book into the entries of `data/dictionary.json`.
 
-The page rule (`page_rule.py`) finds the entries and all their fields except
-the definition. The definition comes from the body of the book, the cleaned
-pages as one text (`definitions.py`). Entry IDs are public addresses: each
-entry gets the ID of the same entry in the registry (the committed
-`data/dictionary.json`), and the parser stops with an error when an entry of
-the registry is not found, when a field other than the definition differs,
-or when it finds an entry that has no ID.
+One rule finds the entries: `book_entries.py` gives the start of each entry
+of the book, in the body of the book (the cleaned pages as one text).
+`entry_fields.py` reads the fields of each entry, and `definitions.py` its
+definition.
+
+Entry IDs are public addresses. The registry (the committed
+`data/dictionary.json`) gives them: an entry of the registry is the entry of
+the book with the same definition (and, for two equal definitions, the same
+English terms). It keeps its ID, also when its headword changes. A new entry
+gets the next free number, in the order of the book. The parser stops with
+an error when an entry of the registry is not found. An entry of the book
+that is not complete (no headword, no domain …) is on the short list.
 """
 
 from __future__ import annotations
 
 import argparse
-import bisect
 import json
+import re
 import sys
-from collections import deque
 from pathlib import Path
 from typing import Any
 
 from book_entries import book_entries
-from book_text import Body, clean_pages, join_pages, last_title_page
-from definitions import fault, read_definition
+from book_text import clean_pages, first_letter_page, join_pages, last_title_page
+from definitions import read_definition
+from entry_fields import domain_names, read_fields
 from entry_files import FIELDS, write_csv, write_json
-from page_rule import PageEntry, page_entries
 
 Record = dict[str, Any]
-Key = tuple[int, str, str, tuple[str, ...], str]
+SOURCE_TITLE = "Inkoranyamuga y'ikoranabuhanga"
+_ID_RE = re.compile(r"rcha-it-(\d{6})")
 
 
 class ParseError(Exception):
     """The parse does not give the entries of the registry."""
 
 
-def _key(page: int, headword: str, pron: str, english: list[str], domain: str) -> Key:
-    return (page, headword, pron, tuple(english), domain)
-
-
-def _registry_key(entry: Record) -> Key:
-    return _key(
-        entry["source_page"],
-        entry["headword_kin"],
-        entry["pronunciation_kin"],
-        entry["english_terms"],
-        entry["domain"],
-    )
-
-
-def find_body(pages: list[str], found: list[PageEntry], last_page: int) -> Body:
-    """The pages from the first entry of the page rule to `last_page`, the
-    last page with the title of the book: the introduction and the back cover
-    stay out."""
-    if not found:
-        raise ParseError("the page rule finds no entry")
-    return join_pages(pages, found[0].page, last_page)
-
-
-def _record(entry_id: str, entry: PageEntry, definition: str) -> Record:
+def _record(entry_id: str, page: int, fields: Any, definition: str) -> Record:
     return {
         "entry_id": entry_id,
-        "headword_kin": entry.headword,
-        "pronunciation_kin": entry.pronunciation,
-        "synonym_kin": entry.synonym,
-        "english_terms": entry.english_terms,
-        "french_terms": entry.french_terms,
-        "domain": entry.domain,
+        "headword_kin": fields.headword,
+        "pronunciation_kin": fields.pronunciation,
+        "synonym_kin": fields.synonym,
+        "english_terms": fields.english_terms,
+        "french_terms": fields.french_terms,
+        "domain": fields.domain,
         "definition_kin": definition,
-        "source_title": "Inkoranyamuga y'ikoranabuhanga",
-        "source_page": entry.page,
+        "source_title": SOURCE_TITLE,
+        "source_page": page,
         "source_year": 2026,
         "review_status": "auto_parsed",
         "notes": "",
     }
 
 
-def parse(text: str, registry: list[Record]) -> tuple[list[Record], list[Record], list[Record]]:
-    """The entries in the order of the registry, the changed definitions, and
-    the entries of the book that the page rule does not find."""
+def read_book(text: str) -> tuple[list[Record], list[Record]]:
+    """The complete entries of the book, in its order and without an ID, and
+    the short list of the entries that are not complete."""
     pages = clean_pages(text)
-    found = [e for n, page in enumerate(pages, start=1) for e in page_entries(page, n)]
-    body = find_body(pages, found, last_title_page(text))
-    starts_of = book_entries(body.text)
-    starts = [b.start for b in starts_of]
+    body = join_pages(pages, first_letter_page(text), last_title_page(text))
+    found = book_entries(body.text)
+    starts = [b.start for b in found]
+    domains = domain_names(body.text)
+    complete: list[Record] = []
+    short: list[Record] = []
+    for i, entry in enumerate(found):
+        end = starts[i + 1] if i + 1 < len(starts) else len(body.text)
+        fields = read_fields(body.text[entry.start : end], domains)
+        page = body.page_at(entry.start)
+        if fields.problem:
+            short.append({"source_page": page, "english": entry.english, "reason": fields.problem})
+            continue
+        definition = read_definition(body, entry.start + fields.definition_start, starts)
+        complete.append(_record("", page, fields, definition.text))
+    return complete, short
 
-    # The book has some entries twice: the n-th entry of the registry with a
-    # key matches the n-th entry of the parse with that key.
-    by_key: dict[Key, deque[PageEntry]] = {}
-    for e in found:
-        key = _key(e.page, e.headword, e.pronunciation, e.english_terms, e.domain)
-        by_key.setdefault(key, deque()).append(e)
 
-    records: list[Record] = []
-    changes: list[Record] = []
-    covered: set[int] = set()
+def _number(entry_id: str) -> int:
+    match = _ID_RE.fullmatch(entry_id)
+    if not match:
+        raise ParseError(f"{entry_id} is not an Entry ID of the form rcha-it-000001")
+    return int(match.group(1))
+
+
+def give_ids(complete: list[Record], registry: list[Record]) -> list[Record]:
+    """The entries with their Entry IDs, in ID order."""
+    by_definition: dict[str, list[int]] = {}
+    for i, record in enumerate(complete):
+        by_definition.setdefault(record["definition_kin"], []).append(i)
     for old in registry:
-        same = by_key.get(_registry_key(old))
-        if not same:
+        free = by_definition.get(old["definition_kin"], [])
+        same = [i for i in free if complete[i]["english_terms"] == old["english_terms"]]
+        if not free:
             raise ParseError(f"{old['entry_id']} ({old['headword_kin']}) is not found")
-        entry = same.popleft()
-        start = body.offset(entry.page, entry.definition_start)
-        definition = read_definition(body, start, starts)
-        # The book entry that holds this definition.
-        covered.add(bisect.bisect_right(starts, start) - 1)
-        record = _record(old["entry_id"], entry, definition.text)
-        for field in FIELDS:
-            if field != "definition_kin" and record[field] != old[field]:
-                raise ParseError(f"{old['entry_id']}: {field} differs from the registry")
-        if definition.text != old["definition_kin"]:
-            changes.append(
-                {
-                    "entry_id": old["entry_id"],
-                    "fault": fault(old["definition_kin"], definition, body),
-                    "old": old["definition_kin"],
-                    "new": definition.text,
-                }
-            )
-        records.append(record)
+        i = (same or free)[0]
+        free.remove(i)
+        complete[i]["entry_id"] = old["entry_id"]
+    last = max((_number(old["entry_id"]) for old in registry), default=0)
+    for record in complete:
+        if not record["entry_id"]:
+            last += 1
+            record["entry_id"] = f"rcha-it-{last:06d}"
+    return sorted(complete, key=lambda r: _number(r["entry_id"]))
 
-    extra = [e for same in by_key.values() for e in same]
-    if extra:
-        names = ", ".join(f"{e.headword} (page {e.page})" for e in extra[:5])
-        raise ParseError(f"{len(extra)} entries have no Entry ID: {names}")
-    lost = [
-        {"source_page": body.page_at(b.start), "headword": b.headword, "english": b.english}
-        for i, b in enumerate(starts_of)
-        if i not in covered
-    ]
-    return records, changes, lost
+
+def changes(records: list[Record], registry: list[Record]) -> tuple[list[Record], list[Record]]:
+    """The entries of the registry whose fields changed (with the old and new
+    values), and the new entries."""
+    old_by_id = {old["entry_id"]: old for old in registry}
+    changed: list[Record] = []
+    for record in records:
+        old = old_by_id.get(record["entry_id"])
+        if old is None:
+            continue
+        diff = {f: {"old": old.get(f), "new": record[f]} for f in FIELDS if old.get(f) != record[f]}
+        if diff:
+            changed.append({"entry_id": record["entry_id"], **diff})
+    return changed, [r for r in records if r["entry_id"] not in old_by_id]
+
+
+def parse(text: str, registry: list[Record]) -> tuple[list[Record], list[Record]]:
+    """The entries in ID order, and the short list."""
+    complete, short = read_book(text)
+    return give_ids(complete, registry), short
 
 
 def main() -> None:
@@ -136,23 +134,31 @@ def main() -> None:
     parser.add_argument("--registry", required=True, help="The committed entries that give the Entry IDs")
     parser.add_argument("--json-output", required=True, help="Output JSON path")
     parser.add_argument("--csv-output", required=True, help="Output CSV path")
-    parser.add_argument("--report-dir", required=True, help="Folder for the changed and lost entries")
+    parser.add_argument("--short-list", required=True, help="Output path of the short list")
+    parser.add_argument("--report-dir", required=True, help="Folder for the changed and new entries")
     args = parser.parse_args()
 
     text = Path(args.input).read_text(encoding="utf-8", errors="replace")
     registry = json.loads(Path(args.registry).read_text(encoding="utf-8"))
     try:
-        records, changes, lost = parse(text, registry)
+        records, short = parse(text, registry)
     except ParseError as error:
         sys.exit(f"error: {error}")
+    changed, new = changes(records, registry)
     write_json(Path(args.json_output), records)
     write_csv(Path(args.csv_output), records)
+    about = (
+        "The entries of the book that are not in data/dictionary.json, with the reason. "
+        "book_entries is the number of entries of the book; check_entries.py checks that "
+        "it is the number of entries in the data plus this list."
+    )
+    short_list = {"about": about, "book_entries": len(records) + len(short), "entries": short}
+    write_json(Path(args.short_list), short_list)
     report = Path(args.report_dir)
-    write_json(report / "changed_definitions.json", changes)
-    write_json(report / "lost_entries.json", lost)
-    print(f"Parsed entries: {len(records)}")
-    print(f"Changed definitions: {len(changes)} ({report / 'changed_definitions.json'})")
-    print(f"Book entries that the page rule does not find: {len(lost)} ({report / 'lost_entries.json'})")
+    write_json(report / "changed_entries.json", changed)
+    write_json(report / "new_entries.json", new)
+    print(f"Entries: {len(records)} ({len(new)} new, {len(changed)} changed: {report})")
+    print(f"Entries of the book that are not complete: {len(short)} ({args.short_list})")
     print(f"JSON output: {args.json_output}")
 
 

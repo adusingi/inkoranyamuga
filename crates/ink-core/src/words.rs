@@ -251,18 +251,6 @@ pub(crate) fn loose_key(term: &str) -> Option<Vec<char>> {
     (!key.iter().copied().eq(key_chars(term))).then(|| key.to_vec())
 }
 
-/// The Kinyarwanda synonyms of a `synonym_kin` text: its parts between
-/// `;` and `,`, each without the pronunciation in brackets and the full
-/// stop at the end. "Pake (paâke)" gives "Pake".
-pub(crate) fn synonyms(raw: &str) -> impl Iterator<Item = &str> {
-    raw.split([';', ','])
-        .map(|part| {
-            let word = part.split('(').next().unwrap_or_default();
-            word.trim().trim_end_matches('.').trim_end()
-        })
-        .filter(|word| !word.is_empty())
-}
-
 #[cfg(test)]
 #[path = "words_tests.rs"]
 mod tests;

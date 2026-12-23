@@ -56,6 +56,14 @@ def last_title_page(text: str) -> int:
     return max((n for n, page in enumerate(pages, start=1) if has_title(page)), default=0)
 
 
+def first_letter_page(text: str) -> int:
+    """The number of the first page with the letter `A` on its own line: the
+    first page of the entries, after the introduction."""
+    pages = text.split("\f")
+    lines = ((n, line.strip()) for n, page in enumerate(pages, start=1) for line in page.splitlines())
+    return next((n for n, line in lines if line == "A"), 1)
+
+
 def clean_pages(text: str) -> list[str]:
     """All pages of the `pdftotext` output, cleaned; page 1 is at index 0."""
     return [clean_page(page) for page in text.split("\f")]

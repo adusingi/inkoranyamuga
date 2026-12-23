@@ -1,0 +1,10 @@
+{
+  "about": "The entries whose headword is also one of their English or French terms. Each one was read in the book: the book gives this headword. check_entries.py fails for any other such entry.",
+  "entries": [
+    {
+      "entry_id": "rcha-it-000915",
+      "headword": "Java",
+      "book": "page 188: Java (Java). Eng: JAVA. Fr: JAVA."
+    }
+  ]
+}

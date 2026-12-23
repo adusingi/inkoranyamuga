@@ -4,6 +4,7 @@
 
 mod page_host;
 
+use ink_worker::pages::terms_count;
 use page_host::{get, get_with, header, index};
 
 #[test]
@@ -19,11 +20,13 @@ fn search_works_without_script() {
         browse.contains("href=\"/?letter=B&#38;domain=Ikoranabuhanga+rya+mudasobwa\"")
             || browse.contains("href=\"/?letter=B&amp;domain=Ikoranabuhanga+rya+mudasobwa\"")
     );
+    let entries = index().len();
     let all = get("/").body;
-    assert!(all.contains("1,356 entries"));
+    assert!(all.contains(&format!("{} entries", terms_count(&index()))));
     assert!(all.contains("href=\"/?page=2\" rel=\"next\""));
     let second = get("/?page=2").body;
-    assert!(second.contains("2 / 68") && second.contains("rel=\"prev\""));
+    let label = format!("2 / {}", entries.div_ceil(20));
+    assert!(second.contains(&label) && second.contains("rel=\"prev\""));
 }
 
 #[test]
@@ -66,7 +69,7 @@ fn the_sitemap_lists_every_entry() {
         header(&reply, "content-type"),
         Some("application/xml; charset=utf-8")
     );
-    assert_eq!(reply.body.matches("/entry/").count(), 1356);
+    assert_eq!(reply.body.matches("/entry/").count(), index().len());
     assert!(
         get("/robots.txt")
             .body

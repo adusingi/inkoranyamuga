@@ -31,6 +31,7 @@ mod search;
 mod sorted;
 mod stored;
 mod suggest;
+mod synonym;
 mod text;
 mod translate;
 mod trigram;

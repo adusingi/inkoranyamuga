@@ -62,11 +62,8 @@ fn key_route_bodies_equal_the_internal_bodies() {
     // `/api/terms` passes `limit` to search() without `Math.min(…, 100)`;
     // search() caps it at 100 the same way.
     let legacy = answer(&Route::Terms("limit=500".to_owned()), Some(&index));
-    assert!(
-        legacy
-            .body
-            .ends_with(r#","total":1356,"page":1,"limit":100}"#)
-    );
+    let end = format!(r#","total":{},"page":1,"limit":100}}"#, index.len());
+    assert!(legacy.body.ends_with(&end));
 }
 
 #[test]

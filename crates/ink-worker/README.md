@@ -109,8 +109,9 @@ dictionary JSON routes work. `npm run dev` and the scripts pass a local value wi
 ## Data in D1
 
 `cargo xtask seed` writes `target/seed/dictionary.sql` from
-`data/dictionary.json`: upserts of the 19 domains and 1,356 entries, then
-the stored index in 8 pieces of at most 90,000 bytes per statement (D1
+`data/dictionary.json`: upserts of the domains and entries (19 and 1,624
+since ticket 18), then
+the stored index in pieces (11 since ticket 18) of at most 90,000 bytes per statement (D1
 accepts 100,000), named by a hash of the text, then the pointer row
 `dictionary_current`, then a delete of the pieces of other versions. Each
 upsert writes only a changed row, so a second run changes nothing. The
@@ -212,6 +213,23 @@ measures the same warm requests.
 | `/entry/rcha-it-000988` | 0.20–0.40 ms |
 | `/api-docs/reference/get-term` | 0.52–0.66 ms |
 | `/sitemap.xml` (89 KB, 1,356 entries) | 0.59–1.88 ms (9 of 10 at most 1.06 ms) |
+
+**Ticket 18** (1,624 entries instead of 1,356, and synonyms in the
+search) measured again on 2026-12-23 with `cpu.sh` (10 rounds), before
+and after, on the same laptop:
+
+| Request | Before (1,356 entries) | After (1,624 entries) |
+| --- | --- | --- |
+| First request, API | 5.20–5.63 ms, median 5.48 ms | 6.37–13.07 ms, median 6.86 ms (+25%) |
+| First request, page | 5.74–9.66 ms, median 6.07 ms | 7.24–11.83 ms, median 7.39 ms (+22%) |
+| Then `q=computer` | 0.58–1.50 ms | 0.73–2.11 ms |
+| `q=ikoranabuhanga&limit=100` | 0.86–1.13 ms | 0.99–1.70 ms |
+| `/sitemap.xml` (90 KB, then 107 KB) | 0.83–1.12 ms | 1.06–2.95 ms |
+
+The stored index grows from 728,944 to 913,633 bytes (+25%). Native
+(release, best of 400 runs), reading it takes 27% longer; the synonym
+sets are made at the first search (about 0.11 ms) and add about 0.04 ms
+to each search.
 
 Before the web pages (ticket 09, 519 KB module), the API first request was
 4.45–5.30 ms, median 4.71 ms, and 4.39–5.54 ms in a second run. With stored

@@ -89,7 +89,7 @@ pub struct Home<'a> {
     pub results: Results<'a>,
 }
 
-/// A number as `toLocaleString("en-US")` writes it: `1,356`.
+/// A number as `toLocaleString("en-US")` writes it: `12,345`.
 pub fn thousands(n: usize) -> String {
     let digits = n.to_string();
     let mut out = String::with_capacity(digits.len() + digits.len() / 3);
@@ -211,7 +211,7 @@ mod tests {
         let cases = [
             (0, "0"),
             (999, "999"),
-            (1356, "1,356"),
+            (12_345, "12,345"),
             (1_234_567, "1,234,567"),
         ];
         for (n, want) in cases {
@@ -223,9 +223,9 @@ mod tests {
     fn the_result_line_says_what_is_shown() {
         let index = test_index();
         let all = results(index, &SearchQuery::parse(""));
-        assert_eq!(all.meta, "1,356 entries");
+        assert_eq!(all.meta, format!("{} entries", thousands(index.len())));
         let pager = all.pager.clone().unwrap_or_else(|| panic!("no pager"));
-        assert_eq!(pager.label, "1 / 68");
+        assert_eq!(pager.label, format!("1 / {}", index.len().div_ceil(20)));
         assert_eq!(
             (pager.prev, pager.next.as_deref()),
             (None, Some("/?page=2"))
@@ -247,8 +247,10 @@ mod tests {
     #[test]
     fn a_page_after_the_last_leads_back_to_the_last() {
         let index = test_index();
+        let pages = index.len().div_ceil(20);
+        let last_page = format!("/?page={pages}");
         for (query, prev, last) in [
-            ("page=99999999999999999999", "/?page=68", 68),
+            ("page=99999999999999999999", last_page.as_str(), pages),
             ("letter=b&page=3", "/?letter=B", 1),
         ] {
             let r = results(index, &SearchQuery::parse(query));

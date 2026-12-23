@@ -1,10 +1,14 @@
-//! Domain names: the 40 raw strings of the PDF parse become 19 names, by the
-//! rules of `scripts/seed.ts` (`normalizeQuotes`, `RAW_DOMAIN_MAP`).
+//! Domain names: the raw strings of the PDF parse become 19 names, by the
+//! rules of `scripts/seed.ts` (`normalizeQuotes`, `RAW_DOMAIN_MAP`). The
+//! entries that the old parser lost (ticket 18) write three more forms of
+//! two names; they are at the end of the map, so the 19 names and their ids
+//! stay.
 
 use crate::text::js_trim;
 
-/// `RAW_DOMAIN_MAP` of `scripts/seed.ts`, in the same order.
-const RAW_DOMAIN_MAP: [(&str, &str); 39] = [
+/// `RAW_DOMAIN_MAP` of `scripts/seed.ts`, in the same order, then the forms
+/// of the entries that ticket 18 added.
+const RAW_DOMAIN_MAP: [(&str, &str); 42] = [
     ("Ibikoresho bya mudasobwa.", "Ibikoresho bya mudasobwa"),
     (
         "Ibikoresho by’itangazamakuru.",
@@ -107,6 +111,12 @@ const RAW_DOMAIN_MAP: [(&str, &str); 39] = [
     ("Urusobe ntagamakuru.", "Urusobe ntangazamakuru"),
     ("Urusobe ntangamakuru.", "Urusobe ntangazamakuru"),
     ("Urusobe ntangazamakuru.", "Urusobe ntangazamakuru"),
+    ("Urusobe ntangamakuru", "Urusobe ntangazamakuru"),
+    ("Ikoranabuhanga rya mudasi.", "Ikoranabuhanga rya mudasobwa"),
+    (
+        "Ikoranabuhanga rya mudasobwa (Biotechnology, imaging ikoreshwa kwa mugaganga).",
+        "Ikoranabuhanga rya mudasobwa",
+    ),
 ];
 
 /// `normalizeQuotes` of `scripts/seed.ts`: the quote characters

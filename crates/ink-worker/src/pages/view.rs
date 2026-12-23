@@ -189,14 +189,14 @@ mod tests {
         assert_eq!(
             counts(index),
             Counts {
-                entries: 1356,
+                entries: index.entries().count(),
                 domains: 19
             }
         );
         let names = domain_names(index);
         assert_eq!(names.len(), 19);
         assert!(names.windows(2).all(|w| w[0] < w[1]));
-        assert_eq!(entry_ids(index).len(), 1356);
+        assert_eq!(entry_ids(index).len(), index.len());
     }
 
     #[test]

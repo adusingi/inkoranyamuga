@@ -2,12 +2,12 @@
 type: Spec
 title: PRD — Inkoranyamuga Online Dictionary
 description: Product requirements for the searchable Kinyarwanda IT terminology dictionary and its REST API.
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T20:11:54+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T23:09:51+09:00" }
 ---
 
 # PRD.md — Inkoranyamuga Online Dictionary
 *Product Requirements Document*
-*Last updated: 2026-12-23 (A2A calls, ticket 16)*
+*Last updated: 2026-12-23 (every entry of the book, ticket 18)*
 
 ---
 
@@ -161,8 +161,10 @@ A publicly accessible trilingual search interface backed by a REST API and agent
 
 ## 9. Data Notes
 
-- 1,356 entries, all with non-empty `definition_kin`
-- 33 entries have a `synonym_kin`
-- 40 raw domain strings in source data → normalized to 19 domains at seed time
+- 1,624 entries (ticket 18; 1,356 before), all with non-empty `definition_kin`
+- 314 entries have a `synonym_kin`; the search finds a synonym like the headword
+- The headword is the main term of the book; the term after `HI:` is the synonym
+- 44 raw domain strings in source data → normalized to 19 domains at seed time
+- One entry of the book has no Kinyarwanda term: `pipeline/short_list.json`
 - All entries are `review_status: auto_parsed` — not manually verified; noted on `/about`
 - Source: *Inkoranyamuga y'ikoranabuhanga*, RCHA, 2026

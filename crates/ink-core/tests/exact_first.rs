@@ -25,12 +25,12 @@ fn key(text: &str) -> String {
         .replace(['\'', '‘', '‚', '‛', '`', '´'], "’")
 }
 
-/// True when the entry has `q` as its headword, synonym, or one of its
-/// English or French terms.
+/// True when the entry has `q` as its headword, one of its synonyms, or one
+/// of its English or French terms.
 fn is_exact(entry: &EntryView<'_>, q: &str) -> bool {
     let q = key(q);
     let mut terms = vec![entry.headword_kin];
-    terms.extend(entry.synonym_kin);
+    terms.extend(entry.synonyms());
     terms.extend(entry.english_terms.iter());
     terms.extend(entry.french_terms.iter());
     terms.iter().any(|t| key(t) == q)
@@ -77,7 +77,7 @@ fn every_term_of_the_dictionary_is_at_place_one() {
     let mut terms = BTreeSet::new();
     for e in index.entries() {
         terms.insert(e.headword_kin.to_lowercase());
-        terms.extend(e.synonym_kin.map(str::to_lowercase));
+        terms.extend(e.synonyms().map(str::to_lowercase));
         terms.extend(e.english_terms.iter().map(str::to_lowercase));
         terms.extend(e.french_terms.iter().map(str::to_lowercase));
     }

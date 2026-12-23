@@ -73,19 +73,3 @@ fn a_loose_key_only_where_it_differs() {
     assert_eq!(loose_key("Pare- feu"), Some(pare));
     assert!(loose_key("Tripod,").is_some());
 }
-
-#[test]
-fn synonyms_without_their_pronunciation() {
-    let all = |raw| synonyms(raw).collect::<Vec<_>>();
-    assert_eq!(all("Pake (paâke)"), ["Pake"]);
-    assert_eq!(all("Ekuteri."), ["Ekuteri"]);
-    assert_eq!(
-        all("Imbarutso (imbârutso); buto yo kwatsa (buto yô kwaatsa), incanyi (incâanyi)."),
-        ["Imbarutso", "buto yo kwatsa", "incanyi"]
-    );
-    assert_eq!(
-        all("Isi baringa ((isî bariînga); ihuzanzira"),
-        ["Isi baringa", "ihuzanzira"]
-    );
-    assert!(all("(indeebero nkôranabûhaânga).").is_empty());
-}

@@ -3,14 +3,14 @@ type: Map
 title: "Map: Inkoranyamuga to Rust on Cloudflare Workers"
 description: Why and how the dictionary moves from Next.js and PostgreSQL to Rust on Cloudflare Workers, with decisions, ticket order, cutover and rules.
 tags: [rust, cloudflare-workers, d1, mcp, migration]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T10:56:49+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T23:09:51+09:00" }
 ---
 
 # Map: Inkoranyamuga to Rust on Cloudflare Workers
 
 ## Goal
 
-One Cloudflare Worker in Rust serves the website, the REST API and an agent surface (MCP, UTCP, A2A card, `llms.txt`) for the 1,356 terms. Tracking issue: [#1](https://github.com/adusingi/inkoranyamuga/issues/1). The old site stays live until the new one passes a comparison.
+One Cloudflare Worker in Rust serves the website, the REST API and an agent surface (MCP, UTCP, A2A card, `llms.txt`) for the terms of the dictionary (1,356 at the start, 1,624 since ticket 18). Tracking issue: [#1](https://github.com/adusingi/inkoranyamuga/issues/1). The old site stays live until the new one passes a comparison.
 
 ## Decisions of the owner
 

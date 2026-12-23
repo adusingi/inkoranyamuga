@@ -7,8 +7,8 @@ mod page_host;
 use std::rc::Rc;
 
 use ink_core::{Dictionary, Index};
-use ink_worker::pages::CSP;
-use page_host::{ORIGIN, get, get_with, header};
+use ink_worker::pages::{CSP, terms_count};
+use page_host::{ORIGIN, get, get_with, header, index};
 
 /// Every page of the site, with one entry and one search.
 const PAGES: [&str; 31] = [
@@ -163,12 +163,11 @@ fn data_is_escaped() {
 
 #[test]
 fn numbers_on_the_pages_come_from_the_data_and_the_limits() {
-    assert!(
-        get("/about")
-            .body
-            .contains("This dictionary contains 1,356 Kinyarwanda IT terms")
-    );
-    assert!(get("/").body.contains("1,356 terms"));
+    let count = terms_count(&index());
+    assert!(get("/about").body.contains(&format!(
+        "This dictionary contains {count} Kinyarwanda IT terms"
+    )));
+    assert!(get("/").body.contains(&format!("{count} terms")));
     let limits = get("/api-docs/reference/rate-limits").body;
     for n in [
         "<strong class=\"strong\">30</strong>",

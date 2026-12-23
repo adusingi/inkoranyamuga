@@ -2,7 +2,7 @@
 type: Runbook
 title: RUNBOOK — the Worker on Cloudflare (preview and production)
 description: The environments of the Rust Worker, and the steps in order to make the workers.dev preview and production from nothing, each with the command, the check and the way back; CPU time, the comparison of two deployments, the smoke test, a new D1 migration on a deployed Worker, and the way back of a whole environment.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T19:42:09+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T23:09:51+09:00" }
 ---
 
 # RUNBOOK — the Worker on Cloudflare
@@ -288,6 +288,39 @@ different schema. Add a new file.
   read, `0005` and `0006` only a table; the Worker of before writes to
   `contact_sends` of `0005`, which stays), so `npx wrangler rollback
   --env <env>` is safe after the migration.
+
+## New dictionary data (preview and production)
+
+A change of `data/dictionary.json` (for example ticket 18: 1,624 entries
+instead of 1,356, and synonyms in the search) goes to a D1 that a
+deployed Worker already uses. **Seed first, then deploy**, for each
+environment:
+
+```bash
+bash scripts/live-reads-seed.sh origin/main    # from the repository root; no Cloudflare call
+(cd ../.. && cargo xtask seed)
+npx wrangler d1 execute DB --env <env> --remote --file ../../target/seed/dictionary.sql
+bash scripts/preflight.sh <env>
+npx wrangler deploy --env <env> --var "PUBLIC_ORIGIN:$PUBLIC_ORIGIN"   # production: without --var
+bash scripts/smoke.sh "$PUBLIC_ORIGIN"
+```
+
+Between the seed and the deploy, the Worker of before reads the new
+data. `scripts/live-reads-seed.sh` proves that it can: it reads the seed
+of this checkout with the `ink-core` of the live code (default
+`origin/main`) and checks every Entry ID and some searches. Run it before
+the seed; if it fails, the stored form changed and the release needs
+another order.
+
+- **Check:** preflight names the dictionary row as current, with the
+  number of entries of the data; the home page shows that number.
+- **In the minutes between:** the Worker of before shows the new entries
+  and headwords; its search does not yet compare the synonyms by
+  similarity.
+- **Way back:** `npx wrangler rollback --env <env>` (the Worker of before
+  reads the new data). To bring back the old data, check out the old
+  commit and seed again: the seed deletes the entries that are not in
+  its file.
 
 ## Way back of a whole environment
 

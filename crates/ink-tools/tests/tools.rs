@@ -56,7 +56,7 @@ fn a_limit_above_the_maximum_of_the_caller_is_reduced_and_the_answer_says_so() {
         assert_eq!(page["limit"], limit, "{input}");
         assert_eq!(page["max_limit"], max, "{input}");
         assert_eq!(page["results"].as_array().unwrap().len(), limit, "{input}");
-        assert_eq!(page["total"], 1356, "{input}");
+        assert_eq!(page["total"], index().len(), "{input}");
     }
 }
 

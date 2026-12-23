@@ -11,8 +11,8 @@ Maintained by adusingi. AI tools wrote much of the code.
 Inkoranyamuga is a search website, a REST API and a set of agent tools for
 the Kinyarwanda IT terminology dictionary *Inkoranyamuga y'ikoranabuhanga*
 (2026). The [Rwanda Cultural Heritage Academy (RCHA)](https://www.rwandaheritage.gov.rw/)
-published this dictionary as a PDF. This project makes its 1,356 terms easy
-to search in Kinyarwanda, English and French.
+published this dictionary as a PDF. This project makes its 1,624 complete
+entries easy to search in Kinyarwanda, English and French.
 
 Live site: <https://inkoranyamuga.mobayilo.com>
 
@@ -22,8 +22,8 @@ Live site: <https://inkoranyamuga.mobayilo.com>
 
 ## What it does
 
-- Similarity search over the Kinyarwanda headwords and the English and
-  French terms, A–Z browsing and a filter by domain.
+- Similarity search over the Kinyarwanda headwords and synonyms and the
+  English and French terms, A–Z browsing and a filter by domain.
 - A page for each entry, for example `/entry/rcha-it-000001`.
 - A guide (`/guide`) in simple English, from the first search to an
   agent that checks a translation and a list that suggests terms while a
@@ -160,7 +160,9 @@ Deploy and operation: [docs/RUNBOOK.md](docs/RUNBOOK.md).
 `data/dictionary.json` holds the entries. RCHA published them in the PDF
 above. The scripts in [pipeline/](pipeline/README.md) parsed them from that
 PDF; you need the scripts only to build the file again. The entries were
-parsed by a program and nobody checked each one by hand.
+parsed by a program and nobody checked each one by hand. One entry of
+the book has no Kinyarwanda term; it is listed in
+`pipeline/short_list.json` and is not in the data.
 
 To report an error, open the entry and click "Suggest a correction".
 

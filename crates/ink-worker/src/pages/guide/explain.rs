@@ -10,7 +10,7 @@ use super::start::Facts;
 pub const WORD: &str = "firewall";
 
 /// A term that the dictionary does not have (a test checks it).
-pub const MISSING: &str = "chatbot";
+pub const MISSING: &str = "deepfake";
 
 /// The data of the page.
 #[derive(Debug, Clone, PartialEq, Eq)]

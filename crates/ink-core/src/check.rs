@@ -11,7 +11,8 @@ use std::iter::once;
 
 use crate::find::Found;
 use crate::index::Index;
-use crate::words::{Words, synonyms};
+use crate::synonym::synonyms;
+use crate::words::Words;
 
 /// One term of a source, and what the translation has of it.
 #[derive(Debug, Clone, PartialEq)]

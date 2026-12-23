@@ -224,8 +224,10 @@ mod tests {
         let (a, b) = (seed(&dictionary()), seed(&dictionary()));
         assert_eq!(a.sql(), b.sql());
         assert_eq!(a.version.len(), 16);
-        // 19 domains, 1,356 entries, 2 deletes, the pieces, the pointer, 1 delete.
-        assert_eq!(a.statements.len(), 19 + 1356 + 2 + a.chunks.len() + 2);
+        // The domains, the entries, 2 deletes, the pieces, the pointer, 1 delete.
+        let dict = dictionary();
+        let rows = dict.domains.len() + dict.entries.len();
+        assert_eq!(a.statements.len(), rows + 2 + a.chunks.len() + 2);
     }
 
     #[test]

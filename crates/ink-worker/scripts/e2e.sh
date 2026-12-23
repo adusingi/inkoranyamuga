@@ -79,7 +79,7 @@ check "the snapshot has every table" 4 "$(grep -c '^\[{' "$WORK/rows-1.json")"
 check "a second seed changes no row" yes "$(cmp -s "$WORK/rows-1.json" "$WORK/rows-2.json" && echo yes || echo no)"
 counts=$(d1 execute DB --json --command "SELECT (SELECT count(*) FROM entries) AS e, (SELECT count(*) FROM domains) AS d, (SELECT count(*) FROM dictionary_chunks) AS c" 2>/dev/null \
   | python3 -I -c 'import json,sys; r=json.load(sys.stdin)[0]["results"][0]; print(r["e"], r["d"], r["c"])')
-check "rows: entries, domains, pieces" "1356 19 $(grep -o '[0-9]* pieces' "$WORK/seed-report.txt" | cut -d' ' -f1)" "$counts"
+check "rows: entries, domains, pieces" "$(grep -o '[0-9]* entries' "$WORK/seed-report.txt" | cut -d' ' -f1) 19 $(grep -o '[0-9]* pieces' "$WORK/seed-report.txt" | cut -d' ' -f1)" "$counts"
 
 # --- 3. the failed load was not kept: the same isolate now answers ------------------
 check "after the seed, the same Worker answers" "200" "$(status /api/internal/domains)"

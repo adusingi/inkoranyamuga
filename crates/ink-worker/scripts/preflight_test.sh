@@ -48,8 +48,9 @@ check "the copies hold the synthetic ids" "2 1" \
 (cd ../.. && cargo xtask seed --out "$WORK/seed.sql") > "$WORK/seed.txt" 2>/dev/null
 version=$(grep -o 'data version [^,]*' "$WORK/seed.txt" | cut -d' ' -f3)
 pieces=$(grep -o '[0-9]* pieces' "$WORK/seed.txt" | cut -d' ' -f1)
+entries=$(grep -o '[0-9]* entries' "$WORK/seed.txt" | cut -d' ' -f1)
 all_migrations=$(python3 -I -c 'import json, os, sys; print(json.dumps([{"name": n} for n in sorted(os.listdir("migrations")) if n.endswith(".sql")]))')
-good_current="[{\"version\": \"$version\", \"chunks\": $pieces, \"stored\": $pieces, \"entries\": 1356}]"
+good_current="[{\"version\": \"$version\", \"chunks\": $pieces, \"stored\": $pieces, \"entries\": $entries}]"
 good_secrets='[{"name":"AUTH_MASTER_KEY","type":"secret_text"},{"name":"CONTACT_EMAIL","type":"secret_text"},{"name":"ZEPTOMAIL_SEND_MAIL_TOKEN","type":"secret_text"}]'
 
 run() { # $@ = preflight arguments; output in $WORK/out, status printed
@@ -71,6 +72,9 @@ check "a missing migration" 1 "$(FAKE_MIGRATIONS='[{"name":"0001_dictionary.sql"
 check "it is named with its command" yes "$(has 'MISSING migration 0003_passwordless_auth.sql is not applied: npx wrangler d1 migrations apply DB --env production --remote')"
 check "an old dictionary" 1 "$(FAKE_CURRENT='[{"version":"old","chunks":8,"stored":8,"entries":1356}]' run production)"
 check "it is named" yes "$(has 'MISSING the dictionary is not the current version')"
+short_current="[{\"version\": \"$version\", \"chunks\": $pieces, \"stored\": $pieces, \"entries\": $((entries - 1))}]"
+check "the current version without all its entries" 1 "$(FAKE_CURRENT="$short_current" run production)"
+check "it is named" yes "$(has "$entries entries; D1: $version $pieces $pieces $((entries - 1))")"
 check "no dictionary row" 1 "$(FAKE_CURRENT='[]' run production)"
 check "it is named" yes "$(has 'D1: none')"
 check "missing secrets and a Mailpit secret" 1 "$(FAKE_SECRETS='[{"name":"AUTH_MASTER_KEY","type":"secret_text"},{"name":"MAILPIT_URL","type":"secret_text"}]' run production)"
