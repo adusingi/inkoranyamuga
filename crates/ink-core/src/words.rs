@@ -197,9 +197,12 @@ impl<'t> Words<'t> {
         if n == 0 {
             return None;
         }
+        // The cheap test first: the first character, then the word rules.
         (0..self.len().saturating_sub(n - 1))
-            .filter(|&s| self.is_start(s))
-            .find(|&s| self.chars.get(s..s + n) == Some(phrase) && self.is_end(s + n))
+            .filter(|&s| self.chars.get(s) == phrase.first())
+            .find(|&s| {
+                self.chars.get(s..s + n) == Some(phrase) && self.is_start(s) && self.is_end(s + n)
+            })
             .map(|s| (s, s + n))
     }
 }
