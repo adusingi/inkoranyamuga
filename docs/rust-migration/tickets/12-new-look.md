@@ -3,9 +3,9 @@ type: Ticket
 title: "12 — A new look: green and white, with the entry on the right"
 description: One look in green and white for the whole site, a larger text font, a large search bar in the header colour, and the entry next to the results on a wide screen.
 x-wayfinder-type: task
-x-wayfinder-status: claimed
+x-wayfinder-status: resolved
 x-wayfinder-blocked-by: ["11"]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T16:01:44+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T16:12:09+09:00" }
 ---
 
 # 12 — A new look: green and white, with the entry on the right
@@ -98,6 +98,12 @@ an entry.
 - [x] CPU of the first page request before and after, in the outcome
 
 ## Outcome
+
+**Live since 2026-12-23, 16:10 (Asia/Tokyo)**, version `6ce495e1`. On the live site the smoke test (49
+checks), the check of the correction page and a check of the new look at 390 and 1440 px pass. For about
+one minute after the deploy, some answers still came from the old version. Such a page asked for
+`themes.css`, which is gone, so it had no colours until the next load. A later release that removes a
+style sheet can keep the old file for one release to prevent this.
 
 Built on the branch `feat/new-look` (2026-12-23).
 
