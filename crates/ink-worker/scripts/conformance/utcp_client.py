@@ -35,9 +35,10 @@ async def main(base):
     found = await client.call_tool("glossary.translate_term", {"term": "ordinateur"})
     assert found["data"]["matches"][0]["headword_kin"] == "Mudasobwa", found
     text = "Enter your password to open the file."
-    terms = await client.call_tool("glossary.find_terms", {"text": text})
+    # A body tool takes its JSON body in the argument "body" (body_field).
+    terms = await client.call_tool("glossary.find_terms", {"body": {"text": text}})
     assert terms["data"]["terms"][0]["entries"][0]["headword_kin"] == "Ijambo banga", terms
-    checked = await client.call_tool("glossary.check_translation", {"source": text, "translation": "Andika ijambo banga."})
+    checked = await client.call_tool("glossary.check_translation", {"body": {"source": text, "translation": "Andika ijambo banga."}})
     assert checked["data"]["terms"][0]["status"] == "used", checked
     suggested = await client.call_tool("glossary.suggest_terms", {"prefix": "pass", "limit": 3})
     assert any(s["headword_kin"] == "Ijambo banga" for s in suggested["data"]["suggestions"]), suggested
