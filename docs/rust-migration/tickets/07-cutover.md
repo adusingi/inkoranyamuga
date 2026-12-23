@@ -5,7 +5,7 @@ description: Make the production Worker, move the domain to it with a route, che
 x-wayfinder-type: task
 x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["06"]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T01:53:48+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T09:56:55+09:00" }
 ---
 
 # 07 — Cutover
@@ -100,6 +100,13 @@ the domain serves the Worker.
 - The owner did one sign-in, made one key and sent one contact message on the domain. All three
   worked.
 
+## Outcome of step 6
+
+The owner confirmed on 2026-12-23 that the old site is gone. The domain still serves the Worker, and
+the DNS record stayed. The workflow `deploy.yml` is removed (its only work was the call to
+the old server), the tag `nextjs-final` names the last version of the Next.js app, and `main` has
+the Rust code, with green checks.
+
 ## CPU numbers (step 7)
 
 From the analytics of Cloudflare. "Stopped" is every request with a status other than `success`.
@@ -108,6 +115,7 @@ From the analytics of Cloudflare. "Stopped" is every request with a status other
 | --- | --- | --- | --- | --- |
 | 2026-12-23, 00:09 to 00:20 | 540 | 0.95 ms | 37.98 ms | 0 |
 | 2026-12-23, 00:09 to 01:53 | 710 | 0.97 ms | 55.22 ms | 0 |
+| 2026-12-23, 00:09 to 09:48 | 842 | 1.06 ms | 58.71 ms | 0 |
 
 Most requests of these periods are the checks of the CTO session. The 99th percentile is above
 the limit of 10 ms, as the preview showed (first request of an isolate); Cloudflare stopped none.
