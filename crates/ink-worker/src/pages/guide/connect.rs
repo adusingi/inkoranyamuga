@@ -8,7 +8,7 @@ use ink_core::Index;
 use ink_tools::REGISTRY;
 
 use super::boxes::{self, Answer, GuideBox, KEY_VAR, Keep, Kind, Run};
-use crate::pages::facts::{ANONYMOUS, Tier, WITH_KEY, tools};
+use crate::pages::facts::{ANONYMOUS, Tier, WITH_KEY};
 
 /// The data of page 4.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,8 +17,8 @@ pub struct Connect {
     pub url: GuideBox,
     /// The name of the server in a client.
     pub name: &'static str,
-    /// The tool names.
-    pub tools: Vec<&'static str>,
+    /// The name and the title of each tool, in the order of the registry.
+    pub tools: Vec<(&'static str, &'static str)>,
     /// `claude mcp add`.
     pub claude_code: GuideBox,
     /// `claude mcp list`, and the line of the server.
@@ -61,7 +61,7 @@ pub fn connect(origin: &str, index: &Rc<Index>) -> Connect {
     Connect {
         url: GuideBox::one("mcp-url", Run::Plain, url.clone()),
         name,
-        tools: tools(),
+        tools: REGISTRY.tools.iter().map(|t| (t.name, t.title)).collect(),
         claude_code: GuideBox::one(
             "claude-code",
             Run::Shell,

@@ -5,7 +5,11 @@
   {% call k::h2("address", "The address") %}{% endcall %}
   <p>An agent uses tools through MCP, a common way to connect AI agents to data. The dictionary has an MCP server at this address:</p>
   {% call k::run_box(p.url) %}{% endcall %}
-  <p>It has {{ p.tools.len() }} tools: {% for t in p.tools %}<code class="inline-code">{{ t }}</code>{% if !loop.last %}, {% endif %}{% endfor %}. Your agent chooses the tool.</p>
+  <p>It has {{ p.tools.len() }} tools, and your agent chooses one for each question:</p>
+  <ul class="guide-list">
+    {% for (name, title) in p.tools %}<li><strong class="strong">{{ name }}</strong>: {{ title }}.</li>
+    {% endfor %}
+  </ul>
 </section>
 
 <section class="guide-section">
