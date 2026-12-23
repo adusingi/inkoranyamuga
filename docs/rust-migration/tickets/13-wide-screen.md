@@ -3,9 +3,9 @@ type: Ticket
 title: "13 — The page is centred on a big screen"
 description: On a screen wider than 1440 px, the header, the side column, the results and the entry column stay together in the middle, at most 1440 px wide.
 x-wayfinder-type: task
-x-wayfinder-status: claimed
+x-wayfinder-status: resolved
 x-wayfinder-blocked-by: ["12"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T16:37:40+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T16:47:42+09:00" }
 ---
 
 # 13 — The page is centred on a big screen
@@ -48,3 +48,7 @@ Built on the branch `fix/wide-screen` (2026-12-23).
   column and the entry column stick below the header; contact and two API pages in the middle; entry,
   about and sign-in pages in the middle; no sideways scroll.
 - Gate: every line 0 (70 browser tests). `PAGES.md` describes the widths.
+- Live since 2026-12-23 16:45 (Asia/Tokyo), version `e63adec9`. On the live site at 1920 and 2560 px, the
+  page is 1440 px wide with the same space on both sides. The smoke test passed (49 of 49).
+- Three checks of the review failed first, because other programs on the same computer used the port of the
+  tests (8791). On separate ports the same commit passed them all. Give each worktree its own ports.
