@@ -21,6 +21,7 @@ description: Map, tickets and log for the move of Inkoranyamuga to Rust on Cloud
 * [09 — A cheaper first request](tickets/09-first-load.md) - Read the stored dictionary in place, so that the first request of a new isolate stays well below the 10 ms CPU limit of the free plan.
 * [10 — A correction in a few seconds](tickets/10-easy-suggestion.md) - A visitor suggests a correction from the page of an entry with one text field, and the contact form asks only for what is necessary.
 * [11 — The exact term comes first](tickets/11-exact-first.md) - A search puts the entries that have exactly the typed term before all similar entries; the legacy routes keep their order.
+* [12 — A new look: blue and white, with the entry on the right](tickets/12-new-look.md) - One look in blue and white, a larger text font, a large search bar, and the entry next to the results on a wide screen.
 
 ## Reviews
 
