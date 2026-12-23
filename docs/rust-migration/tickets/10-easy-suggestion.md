@@ -3,9 +3,9 @@ type: Ticket
 title: "10 — A correction in a few seconds"
 description: A visitor suggests a correction from the page of an entry with one text field, and the contact form asks only for what is necessary.
 x-wayfinder-type: task
-x-wayfinder-status: claimed
+x-wayfinder-status: resolved
 x-wayfinder-blocked-by: ["07"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T10:39:14+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T11:50:28+09:00" }
 ---
 
 # 10 — A correction in a few seconds
@@ -62,7 +62,18 @@ One optional field: "Your email, only if you want an answer". No name, no Entry 
 
 ## Outcome
 
-Branch `feat/easy-suggestion` (not merged, not deployed).
+**Live since 2026-12-23, 11:48 (Asia/Tokyo)**, version `409d52d2`. The owner tested it on the
+preview first and said yes to the live site. The two boxes that are not ticked are explained below
+("Not ticked"); the owner accepted the page as it is.
+
+Results of the CTO review, on the live site: 49 smoke checks pass; from the first click to "Thank
+you" took 4.3 s with one real message; the entry, both fields and Send fit on a phone screen
+without a scroll; a send that is too fast keeps the text; no console error. Tests after the merge
+with `development`: 237 workspace tests, 145 account checks, 47 browser tests. The browser tests
+now wait for the new page, because GitHub failed on a slow computer; a server that is slow on
+purpose proves it (the old tests fail in 4 places there, the new ones in none).
+
+The rest of this section is the report of the worker, branch `feat/easy-suggestion`.
 
 - **Built.** Kit v0.4.0 with `forms`; migration `0006` (`forms::sql::SCHEMA`,
   `tests/schema.rs` keeps them equal); one form for `/contact` and
