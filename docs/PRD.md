@@ -2,12 +2,12 @@
 type: Spec
 title: PRD — Inkoranyamuga Online Dictionary
 description: Product requirements for the searchable Kinyarwanda IT terminology dictionary and its REST API.
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T18:39:58+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T20:11:54+09:00" }
 ---
 
 # PRD.md — Inkoranyamuga Online Dictionary
 *Product Requirements Document*
-*Last updated: 2026-12-23 (only the statements that were no longer true)*
+*Last updated: 2026-12-23 (A2A calls, ticket 16)*
 
 ---
 
@@ -38,7 +38,7 @@ Rwanda's official IT terminology dictionary exists only as a PDF. There is no wa
 
 ## 4. Solution
 
-A publicly accessible trilingual search interface backed by a REST API and agent tools (MCP, UTCP, A2A card, `llms.txt`). Users type in any language and get the authoritative Kinyarwanda term, pronunciation, and definition. Developers call the API at build time to embed correct terminology. A contact form lets community members send corrections to the maintainers of this site.
+A publicly accessible trilingual search interface backed by a REST API and agent tools (MCP, A2A, UTCP, the agent card, `llms.txt`). Users type in any language and get the authoritative Kinyarwanda term, pronunciation, and definition. Developers call the API at build time to embed correct terminology. A contact form lets community members send corrections to the maintainers of this site.
 
 ---
 
@@ -116,14 +116,16 @@ A publicly accessible trilingual search interface backed by a REST API and agent
 - `POST /api/v1/find-terms` — the glossary terms of an English or French text (at most 2,000 characters, 50 terms)
 - `POST /api/v1/check-translation` — for each term of a source text, whether its Kinyarwanda translation has the headword or a synonym (`used` or `not_found`; `not_found` is not "wrong")
 - `GET /api/v1/suggest?prefix=` — at most 10 terms in the three languages for the beginning of a word (at least 2 characters)
-- The same seven tools for agents through MCP, UTCP, the A2A card and `llms.txt`
+- The same seven tools for agents through MCP, UTCP, the agent card and `llms.txt`
+- A2A 1.0 at `/a2a`: other AI agents call the seven tools and get the answer at once, as a finished task; nothing is stored
 - JSON responses. No key needed: 30 requests a minute and at most 20 results; with a free key, 120 and 100
 - The older routes `/api/terms`, `/api/terms/[id]` and `/api/domains` stay and need a key
 
 ### Guide
-- Numbered pages under `/guide`, in simple English: Start, Get an API key, Use the REST API, Connect your agent, Explain a concept (two more pages come with the tools of ticket 14)
+- Numbered pages under `/guide`, in simple English: Start, Get an API key, Use the REST API, Connect your agent, Check a translation, Explain a concept, Suggest terms while a person types
 - Each step: what to do, a box with "Copy", and "You see:" with the real answer, made by the code of the tools; a test runs every command against a local Worker
 - Agent pages: sentences to give to the agent, then the tool call behind them
+- Page 7: a web page with a list of suggestions that a reader can run, without a key; a key stays on the reader's own server
 - One list in the code gives the menu, its numbers, "Back", "Next" and the sitemap
 
 ### Contact Form

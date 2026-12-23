@@ -16,7 +16,7 @@ use super::layout::Layout;
 use super::prose::Scope;
 use super::render::{error_page, html};
 use super::templates::*;
-use super::{PageReply, PageRequest, endpoints, legacy_prose, prose, view};
+use super::{PageReply, PageRequest, agent_prose, endpoints, legacy_prose, prose, view};
 
 fn docs_ctx(doc: Doc, origin: &str, index: &Index) -> DocsCtx {
     DocsCtx {
@@ -52,7 +52,7 @@ pub(super) fn doc_page(doc: Doc, req: &PageRequest<'_>, shared: &Rc<Index>) -> P
         Doc::Intro => Layout::new(
             "API Reference — Inkoranyamuga",
             format!(
-                "REST API, MCP and UTCP for the Inkoranyamuga Kinyarwanda IT dictionary. Browse {} trilingual terms programmatically.",
+                "REST API, MCP, A2A and UTCP for the Inkoranyamuga Kinyarwanda IT dictionary. Browse {} trilingual terms programmatically.",
                 docs.count
             ),
             origin,
@@ -130,7 +130,10 @@ pub(super) fn doc_page(doc: Doc, req: &PageRequest<'_>, shared: &Rc<Index>) -> P
             &DocAgents {
                 layout,
                 docs,
-                interfaces: prose::interfaces(),
+                interfaces: agent_prose::interfaces(),
+                a2a_url: format!("{origin}{}", ink_tools::REGISTRY.service.paths.a2a),
+                a2a: agent_prose::a2a_example(origin, shared),
+                body_kib: agent_surface::MAX_BODY_BYTES / 1024,
             },
             Cache::Public,
             true,

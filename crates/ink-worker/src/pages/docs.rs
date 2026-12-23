@@ -14,7 +14,7 @@ pub enum Doc {
     Errors,
     /// `/api-docs/reference/changelog`.
     Changelog,
-    /// `/api-docs/reference/agents`: MCP, UTCP, A2A card, `llms.txt`.
+    /// `/api-docs/reference/agents`: MCP, A2A, UTCP, the card, `llms.txt`.
     Agents,
     /// `/api-docs/reference/legacy`: `/api/terms*` and `/api/domains`.
     Legacy,
@@ -160,7 +160,7 @@ const MENU: [(&str, &[Item]); 6] = [
         "Agents",
         &[(
             "/api-docs/reference/agents",
-            "MCP and UTCP",
+            "MCP, A2A and UTCP",
             None,
             Doc::Agents,
         )],

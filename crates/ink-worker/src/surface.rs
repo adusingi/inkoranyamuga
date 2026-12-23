@@ -1,4 +1,4 @@
-//! The agent surface of `ink-tools` (`/api/v1/…`, `/mcp`, `/utcp`,
+//! The agent surface of `ink-tools` (`/api/v1/…`, `/mcp`, `/a2a`, `/utcp`,
 //! `/.well-known/agent-card.json`, `/llms.txt`) behind [`crate::caller`]:
 //! the steps 3 to 6 of the `agent-surface` README, without the Workers
 //! runtime.
@@ -20,13 +20,27 @@ use crate::caller::{self, Store};
 /// example `https://example.org`.
 pub const ORIGIN_VAR: &str = "PUBLIC_ORIGIN";
 
-/// True when `path` belongs to the agent surface.
+/// True when `path` belongs to the agent surface. Every path of it gets
+/// the same steps: the body limit, the caller and the origin rule.
+///
+/// The pattern names every field of `Paths`: a path that a new kit
+/// version adds does not compile until it is routed here (ticket 16).
 pub fn is_surface(path: &str) -> bool {
-    let p = &REGISTRY.service.paths;
-    [p.mcp, p.utcp, p.agent_card, p.llms].contains(&path)
-        || path == p.api
+    let agent_surface::Paths {
+        api,
+        openapi,
+        mcp,
+        a2a,
+        utcp,
+        agent_card,
+        llms,
+    } = REGISTRY.service.paths;
+    [mcp, a2a, utcp, agent_card, llms].contains(&path)
+        || path == api
+        // `openapi` is under `api`; this line keeps it so if it moves.
+        || path == openapi
         || path
-            .strip_prefix(p.api)
+            .strip_prefix(api)
             .is_some_and(|rest| rest.starts_with('/'))
 }
 
@@ -135,6 +149,7 @@ mod tests {
             "/api/v1/terms",
             "/api/v1/openapi.json",
             "/mcp",
+            "/a2a",
             "/utcp",
             "/.well-known/agent-card.json",
             "/llms.txt",
@@ -145,6 +160,8 @@ mod tests {
             "/api/v10",
             "/api/terms",
             "/mcp/",
+            "/a2a/",
+            "/a2a2",
             "/",
             "/api/internal/terms",
         ] {

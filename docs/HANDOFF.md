@@ -2,7 +2,7 @@
 type: Handoff
 title: HANDOFF — Inkoranyamuga
 description: The state of the site on the Rust Worker, where each part is, what is open, and what a new maintainer must know first.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T16:53:19+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T19:42:09+09:00" }
 ---
 
 # HANDOFF — Inkoranyamuga
@@ -17,7 +17,7 @@ way back to it.
 | Part | Where |
 | --- | --- |
 | Search, entry pages, about, API pages | `crates/ink-worker/src/pages`, `templates/`, `public/` |
-| REST API, MCP, UTCP, A2A card, `llms.txt` | `crates/ink-tools` (the seven tools; the search of `find_terms`, `check_translation` and `suggest_terms` is in `crates/ink-core`), served by `crates/ink-worker` |
+| REST API, MCP, A2A, UTCP, the agent card, `llms.txt` | `crates/ink-tools` (the seven tools; the search of `find_terms`, `check_translation` and `suggest_terms` is in `crates/ink-core`), served by `crates/ink-worker` |
 | Older API routes (`/api/terms`, `/api/domains`) | `crates/ink-worker/src/routes.rs`, `src/auth.rs` |
 | Sign-in by email, API keys, contact form | `crates/ink-worker/src/account*` ([ACCOUNTS.md](../crates/ink-worker/ACCOUNTS.md)) |
 | Search and the stored index | `crates/ink-core` |

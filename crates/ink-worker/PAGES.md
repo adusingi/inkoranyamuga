@@ -2,7 +2,7 @@
 type: Reference
 title: ink-worker web pages
 description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, the guide and its tested commands, the Entry ID and its copy button, the correction page of an entry, the look, fonts, security headers) and every place where they differ from the pages of the old app (tag nextjs-final), with the reason.
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T18:39:58+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T20:11:54+09:00" }
 ---
 
 # ink-worker web pages
@@ -22,7 +22,7 @@ look of green and white (ticket 12; "Look" below):
 | `/sitemap.xml`, `/robots.txt` | Every page and entry; `/results` is disallowed | `public, max-age=300` |
 | Other paths outside `/api` | The 404 page | `no-store` |
 
-The agent paths (`/mcp`, `/utcp`, `/.well-known/agent-card.json`,
+The agent paths (`/mcp`, `/a2a`, `/utcp`, `/.well-known/agent-card.json`,
 `/llms.txt`, `/api/v1/…`) are never pages, for every method: the agent
 surface answers them (`tests/routing.rs`).
 
@@ -73,25 +73,35 @@ Static files are served before the Worker and do not count
 
 `src/pages/guide/` (ticket 15). `guide::PAGES` is the one list of the
 guide: the menu and its numbers, "Back", "Next", the fold on a phone and
-the sitemap come from it. Today it has five pages: Start, Get an API
-key, Use the REST API, Connect your agent, Explain a concept. Two pages
-of the ticket (check a translation, suggest terms while a person types)
-wait for the tools of ticket 14; each is a new entry of the list, a
-module of boxes and a template.
+the sitemap come from it. It has seven pages: Start, Get an API key,
+Use the REST API, Connect your agent, Check a translation, Explain a
+concept, Suggest terms while a person types. A new page is a new entry
+of the list, a module of boxes and a template.
 
 - **Frame.** The frame of the API pages (`docs.css`): the side column
   (numbered menu, a line at the left, the active page marked) and below
   64rem one closed fold, "Guide" and "4. Connect your agent". Text is at
-  most 32rem wide (under 80 characters a line); the boxes take 40rem.
+  most 31rem wide (77 characters a line at most, so that Linux has a
+  margin); the boxes take 40rem.
   Each section title links to itself (#). The "Next" card and "Back"
   end the page. `guide.css` has the rules of the guide only.
-- **Boxes** (`guide/boxes.rs`): a command or a program (JavaScript and
-  Python tabs), or a sentence for an agent in the text font, each with
-  "Copy" (`ui.js`); then "You see:" and the answer in the one dark box
-  (white on `--foreground`). The registry makes each JSON answer
-  (`answers::get`, `answers::mcp`; a key caller for page 2); a long
-  answer leaves out lines, each gap one `…` line, and the page says so.
-  The output of a program is made from the same data. Addresses use
+- **Boxes** (`guide/boxes.rs`): a command, a program (JavaScript and
+  Python tabs), a whole file under its name (page 7), or a sentence for
+  an agent in the text font, each with "Copy" (`ui.js`); then "You see:"
+  and the answer in the one dark box (white on `--foreground`). Each
+  JSON answer is an answer of the registry (`answers::get`, `send`,
+  `mcp`; a key caller for page 2); a long answer leaves out lines, each
+  gap one `…` line, and the page says so. The output of a program is
+  made from the same data.
+- **Recorded answers** (`guide/source.rs`, `guide/recorded.rs`): the
+  Worker shows the answers that `recorded.rs` keeps, so a guide page
+  needs no dictionary and calls no tool (`Page::needs_index` is false);
+  its first request in an isolate costs less than a first search. A test
+  draws every page with the recorded answers and with the tools on
+  `data/dictionary.json`, and fails when a byte differs or an answer is
+  not used. `GUIDE_RECORD=1 cargo test -p ink-worker --lib guide::source`
+  and `cargo fmt` write the file again after a change of the data or of
+  a tool. Addresses use
   `PUBLIC_ORIGIN`. The key is never on a page: the commands read
   `INK_API_KEY`, which `read -rs` sets without showing it.
 - **Tests.** `guide/page_tests.rs`: each JSON answer is the answer of the
@@ -101,14 +111,21 @@ module of boxes and a template.
   every guide page of the sitemap against `wrangler dev`: the commands in
   bash, the programs in node and python3 with and without a key, the
   Claude Code commands in a new home folder (`claude mcp list` must say
-  connected, also with the key), and compares each answer.
+  connected, also with the key), the server of page 7 with the key and
+  the changed web page, and compares each answer.
+  `tests/browser/guide-suggest.test.mjs`: the web page of page 7 on
+  another origin, without a key (CORS): one request 250 ms after the last
+  key, a late answer ignored, arrow keys, Enter and Escape.
   `tests/browser/guide.test.mjs`: menu, active page, section links,
   Copy, the fold, no Copy button without JavaScript, lines under 80
   characters, no sideways scroll from 320 to 2560 px at A, A+ and A++.
 - **Clients.** Page 4 names Claude Code, Claude, ChatGPT and VS Code,
   checked in their documentation on 2026-12-23 (ticket 15, Outcome). The
-  page "MCP and UTCP" keeps the addresses and the tools, and links to
-  page 4 for the set-up of a client.
+  page "MCP, A2A and UTCP" (ticket 16: its name has A2A; the address
+  stays) keeps the addresses and the tools, shows one A2A request with
+  its real answer, and links to page 4 for the set-up of a client and to
+  pages 5 and 7. The reference pages of find_terms, check_translation and
+  suggest_terms link to the guide page that uses them.
 
 ## Security headers
 
@@ -319,8 +336,8 @@ latte, with the same data, before ticket 12. The look changed in ticket 12
 **Changed content**
 
 - The API pages describe `/api/v1` (no key needed to start; 30 or 120
-  requests per minute; 20 or 100 results), MCP and UTCP (new page
-  "MCP and UTCP"), the legacy routes (new page "Legacy Routes") and
+  requests per minute; 20 or 100 results), MCP, A2A and UTCP (new page
+  "MCP, A2A and UTCP"), the legacy routes (new page "Legacy Routes") and
   `GET /api/v1/translate` (new page "Translate Term"). The numbers come
   from `src/pages/facts.rs`. The old addresses stay.
 - Ticket 14 added the group "Texts": "Find Terms" (`POST

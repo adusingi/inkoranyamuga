@@ -11,11 +11,11 @@ const METHODS: [&str; 8] = [
     "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "BREW",
 ];
 
-/// Every path that the registry serves: the documents, MCP, the API
+/// Every path that the registry serves: the documents, MCP, A2A, the API
 /// prefix, and each tool route with its example values.
 fn registry_paths() -> Vec<String> {
     let p = REGISTRY.service.paths;
-    let mut paths: Vec<String> = [p.mcp, p.utcp, p.agent_card, p.llms, p.openapi, p.api]
+    let mut paths: Vec<String> = [p.mcp, p.a2a, p.utcp, p.agent_card, p.llms, p.openapi, p.api]
         .map(str::to_owned)
         .to_vec();
     for tool in REGISTRY.tools {
@@ -51,6 +51,7 @@ fn the_pages_stay_pages() {
         "/about",
         "/llms",
         "/mcp/",
+        "/a2a/",
         "/utcp.json",
         "/.well-known/x",
     ] {

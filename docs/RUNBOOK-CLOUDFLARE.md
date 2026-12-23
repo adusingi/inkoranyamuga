@@ -2,7 +2,7 @@
 type: Runbook
 title: RUNBOOK — the Worker on Cloudflare (preview and production)
 description: The environments of the Rust Worker, and the steps in order to make the workers.dev preview and production from nothing, each with the command, the check and the way back; CPU time, the comparison of two deployments, the smoke test, a new D1 migration on a deployed Worker, and the way back of a whole environment.
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T10:40:13+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T19:42:09+09:00" }
 ---
 
 # RUNBOOK — the Worker on Cloudflare
@@ -129,7 +129,8 @@ bash scripts/smoke.sh "$PUBLIC_ORIGIN" --noindex
 ```
 
 At most 25 requests, no key, less than one minute. It checks the pages and
-their headers, a search, `/api/v1`, MCP, UTCP, the agent card,
+their headers, a search, `/api/v1`, MCP, one A2A tool call and one A2A
+text message, UTCP, the agent card (with its `/a2a` address),
 `llms.txt`, OpenAPI, the 401 of the legacy routes, 404, static files and
 their cache, the origin in canonical links, `robots.txt` and the sitemap,
 and `X-Robots-Tag: noindex, nofollow` on each answer of the Worker.
@@ -172,7 +173,7 @@ likely starts a new isolate (not proven). The script calls the first
 request "new isolate" only when its wall time is above that of every warm
 request of the run; otherwise it says "maybe warm".
 
-For each name (`search`, `page`, `terms`, `translate`, `mcp`, `doc`), two
+For each name (`search`, `page`, `terms`, `translate`, `mcp`, `a2a`, `doc`), two
 times:
 
 ```bash

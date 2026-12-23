@@ -1,0 +1,44 @@
+{% extends "guide/frame.html" %}
+{% import "guide/macros.html" as k %}
+{% block guide %}
+<section class="guide-section">
+  {% call k::h2("ask", "Ask the agent") %}{% endcall %}
+  <p>First <a href="/guide/connect-an-agent" class="text-link">connect your agent</a>. Then give it the English text and your translation. Copy one of these:</p>
+  {% for question in p.asks %}{% call k::run_box(question) %}{% endcall %}{% endfor %}
+</section>
+
+<section class="guide-section">
+  {% call k::h2("find", "Find the official terms in a text") %}{% endcall %}
+  <p>For a text without a translation, the agent calls <code class="inline-code">find_terms</code>. It finds each English or French term of the dictionary in the text, as whole words. You can send the same call yourself:</p>
+  {% call k::run_box(p.find) %}{% endcall %}
+  <p>Each term has its entries, with the official Kinyarwanda term, its definition and the page of the book.</p>
+</section>
+
+<section class="guide-section">
+  {% call k::h2("check", "Check the translation") %}{% endcall %}
+  <p>With a translation, the agent calls <code class="inline-code">check_translation</code>. <code class="inline-code">source</code> is the English or French text, and <code class="inline-code">translation</code> is the Kinyarwanda text:</p>
+  {% call k::run_box(p.check) %}{% endcall %}
+</section>
+
+<section class="guide-section">
+  {% call k::h2("read", "Read the result") %}{% endcall %}
+  <ul class="guide-list">
+    <li><strong class="strong">used</strong>: the translation has the official term or one of its synonyms. <code class="inline-code">used_as</code> shows its words{% if let Some((term, words)) = p.used %}: {{ words }} for {{ term }}{% endif %}.</li>
+    <li><strong class="strong">not_found</strong>: the translation does not have the term in this exact form{% if let Some((term, headword)) = p.not_found %}. Here, it does not have {{ headword }}, the term for {{ term }}{% endif %}.</li>
+  </ul>
+  <p>not_found does not mean that the translation is wrong. A Kinyarwanda word changes its form, for example in the plural. And an English word can have another sense in your sentence.</p>
+  <p>So the agent reads the definition of the entry, and a person decides.</p>
+</section>
+
+<section class="guide-section">
+  {% call k::h2("limits", "Long texts") %}{% endcall %}
+  <p>A text can have up to {{ p.max_text }} characters, and an answer has up to {{ p.max_terms }} terms. A longer text gets an error. Send a long text in parts: for example, one message of your software at a time.</p>
+</section>
+
+<section class="guide-section">
+  {% call k::h2("program", "From a program") %}{% endcall %}
+  <p>A program can check all the messages of your software. It sends each message and its translation to the REST API, and prints each term with its status. Run it as on <a href="/guide/rest-api#before" class="text-link">Use the REST API</a>.</p>
+  {% call k::run_box(p.messages) %}{% endcall %}
+  <p>The reference has every field: <a href="/api-docs/reference/find-terms" class="text-link">Find Terms</a> and <a href="/api-docs/reference/check-translation" class="text-link">Check Translation</a>.</p>
+</section>
+{% endblock %}

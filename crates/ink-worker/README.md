@@ -1,7 +1,7 @@
 ---
 type: Readme
 title: ink-worker
-description: The Cloudflare Worker of Inkoranyamuga in Rust; it loads the dictionary from D1 once per isolate, answers the dictionary routes of the old app (tag nextjs-final) with the same JSON behind the same key rules, draws the web pages, serves the agent surface (REST /api/v1, MCP, UTCP, A2A card, llms.txt) with rate limits and API keys, and the account pages (sign-in by email, API keys, contact); with its tests and its CPU and size measurements.
+description: The Cloudflare Worker of Inkoranyamuga in Rust; it loads the dictionary from D1 once per isolate, answers the dictionary routes of the old app (tag nextjs-final) with the same JSON behind the same key rules, draws the web pages, serves the agent surface (REST /api/v1, MCP, A2A, UTCP, the agent card, llms.txt) with rate limits and API keys, and the account pages (sign-in by email, API keys, contact); with its tests and its CPU and size measurements.
 ---
 
 # ink-worker
@@ -16,7 +16,7 @@ answers:
 | --- | --- |
 | `GET /api/internal/terms`, `/api/internal/domains` | The JSON of the routes of the old app (tag `nextjs-final`), field order and number format included. |
 | `GET /api/terms`, `/api/terms/{id}`, `/api/domains` | The same JSON behind the key gate of `requireApiKey`: its header rules and its 401 and 429 bodies, 30 requests a minute for each key. |
-| `/api/v1/…`, `/api/v1/openapi.json`, `/mcp`, `/utcp`, `/.well-known/agent-card.json`, `/llms.txt` | The agent surface of `crates/ink-tools` (kit crate `agent-surface`): 30 requests a minute and 20 results without a key, 120 and 100 with one. Every method of these paths goes there. |
+| `/api/v1/…`, `/api/v1/openapi.json`, `/mcp`, `/a2a`, `/utcp`, `/.well-known/agent-card.json`, `/llms.txt` | The agent surface of `crates/ink-tools` (kit crate `agent-surface`): 30 requests a minute and 20 results without a key, 120 and 100 with one. Every method of these paths goes there. |
 | `GET /`, `/results`, `/entry/{id}`, `/about`, `/contact`, `/get-api-key`, `/guide/…`, `/api-docs/…`, `/sitemap.xml`, `/robots.txt` | The web pages, drawn with askama, 300 requests a minute for each client (then the HTML 429 page; static files do not count); see [PAGES.md](PAGES.md). |
 | `/get-api-key`, `/sign-in…`, `/sign-out`, `POST /contact` | Sign-in by email (code or link), the API key page and the contact form; see [ACCOUNTS.md](ACCOUNTS.md). |
 | Other paths under `/api`; methods other than GET and HEAD | 404 or 405, `{"error": …}`. Other paths outside `/api` get the 404 page. |
@@ -46,13 +46,13 @@ SQL or data.
 | `migrations/0003_passwordless_auth.sql` | The sign-in tables of `passwordless-auth`. |
 | `tests/account_pages.rs`, `scripts/e2e-accounts.sh`, `tests/browser/account.test.mjs` | The account pages; the e2e test with a real Mailpit. |
 | `tests/pages.rs`, `tests/browser/` | The pages: headers, escaping, numbers (Rust); search, the entry column, keyboard, text size and CSP in Chromium (Node.js). |
-| `tests/surface_limits.rs`, `tests/surface_keys.rs`, `tests/surface_tools.rs`, `tests/legacy.rs` | The agent surface and the legacy gate behind the limits and keys (shared host in `tests/surface_host/`, fakes in `tests/fakes/`). |
+| `tests/surface_limits.rs`, `tests/surface_keys.rs`, `tests/surface_tools.rs`, `tests/surface_a2a.rs`, `tests/legacy.rs` | The agent surface (A2A too) and the legacy gate behind the limits and keys (shared host in `tests/surface_host/`, fakes in `tests/fakes/`). |
 | `tests/routing.rs`, `tests/page_limit.rs` | Every path of the registry reaches the surface for every method; the site limit of the pages and their 429 page. |
 | `tests/docs_registry.rs`, `tests/limit_texts.rs` | The API pages name only paths and parameters of the registry; the limit texts for agents equal the levels and `Limits`. |
 | `tests/recorded/production.json` | 35 answers of the old site, recorded before the cutover by `scripts/recorded/record.py` of the tag `nextjs-final`. |
 | `scripts/e2e.sh`, `scripts/cpu.sh` | End-to-end test and CPU measurement under `wrangler dev`. |
-| `scripts/e2e-agent.sh`, `scripts/e2e_agent.py` | Keys, limits and the agent surface under `wrangler dev`. |
-| `scripts/conformance.sh`, `scripts/conformance/` | The official MCP TypeScript client and python-utcp call the seven tools. |
+| `scripts/e2e-agent.sh`, `scripts/e2e_agent.py`, `scripts/e2e_a2a.py` | Keys, limits, the agent surface and A2A under `wrangler dev`. |
+| `scripts/conformance.sh`, `scripts/conformance/` | The official MCP TypeScript client, the official A2A SDKs (Python, JavaScript) and python-utcp call the seven tools. |
 | `scripts/cpu-profile.mjs`, `scripts/profile-top.mjs` | CPU time of each request from the V8 profiler; the time of each function in a kept profile. |
 | `scripts/preflight.sh`, `scripts/smoke.sh`, `scripts/compare.py`, `scripts/cpu-remote.mjs`, `scripts/deploy/` | Before and after a deploy to the `preview` or `production` environment ([RUNBOOK](../../docs/RUNBOOK.md), [RUNBOOK-CLOUDFLARE](../../docs/RUNBOOK-CLOUDFLARE.md)); tested by `npm run test:config` and `npm run test:scripts`. |
 
@@ -99,8 +99,8 @@ header). Differences that remain, by design:
   request).
 
 **Origin.** The agent surface needs the Worker variable `PUBLIC_ORIGIN`
-(`https://` or `http://`, a host and maybe a port). Its links and the MCP
-origin rule use it, never the `Host` header. Without it, the surface
+(`https://` or `http://`, a host and maybe a port). Its links and the origin
+rule of MCP and A2A use it, never the `Host` header. Without it, the surface
 answers 500 and the log says `PUBLIC_ORIGIN: Missing`. The pages and the
 account routes take their origin (canonical links, sitemap, examples,
 sign-in link) from it too and answer the 500 page without it; the
@@ -150,7 +150,7 @@ bytes (D1 Worker API, "Type conversion"), so the pieces stay TEXT.
 cargo test -p ink-worker          # native: routes, recorded answers, cache, pieces
 bash scripts/e2e.sh               # from crates/ink-worker; wrangler dev on port 8791 (E2E_PORT, E2E_INSPECTOR_PORT)
 bash scripts/e2e-agent.sh         # then: keys, limits and the agent surface
-bash scripts/conformance.sh       # then: the official MCP client and python-utcp (needs uv)
+bash scripts/conformance.sh       # then: the official MCP client, A2A SDKs and python-utcp (needs uv)
 bash scripts/e2e-accounts.sh      # then: sign-in, keys, contact (https on 8793, Mailpit on 18026)
 npm run lint                      # ESLint of public/assets/js, scripts and tests (eslint.config.mjs)
 npm run test:config && npm run test:scripts   # environments; compare, preflight, cpu-remote with fakes

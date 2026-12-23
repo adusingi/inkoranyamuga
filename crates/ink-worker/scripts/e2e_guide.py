@@ -14,6 +14,13 @@ without a change here. Each box is the exact text of the page:
   with one; both give the answer of the page.
 - plain: an address; it must start with the origin.
 - ask: a sentence for an agent; it must name the dictionary.
+- html: a web page, saved as `<box id>.html`; it must call the origin.
+  tests/browser/guide-suggest.test.mjs runs it in a browser.
+- server: a Node.js server, saved next to the web page, which gets the
+  change of the address line that the page asks for. It runs with the
+  key on a free port; its `/suggest` must give the answer of the box
+  `call` of the page, `/` the changed web page, and it must refuse a
+  connection on an address of this computer that is not loopback.
 
 Answers: `json` is compared without the spaces between tokens, and each
 `…` line of the page may stand for any part of the real answer; `text` is
@@ -24,9 +31,11 @@ printed.
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 from html.parser import HTMLParser
 
@@ -146,6 +155,63 @@ def run(args, env, cwd, stdin=""):
     return done.stdout
 
 
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def fetch(url, tries=50):
+    for _ in range(tries):
+        try:
+            with urllib.request.urlopen(url) as res:
+                return res.read().decode()
+        except OSError:
+            time.sleep(0.2)
+    sys.exit(f"FAIL no answer from {url}")
+
+
+def answers_elsewhere(port):
+    """An address of this computer, not loopback, where `port` answers."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("192.0.2.1", 9))  # a UDP connect sends no packet
+            address = s.getsockname()[0]
+        if not address.startswith("127."):
+            socket.create_connection((address, port), timeout=2).close()
+            return address
+    except OSError:
+        pass
+    return None
+
+
+API_ADDRESS = 'const address = origin + "/api/v1/suggest";'
+OWN_ADDRESS = 'const address = "/suggest";'
+
+
+def serve(name, text, html, answer, env, work):
+    """Runs the server of the page with the changed web page."""
+    check(name + ": the page has one address line", html.count(API_ADDRESS) == 1)
+    with open(os.path.join(work, "suggest.html"), "w") as f:
+        f.write(html.replace(API_ADDRESS, OWN_ADDRESS))
+    with open(os.path.join(work, "server.mjs"), "w") as f:
+        f.write(text)
+    port = free_port()
+    proc = subprocess.Popen(["node", "server.mjs"], env=dict(env, PORT=str(port)), cwd=work,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    try:
+        base = f"http://127.0.0.1:{port}"
+        out = fetch(base + "/suggest?prefix=pass&limit=3")
+        check(name + ": /suggest", answer is not None and same(answer, out), out)
+        check(name + ": / sends the page", OWN_ADDRESS in fetch(base + "/"))
+        # It adds the key, so it must answer only this computer.
+        elsewhere = answers_elsewhere(port)
+        check(name + ": answers only this computer", elsewhere is None, str(elsewhere))
+    finally:
+        proc.terminate()
+        proc.wait(timeout=10)
+
+
 def page(origin, path, key, state):
     parser = Boxes()
     with urllib.request.urlopen(origin + path) as res:
@@ -164,6 +230,15 @@ def page(origin, path, key, state):
                 continue
             if box["run"] == "plain":
                 check(name, text.startswith(origin), text)
+                continue
+            if box["run"] == "html":
+                check(name, f'const origin = "{origin}";' in text, text)
+                state["html"] = text
+                continue
+            if box["run"] == "server":
+                if not state["key"]:
+                    sys.exit(f"FAIL {name}: no key yet")
+                serve(name, text, state.get("html", ""), parser.answers.get("call"), env, work)
                 continue
             if box["run"] == "sh" and f"read -rs {KEY_VAR}" in text:
                 out = run(["bash", "-c", f'{text}; printf %s "${KEY_VAR}"'], base, work, key + "\n")

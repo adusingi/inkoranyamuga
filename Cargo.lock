@@ -4,11 +4,12 @@ version = 4
 
 [[package]]
 name = "agent-surface"
-version = "0.4.0"
-source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.4.0#ec83c8762fd3b2f66c443e86d4760c5ac510a5da"
+version = "0.6.0"
+source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.6.0#d6383ad8cbf3900604d4f8c2395374e6362f7da4"
 dependencies = [
  "base64",
  "form_urlencoded",
+ "getrandom",
  "percent-encoding",
  "schemars",
  "serde",
@@ -17,8 +18,8 @@ dependencies = [
 
 [[package]]
 name = "api-tokens"
-version = "0.4.0"
-source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.4.0#ec83c8762fd3b2f66c443e86d4760c5ac510a5da"
+version = "0.6.0"
+source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.6.0#d6383ad8cbf3900604d4f8c2395374e6362f7da4"
 dependencies = [
  "getrandom",
  "sha2",
@@ -191,8 +192,8 @@ dependencies = [
 
 [[package]]
 name = "forms"
-version = "0.4.0"
-source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.4.0#ec83c8762fd3b2f66c443e86d4760c5ac510a5da"
+version = "0.6.0"
+source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.6.0#d6383ad8cbf3900604d4f8c2395374e6362f7da4"
 dependencies = [
  "form_urlencoded",
  "getrandom",
@@ -509,8 +510,8 @@ checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
 name = "mail-delivery"
-version = "0.4.0"
-source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.4.0#ec83c8762fd3b2f66c443e86d4760c5ac510a5da"
+version = "0.6.0"
+source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.6.0#d6383ad8cbf3900604d4f8c2395374e6362f7da4"
 dependencies = [
  "serde",
  "serde_json",
@@ -540,8 +541,8 @@ dependencies = [
 
 [[package]]
 name = "passwordless-auth"
-version = "0.4.0"
-source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.4.0#ec83c8762fd3b2f66c443e86d4760c5ac510a5da"
+version = "0.6.0"
+source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.6.0#d6383ad8cbf3900604d4f8c2395374e6362f7da4"
 dependencies = [
  "getrandom",
  "hkdf",
@@ -552,8 +553,8 @@ dependencies = [
 
 [[package]]
 name = "passwordless-email"
-version = "0.4.0"
-source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.4.0#ec83c8762fd3b2f66c443e86d4760c5ac510a5da"
+version = "0.6.0"
+source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.6.0#d6383ad8cbf3900604d4f8c2395374e6362f7da4"
 dependencies = [
  "url",
 ]
@@ -625,8 +626,8 @@ checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "rate-limit"
-version = "0.4.0"
-source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.4.0#ec83c8762fd3b2f66c443e86d4760c5ac510a5da"
+version = "0.6.0"
+source = "git+https://github.com/adusingi/mobayilo-backend-kit?tag=v0.6.0#d6383ad8cbf3900604d4f8c2395374e6362f7da4"
 
 [[package]]
 name = "ref-cast"

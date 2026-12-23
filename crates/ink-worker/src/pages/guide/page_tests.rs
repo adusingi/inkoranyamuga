@@ -17,7 +17,7 @@ fn body(page: Guide, path: &str) -> String {
         query: "",
         origin: ORIGIN,
     };
-    let reply = guide_page(page, &req, &test_shared());
+    let reply = guide_page(page, &req);
     assert_eq!(reply.status, 200, "{path}");
     reply.body
 }
@@ -174,8 +174,9 @@ fn the_words_that_page_two_quotes_are_on_the_account_pages() {
 
 #[test]
 fn the_word_without_a_term_has_none() {
+    let index = test_shared();
     let data = super::boxes::data(
-        &test_shared(),
+        &super::source::Source::live(&index),
         &format!("/api/v1/translate?term={}", super::explain::MISSING),
     );
     assert_eq!(

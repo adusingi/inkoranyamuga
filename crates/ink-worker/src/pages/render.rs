@@ -104,6 +104,9 @@ pub(super) fn error_page(status: u16, origin: &str, path: &str) -> PageReply {
 /// the same answer; the glue drops the body.
 pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Rc<Index>>) -> PageReply {
     let origin = req.origin;
+    if let Page::Guide(guide) = page {
+        return super::guide::guide_page(*guide, req);
+    }
     let index = match (page.needs_index(), index) {
         (true, None) => return error_page(500, origin, req.path),
         (_, index) => index,
@@ -195,7 +198,7 @@ pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Rc<Index>>) -> 
                 origin,
             )
         }
-        Page::Guide(page) => super::guide::guide_page(*page, req, shared),
+        Page::Guide(guide) => super::guide::guide_page(*guide, req),
         Page::Doc(doc) => doc_page(*doc, req, shared),
         Page::Sitemap => reply(
             200,

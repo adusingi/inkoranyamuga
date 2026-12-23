@@ -141,7 +141,7 @@ fn every_api_page_names_only_paths_and_parameters_of_the_registry() {
         .filter(|path| path.starts_with("/api-docs") || path.starts_with("/guide"))
         .map(str::to_owned)
         .collect();
-    assert_eq!(paths.len(), 20, "{paths:?}");
+    assert_eq!(paths.len(), 22, "{paths:?}");
     paths.extend(["/", "/about", "/get-api-key"].map(str::to_owned));
     let found: Vec<String> = paths
         .iter()
@@ -176,4 +176,28 @@ fn the_endpoint_pages_list_the_parameters_of_their_tool() {
             "{name}"
         );
     }
+}
+
+#[test]
+fn the_page_for_agents_has_the_a2a_address_a_request_and_its_real_answer() {
+    let html = page(&index(), "/api-docs/reference/agents");
+    let text = html
+        .replace("&#34;", "\"")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'");
+    for part in [
+        "<h1 class=\"doc-title\">MCP, A2A and UTCP</h1>",
+        "A2A (Agent2Agent) is an open protocol",
+        "https://ink.test/a2a</a>",
+        "curl https://ink.test/a2a \\",
+        "-H 'A2A-Version: 1.0'",
+        "\"method\":\"SendMessage\"",
+        "\"skill\":\"translate_term\"",
+        "\"state\": \"TASK_STATE_COMPLETED\"",
+        "\"headword_kin\": \"Mudasobwa\"",
+    ] {
+        assert!(text.contains(part), "{part}");
+    }
+    let menu = page(&index(), "/api-docs");
+    assert!(menu.contains(">MCP, A2A and UTCP<"), "the menu names A2A");
 }

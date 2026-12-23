@@ -19,7 +19,7 @@
 //   node scripts/cpu-remote.mjs <preview|production> <origin> [--first NAME] [--warm N]
 //        [--wait SECONDS] [--record FILE] [--no-header-filter]
 //   node scripts/cpu-remote.mjs --summary [--record FILE]
-// Names: search, page, terms, translate, mcp, doc.
+// Names: search, page, terms, translate, mcp, a2a, doc.
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
@@ -32,6 +32,10 @@ const mcpCall = JSON.stringify({
   jsonrpc: "2.0", id: 1, method: "tools/call",
   params: { name: "search_terms", arguments: { q: "computer" } },
 });
+const a2aCall = JSON.stringify({
+  jsonrpc: "2.0", id: 1, method: "SendMessage",
+  params: { message: { messageId: "cpu", role: "ROLE_USER", parts: [{ data: { skill: "search_terms", input: { q: "computer" } } }] } },
+});
 
 /** The measured requests: no query holds a token. */
 export const REQUESTS = {
@@ -42,6 +46,10 @@ export const REQUESTS = {
   mcp: {
     path: "/mcp", method: "POST", body: mcpCall,
     headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-11-25" },
+  },
+  a2a: {
+    path: "/a2a", method: "POST", body: a2aCall,
+    headers: { "content-type": "application/json", "a2a-version": "1.0" },
   },
   doc: { path: "/api-docs/reference/get-term" },
 };

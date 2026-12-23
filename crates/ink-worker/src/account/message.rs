@@ -119,7 +119,11 @@ impl FieldProblem {
             (_, Problem::TooManyLinks { max }) => {
                 format!("Use at most {max} links (http://, https:// or www.). Remove the others.")
             }
-            (_, Problem::Choice | Problem::Email) => "Check this field.".to_owned(),
+            // The form has no box: `Unchecked` and `CheckboxValue` (forms
+            // 0.5.0) never come; they get the general text.
+            (_, Problem::Choice | Problem::Email | Problem::Unchecked | Problem::CheckboxValue) => {
+                "Check this field.".to_owned()
+            }
         }
     }
 

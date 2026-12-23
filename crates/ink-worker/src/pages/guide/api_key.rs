@@ -3,11 +3,8 @@
 //! `templates/account/`; a test checks them), a safe place for the key,
 //! and a request with it.
 
-use std::rc::Rc;
-
-use ink_core::Index;
-
 use super::boxes::{self, GuideBox, KEY_VAR, Keep, Run};
+use super::source::Source;
 use crate::pages::answers::As;
 use crate::pages::facts::{ANONYMOUS, Tier, WITH_KEY};
 
@@ -34,7 +31,7 @@ pub struct ApiKey {
 }
 
 /// The data of page 2.
-pub fn api_key(origin: &str, index: &Rc<Index>) -> ApiKey {
+pub fn api_key(origin: &str, src: &Source<'_>) -> ApiKey {
     let target = format!("/api/v1/terms?q=network&limit={ASKED}");
     ApiKey {
         read: GuideBox::one(
@@ -48,7 +45,7 @@ pub fn api_key(origin: &str, index: &Rc<Index>) -> ApiKey {
             boxes::curl_get(origin, &target, true),
         )
         .answer(boxes::get(
-            index,
+            src,
             &target,
             As::Key,
             Keep {

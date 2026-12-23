@@ -101,3 +101,17 @@ fn the_texts_explain_the_glossary_to_an_agent_without_kinyarwanda() {
         }
     }
 }
+
+#[test]
+fn the_card_lists_a2a_at_the_origin_and_each_skill_example_is_a_call() {
+    let card = REGISTRY.agent_card(ORIGIN);
+    let interfaces = card["supportedInterfaces"].as_array().unwrap();
+    assert_eq!(interfaces.len(), 1, "{interfaces:?}");
+    assert_eq!(interfaces[0]["url"], format!("{ORIGIN}/a2a"));
+    assert_eq!(interfaces[0]["protocolBinding"], "JSONRPC");
+    for skill in card["skills"].as_array().unwrap() {
+        let example = skill["examples"][0].as_str().unwrap();
+        let example: Value = serde_json::from_str(example).unwrap();
+        assert_eq!(example["skill"], skill["id"], "{example}");
+    }
+}

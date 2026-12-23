@@ -2,13 +2,11 @@
 //! (checked in their documentation on 2026-12-23; the links are in ticket
 //! 15), questions to ask, and the tool call behind the first one.
 
-use std::rc::Rc;
-
-use ink_core::Index;
 use ink_tools::REGISTRY;
 
 use super::boxes::{self, Answer, GuideBox, KEY_VAR, Keep, Kind, Run};
-use crate::pages::facts::{ANONYMOUS, Tier, WITH_KEY, tools};
+use super::source::Source;
+use crate::pages::facts::{ANONYMOUS, Tier, WITH_KEY};
 
 /// The data of page 4.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,8 +15,8 @@ pub struct Connect {
     pub url: GuideBox,
     /// The name of the server in a client.
     pub name: &'static str,
-    /// The tool names.
-    pub tools: Vec<&'static str>,
+    /// The name and the title of each tool, in the order of the registry.
+    pub tools: Vec<(&'static str, &'static str)>,
     /// `claude mcp add`.
     pub claude_code: GuideBox,
     /// `claude mcp list`, and the line of the server.
@@ -54,14 +52,14 @@ const ASKS: [(&str, &str); 3] = [
 ];
 
 /// The data of page 4.
-pub fn connect(origin: &str, index: &Rc<Index>) -> Connect {
+pub fn connect(origin: &str, src: &Source<'_>) -> Connect {
     let name = REGISTRY.service.name;
     let url = format!("{origin}{}", REGISTRY.service.paths.mcp);
     let body = boxes::mcp_body("translate_term", r#"{"term": "password"}"#);
     Connect {
         url: GuideBox::one("mcp-url", Run::Plain, url.clone()),
         name,
-        tools: tools(),
+        tools: REGISTRY.tools.iter().map(|t| (t.name, t.title)).collect(),
         claude_code: GuideBox::one(
             "claude-code",
             Run::Shell,
@@ -90,7 +88,7 @@ pub fn connect(origin: &str, index: &Rc<Index>) -> Connect {
             .map(|(id, text)| GuideBox::one(id, Run::Ask, *text))
             .collect(),
         call: GuideBox::one("call", Run::Shell, boxes::curl_mcp(origin, &body)).answer(boxes::mcp(
-            index,
+            src,
             &body,
             Keep {
                 fields: &[

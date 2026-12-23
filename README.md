@@ -26,10 +26,10 @@ Live site: <https://inkoranyamuga.mobayilo.com>
   French terms, A–Z browsing and a filter by domain.
 - A page for each entry, for example `/entry/rcha-it-000001`.
 - A guide (`/guide`) in simple English, from the first search to an
-  agent that uses the dictionary, with a command to copy and the real
-  answer at each step.
-- A REST API, an MCP server, a UTCP manual, an A2A agent card and
-  `llms.txt`, all made from one definition of seven tools.
+  agent that checks a translation and a list that suggests terms while a
+  person types, with a command to copy and the real answer at each step.
+- A REST API, an MCP server, an A2A endpoint with its agent card, a UTCP
+  manual and `llms.txt`, all made from one definition of seven tools.
 - Free API keys: sign in with your email address (a 6-digit code or a
   link), then make a key on `/get-api-key`.
 - "Suggest a correction" on each entry page, a contact form, and three
@@ -63,6 +63,7 @@ clients; they need a key.
 | Interface | Address |
 | --- | --- |
 | MCP (Streamable HTTP) | `https://inkoranyamuga.mobayilo.com/mcp` |
+| A2A 1.0 (JSON-RPC) | `https://inkoranyamuga.mobayilo.com/a2a` |
 | UTCP manual | `https://inkoranyamuga.mobayilo.com/utcp` |
 | A2A agent card | `https://inkoranyamuga.mobayilo.com/.well-known/agent-card.json` |
 | Text for language models | `https://inkoranyamuga.mobayilo.com/llms.txt` |
@@ -73,6 +74,19 @@ The tools are `search_terms`, `get_term`, `list_domains`,
 `check_translation` (the terms of a Kinyarwanda translation) and
 `suggest_terms` (suggestions while a person types)
 ([crates/ink-tools](crates/ink-tools/README.md)).
+
+A2A (Agent2Agent) is an open protocol that lets one AI agent ask another
+agent to do a task and get the result. At `/a2a`, a message names a tool
+and its input in one data part, and the answer is a finished task with
+the same JSON as REST and MCP. Nothing is stored. The page
+[/api-docs/reference/agents](https://inkoranyamuga.mobayilo.com/api-docs/reference/agents)
+has a request to copy and its answer:
+
+```bash
+curl https://inkoranyamuga.mobayilo.com/a2a \
+  -H 'Content-Type: application/json' -H 'A2A-Version: 1.0' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"SendMessage","params":{"message":{"messageId":"msg-1","role":"ROLE_USER","parts":[{"data":{"skill":"translate_term","input":{"term":"computer"}}}]}}}'
+```
 
 ## Run it locally
 

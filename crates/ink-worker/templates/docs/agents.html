@@ -3,7 +3,7 @@
 {% block doc %}
 <div class="doc">
   <p class="eyebrow">Agents</p>
-  <h1 class="doc-title">MCP and UTCP</h1>
+  <h1 class="doc-title">MCP, A2A and UTCP</h1>
   <p class="doc-lead">AI agents can use the dictionary through the same {{ docs.tools.len() }} tools as the REST API, with the same limits: {{ docs.anonymous.per_minute }} requests per minute and at most {{ docs.anonymous.max_results }} results without a key, {{ docs.with_key.per_minute }} and {{ docs.with_key.max_results }} with a key.</p>
 
   <section class="doc-section">
@@ -26,13 +26,28 @@
           </tbody>
         </table>
       </div>
-      <p>MCP uses the Streamable HTTP transport without sessions. A key goes in the <code class="inline-code">Authorization: Bearer</code> or the <code class="inline-code">X-API-Key</code> header, as for REST. The UTCP manual gives the REST address of each tool; the agent card gives the MCP and UTCP addresses.</p>
+      <p>MCP uses the Streamable HTTP transport without sessions. A key goes in the <code class="inline-code">Authorization: Bearer</code> or the <code class="inline-code">X-API-Key</code> header, as for REST. The UTCP manual gives the REST address of each tool; the agent card gives the A2A, MCP and UTCP addresses.</p>
+    </div>
+  </section>
+
+  <section class="doc-section">
+    <h2 class="doc-h2">A2A</h2>
+    <div class="doc-body">
+      <p>A2A (Agent2Agent) is an open protocol that lets one AI agent ask another agent to do a task and get the result.</p>
+      <p>Send a JSON-RPC <code class="inline-code">SendMessage</code> request to <code class="inline-code">{{ a2a_url }}</code> with the header <code class="inline-code">A2A-Version: 1.0</code>. The message has one data part with the name of a tool in <code class="inline-code">skill</code> and its input in <code class="inline-code">input</code>. The answer is a finished task: its artifact holds the same JSON as the answer of REST and MCP. A tool error is a failed task with the error of REST.</p>
+      {% call m::code_tabs(a2a, "a2a", "plain") %}{% endcall %}
+      <ul class="doc-list">
+        <li>The agent card lists the skills, with an example and the input schema of each skill.</li>
+        <li>A message with text only gets the list of the skills and an example. The text is never read as a call.</li>
+        <li>Nothing is stored: <code class="inline-code">GetTask</code> finds no task, and there is no streaming.</li>
+        <li>The limits, the keys and the body limit of {{ body_kib }} KiB are the same as for MCP. One A2A request counts as one request.</li>
+      </ul>
     </div>
   </section>
 
   <section class="doc-section">
     <h2 class="doc-h2">Connect a client</h2>
-    <div class="doc-body"><p>The guide shows how to add the MCP server to Claude Code, Claude, ChatGPT and VS Code, how to add a key, and how to ask a first question: <a href="/guide/connect-an-agent" class="text-link">Connect your agent</a>.</p></div>
+    <div class="doc-body"><p>The guide shows how to add the MCP server to Claude Code, Claude, ChatGPT and VS Code, how to add a key, and how to ask a first question: <a href="/guide/connect-an-agent" class="text-link">Connect your agent</a>.</p><p>To check the terms of a translation with an agent, read <a href="/guide/check-a-translation" class="text-link">Check a translation</a>. To show terms while a person types, read <a href="/guide/suggest-while-typing" class="text-link">Suggest terms while a person types</a>.</p></div>
   </section>
 </div>
 {% endblock %}

@@ -2,11 +2,8 @@
 //! agent, the call of `translate_term` with "firewall", the answer when the
 //! dictionary has no term, and a rule for the agent.
 
-use std::rc::Rc;
-
-use ink_core::Index;
-
 use super::boxes::{self, GuideBox, Keep, Run};
+use super::source::Source;
 use super::start::Facts;
 
 /// The word of the page.
@@ -68,8 +65,8 @@ const SHOWN: Keep = Keep {
 };
 
 /// The data of the page.
-pub fn explain(origin: &str, index: &Rc<Index>) -> Explain {
-    let entry = boxes::data(index, &format!("/api/v1/translate?term={WORD}"))
+pub fn explain(origin: &str, src: &Source<'_>) -> Explain {
+    let entry = boxes::data(src, &format!("/api/v1/translate?term={WORD}"))
         .map(|d| Facts::of(&d["matches"][0]))
         .unwrap_or_default();
     let body = boxes::mcp_body("translate_term", &format!("{{\"term\": \"{WORD}\"}}"));
@@ -82,10 +79,10 @@ pub fn explain(origin: &str, index: &Rc<Index>) -> Explain {
             .map(|(id, text)| GuideBox::one(id, Run::Ask, *text))
             .collect(),
         call: GuideBox::one("call", Run::Shell, boxes::curl_mcp(origin, &body))
-            .answer(boxes::mcp(index, &body, SHOWN)),
+            .answer(boxes::mcp(src, &body, SHOWN)),
         missing: MISSING,
         none: GuideBox::one("none", Run::Shell, boxes::curl_mcp(origin, &none))
-            .answer(boxes::mcp(index, &none, SHOWN)),
+            .answer(boxes::mcp(src, &none, SHOWN)),
         rule: GuideBox::one("ask-rule", Run::Ask, RULE),
     }
 }

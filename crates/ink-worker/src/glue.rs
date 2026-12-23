@@ -180,7 +180,7 @@ async fn fetch(req: Request, env: Env, ctx: Context) -> worker::Result<Response>
 /// The answer of a request.
 async fn respond(req: Request, env: &Env, ctx: &Context) -> worker::Result<Response> {
     // The agent surface first: its paths are outside `/api/` too
-    // (`/mcp`, `/llms.txt`, …), and every method of them is its own.
+    // (`/mcp`, `/a2a`, `/llms.txt`, …), and every method of them is its own.
     if crate::surface::is_surface(req.path().as_str()) {
         return crate::kit_glue::surface(req, env, ctx).await;
     }

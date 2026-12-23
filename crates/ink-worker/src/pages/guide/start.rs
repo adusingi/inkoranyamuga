@@ -1,11 +1,8 @@
 //! Page 1, "Start": a search on the site, the parts of an entry, and the
 //! first request. The entry and the answer come from the tools.
 
-use std::rc::Rc;
-
-use ink_core::Index;
-
 use super::boxes::{self, GuideBox, Keep, Run};
+use super::source::Source;
 use crate::pages::answers::As;
 use crate::pages::facts::{ANONYMOUS, Tier, WITH_KEY};
 
@@ -74,8 +71,8 @@ pub struct Start {
 }
 
 /// The data of page 1, made with the dictionary.
-pub fn start(origin: &str, index: &Rc<Index>) -> Start {
-    let first = boxes::data(index, &format!("/api/v1/terms?q={WORD}&limit=1"))
+pub fn start(origin: &str, src: &Source<'_>) -> Start {
+    let first = boxes::data(src, &format!("/api/v1/terms?q={WORD}&limit=1"))
         .map(|d| Facts::of(&d["results"][0]))
         .unwrap_or_default();
     let target = format!("/api/v1/translate?term={WORD}");
@@ -85,7 +82,7 @@ pub fn start(origin: &str, index: &Rc<Index>) -> Start {
         boxes::curl_get(origin, &target, false),
     )
     .answer(boxes::get(
-        index,
+        src,
         &target,
         As::Anonymous,
         Keep {

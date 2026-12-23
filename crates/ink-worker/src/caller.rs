@@ -35,7 +35,7 @@ pub const KEY_PREFIX: &str = "ink_live_";
 /// Every request of a client: the pages and the outer level before a key
 /// lookup (map decision N2). A counter failure lets the request pass.
 pub const SITE: Level = Level::new("RATE_LIMIT_SITE", 300, Period::Sixty, OnFailure::Allow);
-/// A caller of `/api/v1`, MCP or UTCP without a key (map decision D6).
+/// A caller of `/api/v1`, MCP, A2A or UTCP without a key (map decision D6).
 pub const ANONYMOUS: Level =
     Level::new("RATE_LIMIT_ANONYMOUS", 30, Period::Sixty, OnFailure::Refuse);
 /// A caller with an active key (map decision D6).

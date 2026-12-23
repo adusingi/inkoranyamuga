@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Smoke test of a deployed Worker, after each deploy: pages and their
-# headers, a search, /api/v1, MCP initialize and one tool call, UTCP, the
-# agent card, llms.txt, OpenAPI, the 401 of the legacy routes, 404, static
+# headers, a search, /api/v1, MCP initialize and one tool call, one A2A
+# tool call and one A2A text message, UTCP, the agent card (with /a2a),
+# llms.txt, OpenAPI, the 401 of the legacy routes, 404, static
 # files with their cache headers, and the origin in canonical links,
 # robots.txt and the sitemap. No key; at most 25 requests, in less than
 # one minute. It changes nothing on the site.
@@ -110,6 +111,15 @@ check "UTCP manual" 200 "$(req GET /utcp)"
 check "UTCP: tools under the origin" yes "$(has "$ORIGIN/api/v1/")"
 check "agent card" 200 "$(req GET /.well-known/agent-card.json)"
 check "agent card: the origin" yes "$(has "$ORIGIN")"
+check "agent card: A2A at the origin" "$ORIGIN/a2a" "$(json 'd["supportedInterfaces"][0]["url"]')"
+a2a_msg() { # $1 = the parts of a SendMessage
+  printf '{"jsonrpc":"2.0","id":3,"method":"SendMessage","params":{"message":{"messageId":"smoke","role":"ROLE_USER","parts":%s}}}' "$1"
+}
+check "A2A SendMessage translate_term" 200 "$(req POST /a2a -H 'Content-Type: application/json' -H 'A2A-Version: 1.0' --data "$(a2a_msg '[{"data":{"skill":"translate_term","input":{"term":"computer"}}}]')")"
+check "A2A: a finished task with Mudasobwa" "TASK_STATE_COMPLETED Mudasobwa" "$(json 'd["result"]["task"]["status"]["state"]') $(json 'd["result"]["task"]["artifacts"][0]["parts"][0]["data"]["matches"][0]["headword_kin"]')"
+robots "/a2a" no
+check "A2A text message" 200 "$(req POST /a2a -H 'Content-Type: application/json' -H 'A2A-Version: 1.0' --data "$(a2a_msg '[{"text":"What can you do?"}]')")"
+check "A2A: the answer lists the skills" yes "$(has 'translate_term')"
 check "llms.txt" 200 "$(req GET /llms.txt)"
 check "llms.txt: the origin" yes "$(has "$ORIGIN/")"
 check "OpenAPI" 200 "$(req GET /api/v1/openapi.json)"

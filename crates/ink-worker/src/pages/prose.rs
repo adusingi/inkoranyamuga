@@ -76,6 +76,12 @@ pub fn summary() -> Vec<(&'static str, &'static str, &'static str, &'static str)
         "MCP server for agents",
         "/api-docs/reference/agents",
     ));
+    rows.push((
+        "POST",
+        REGISTRY.service.paths.a2a,
+        "A2A endpoint for other agents",
+        "/api-docs/reference/agents",
+    ));
     rows
 }
 
@@ -181,7 +187,7 @@ pub fn v1_errors(index: &Rc<Index>) -> Vec<Tab> {
 /// Which statuses a page lists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scope {
-    /// Every status of `/api/v1`, MCP and UTCP.
+    /// Every status of `/api/v1`, MCP, A2A and UTCP.
     All,
     /// One REST endpoint: whether it has query and path parameters.
     Rest {
@@ -202,7 +208,7 @@ pub fn statuses(scope: Scope) -> Vec<(&'static str, &'static str, String)> {
         ("401", "unauthorized", "A key that is not valid: malformed, unknown, revoked, or two different keys. A request without a key is never a 401.".to_owned()),
         ("404", "not_found", "No entry has this id, or no route has this path.".to_owned()),
         ("405", "method_not_allowed", "A method that the path does not take, for example POST on a GET path.".to_owned()),
-        ("413", "payload_too_large", format!("A request body above {} KiB (MCP, or a POST route).", MAX_BODY_BYTES / 1024)),
+        ("413", "payload_too_large", format!("A request body above {} KiB (MCP, A2A, or a POST route).", MAX_BODY_BYTES / 1024)),
         ("429", "rate_limited", "Too many requests: wait for the seconds of the Retry-After header.".to_owned()),
         ("500", "internal_error", "The dictionary or the configuration did not load.".to_owned()),
         ("503", "unavailable", "The key check failed: retry later.".to_owned()),
@@ -233,7 +239,8 @@ pub fn changelog() -> Vec<(&'static str, &'static str, Vec<String>)> {
     let mut upcoming = notes(&[
         "/api/v1: terms, one term, domains and translation; no key needed to start.",
         "/api/v1/find-terms, /api/v1/check-translation and /api/v1/suggest: the terms of a text, a check of the terms of a Kinyarwanda translation, and suggestions while a person types.",
-        "MCP and UTCP for agents, an A2A agent card, llms.txt and an OpenAPI 3.1 document.",
+        "MCP, A2A and UTCP for agents, an agent card, llms.txt and an OpenAPI 3.1 document.",
+        "A2A 1.0 at /a2a: other AI agents call the seven tools and get the answer at once, as a finished task.",
         "Self-service keys: sign in with your email, make, replace and revoke keys.",
     ]);
     upcoming.push(format!(
@@ -250,17 +257,5 @@ pub fn changelog() -> Vec<(&'static str, &'static str, Vec<String>)> {
                 "Stabilized response shapes — no breaking changes since.",
             ]),
         ),
-    ]
-}
-
-/// The agent interfaces: the paths of the registry.
-pub fn interfaces() -> Vec<(&'static str, &'static str)> {
-    let p = &REGISTRY.service.paths;
-    vec![
-        ("MCP (Streamable HTTP)", p.mcp),
-        ("UTCP manual", p.utcp),
-        ("A2A agent card", p.agent_card),
-        ("llms.txt", p.llms),
-        ("OpenAPI 3.1", p.openapi),
     ]
 }

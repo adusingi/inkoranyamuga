@@ -5,7 +5,11 @@
   {% call k::h2("address", "The address") %}{% endcall %}
   <p>An agent uses tools through MCP, a common way to connect AI agents to data. The dictionary has an MCP server at this address:</p>
   {% call k::run_box(p.url) %}{% endcall %}
-  <p>It has {{ p.tools.len() }} tools: {% for t in p.tools %}<code class="inline-code">{{ t }}</code>{% if !loop.last %}, {% endif %}{% endfor %}. Your agent chooses the tool.</p>
+  <p>It has {{ p.tools.len() }} tools, and your agent chooses one for each question:</p>
+  <ul class="guide-list">
+    {% for (name, title) in p.tools %}<li><strong class="strong">{{ name }}</strong>: {{ title }}.</li>
+    {% endfor %}
+  </ul>
 </section>
 
 <section class="guide-section">
@@ -48,6 +52,6 @@
     <li><strong class="strong">Claude</strong>: a connector cannot be changed, so remove it and add it again. Under <strong class="strong">Request headers</strong>, choose <code class="inline-code">authorization</code>, and as the value type <code class="inline-code">Bearer</code>, a space and your key.</li>
     <li><strong class="strong">ChatGPT</strong> has no field for a key. It works without one.</li>
   </ul>
-  <p>The page <a href="/api-docs/reference/agents" class="text-link">MCP and UTCP</a> has the other addresses for agents.</p>
+  <p>The page <a href="/api-docs/reference/agents" class="text-link">MCP, A2A and UTCP</a> has the other addresses for agents.</p>
 </section>
 {% endblock %}
