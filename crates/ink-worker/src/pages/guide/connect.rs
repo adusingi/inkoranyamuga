@@ -23,6 +23,8 @@ pub struct Connect {
     pub claude_code: GuideBox,
     /// `claude mcp list`, and the line of the server.
     pub claude_list: GuideBox,
+    /// `claude mcp remove`.
+    pub claude_remove: GuideBox,
     /// `claude mcp add` with the key.
     pub claude_code_key: GuideBox,
     /// Questions for the agent.
@@ -71,6 +73,11 @@ pub fn connect(origin: &str, index: &Rc<Index>) -> Connect {
                 text: format!("{name}: {url} (HTTP) - ✔ Connected"),
             },
         )),
+        claude_remove: GuideBox::one(
+            "claude-remove",
+            Run::Shell,
+            format!("claude mcp remove {name}"),
+        ),
         claude_code_key: GuideBox::one(
             "claude-code-key",
             Run::Shell,

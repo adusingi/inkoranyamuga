@@ -8,8 +8,8 @@ without a change here. Each box is the exact text of the page:
 
 - sh: run by bash. The box that reads the key gets an active test key on
   its standard input; the boxes after it have the key in INK_API_KEY. A
-  box that starts with `claude` runs in a new home folder, when Claude
-  Code is installed; else it is named as skipped.
+  box that starts with `claude` runs in one new home folder for the
+  page, in order, when Claude Code is installed; else it is skipped.
 - js, py: saved as a file and run by node and python3, without a key and
   with one; both give the answer of the page.
 - plain: an address; it must start with the origin.
@@ -175,18 +175,18 @@ def page(origin, path, key, state):
                     SKIPPED.append(name)
                     print(f"skip {name}: Claude Code is not installed")
                     continue
-                if text.startswith("claude mcp list"):
-                    # In the home folder of the last `claude mcp add`.
-                    home = state["claude"]
-                    out = run(["bash", "-c", text], dict(env, HOME=home), home)
-                    check(name, answer is not None and same(answer, out), out)
-                    continue
-                # Each `claude mcp add` in a new home folder, then the list.
-                home = tempfile.mkdtemp(prefix="claude-", dir=work)
-                state["claude"] = home
-                run(["bash", "-c", text], dict(env, HOME=home), home)
-                out = run(["bash", "-c", "claude mcp list"], dict(env, HOME=home), home)
-                check(name + ": the server is connected", f"{origin}/mcp (HTTP) - ✔ Connected" in out, out)
+                # The Claude Code boxes of a page run in one new home folder,
+                # in order, as a reader runs them; after each `add`, the list
+                # must say connected.
+                home = state.setdefault("claude", tempfile.mkdtemp(prefix="claude-", dir=work))
+                out = run(["bash", "-c", text], dict(env, HOME=home), home)
+                if text.startswith("claude mcp add"):
+                    out = run(["bash", "-c", "claude mcp list"], dict(env, HOME=home), home)
+                    check(name + ": the server is connected", f"{origin}/mcp (HTTP) - ✔ Connected" in out, out)
+                elif answer is not None:
+                    check(name, same(answer, out), out)
+                else:
+                    check(name, True)
                 continue
             if box["run"] == "sh":
                 out = run(["bash", "-c", text], env, work)
@@ -200,6 +200,7 @@ def page(origin, path, key, state):
                 out = run(program + [file], dict(base, **with_key), work)
                 check(f"{name} {label}", answer is not None and same(answer, out), out)
     finally:
+        state.pop("claude", None)
         shutil.rmtree(work, ignore_errors=True)
 
 

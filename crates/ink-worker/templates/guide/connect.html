@@ -39,10 +39,11 @@
 <section class="guide-section">
   {% call k::h2("add-a-key", "Add your key") %}{% endcall %}
   <p>Without a key, your agent can make {{ p.anonymous.per_minute }} calls a minute. With <a href="/guide/api-key" class="text-link">a key</a> it can make {{ p.with_key.per_minute }}.</p>
-  <ul class="guide-list">
-    <li><strong class="strong">Claude Code</strong>: run <code class="inline-code">claude mcp remove {{ p.name }}</code>, then add it again with the header. The command reads the key from the variable of <a href="/guide/api-key#keep-it-safe" class="text-link">Get an API key</a>.</li>
-  </ul>
+  <h3 class="guide-h3">Claude Code</h3>
+  <p>Remove the server, then add it again with the header. The command reads the key from the variable of <a href="/guide/api-key#keep-it-safe" class="text-link">Get an API key</a>.</p>
+  {% call k::run_box(p.claude_remove) %}{% endcall %}
   {% call k::run_box(p.claude_code_key) %}{% endcall %}
+  <h3 class="guide-h3">Other clients</h3>
   <ul class="guide-list">
     <li><strong class="strong">Claude</strong>: a connector cannot be changed, so remove it and add it again. Under <strong class="strong">Request headers</strong>, choose <code class="inline-code">authorization</code>, and as the value type <code class="inline-code">Bearer</code>, a space and your key.</li>
     <li><strong class="strong">ChatGPT</strong> has no field for a key. It works without one.</li>
