@@ -107,7 +107,7 @@ def squeeze(text):
 
 
 def json_shown_in(lines, real):
-    """The rule of src/pages/guide/boxes.rs (`shown_in`)."""
+    """The rule of src/pages/guide/cut.rs (`shown_in`)."""
     full = squeeze(real)
     parts, part = [], []
     for line in lines:

@@ -3,7 +3,7 @@
 //! text, with the rule of `scripts/e2e_guide.py`), and the words that the
 //! pages quote are on the account pages.
 
-use super::boxes::shown_in;
+use super::cut::shown_in;
 use super::{Guide, PAGES, guide_page};
 use crate::pages::answers::{self, As};
 use crate::pages::{PageRequest, test_shared};

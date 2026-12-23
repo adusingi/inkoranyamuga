@@ -95,7 +95,7 @@ module of boxes and a template.
   `PUBLIC_ORIGIN`. The key is never on a page: the commands read
   `INK_API_KEY`, which `read -rs` sets without showing it.
 - **Tests.** `guide/page_tests.rs`: each JSON answer is the answer of the
-  command above it (with the rule of `boxes::shown_in`), the words that
+  command above it (with the rule of `cut::shown_in`), the words that
   page 2 quotes are on the account pages, one active link.
   `scripts/e2e_guide.py` (from `scripts/e2e-agent.sh`) runs every box of
   every guide page of the sitemap against `wrangler dev`: the commands in
