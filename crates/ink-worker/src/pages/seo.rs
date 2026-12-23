@@ -1,6 +1,6 @@
 //! `robots.txt` and `sitemap.xml`.
 
-use super::docs;
+use super::{docs, guide};
 
 /// `robots.txt`: everything may be indexed but the result fragment.
 pub fn robots(origin: &str) -> String {
@@ -23,13 +23,14 @@ fn xml(text: &str) -> String {
     out
 }
 
-/// `sitemap.xml`: the text pages, the API pages and every entry.
+/// `sitemap.xml`: the text pages, the guide, the API pages and every entry.
 pub fn sitemap(origin: &str, entry_ids: &[&str]) -> String {
     let fixed = ["/", "/about", "/contact", "/get-api-key"];
     let entries = entry_ids.iter().map(|id| format!("/entry/{id}"));
     let paths = fixed
         .into_iter()
         .map(str::to_owned)
+        .chain(guide::paths().map(str::to_owned))
         .chain(docs::paths().map(str::to_owned))
         .chain(entries);
     let mut out = String::from(
@@ -53,6 +54,8 @@ mod tests {
         let map = sitemap("https://x.test", &["rcha-it-000001", "a&b"]);
         assert!(map.contains("<loc>https://x.test/</loc>"));
         assert!(map.contains("<loc>https://x.test/api-docs/reference/legacy</loc>"));
+        assert!(map.contains("<loc>https://x.test/guide</loc>"));
+        assert!(map.contains("<loc>https://x.test/guide/explain-a-concept</loc>"));
         assert!(map.contains("<loc>https://x.test/entry/rcha-it-000001</loc>"));
         assert!(map.contains("<loc>https://x.test/entry/a&amp;b</loc>"));
         assert!(map.ends_with("</urlset>\n"));

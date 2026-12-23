@@ -159,7 +159,6 @@ pub struct DocAgents {
     pub docs: DocsCtx,
     /// `(name, path)`.
     pub interfaces: Vec<(&'static str, &'static str)>,
-    pub clients: Vec<Tab>,
 }
 
 /// `/api-docs/reference/legacy`.

@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: ink-worker web pages
-description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, the Entry ID and its copy button, the correction page of an entry, the look, fonts, security headers) and every place where they differ from the pages of the old app (tag nextjs-final), with the reason.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T16:53:19+09:00" }
+description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, the guide and its tested commands, the Entry ID and its copy button, the correction page of an entry, the look, fonts, security headers) and every place where they differ from the pages of the old app (tag nextjs-final), with the reason.
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T18:39:58+09:00" }
 ---
 
 # ink-worker web pages
@@ -16,6 +16,7 @@ look of green and white (ticket 12; "Look" below):
 | `/results?…` | The results part of `/`, for the script (`noindex`) | `public, max-age=300` |
 | `/entry/{id}` | One entry | `public, max-age=300` |
 | `/about`, `/api-docs`, `/api-docs/reference/{page}` | Text pages | `public, max-age=300` |
+| `/guide`, `/guide/{page}` | The guide (below) | `public, max-age=300` |
 | `/contact`, `/get-api-key`, `/sign-in/…` | Forms that post without JavaScript ([ACCOUNTS.md](ACCOUNTS.md)) | `no-store` |
 | `/entry/{id}/suggest` | The correction form of one entry (`noindex`, not in the sitemap; below) | `no-store` |
 | `/sitemap.xml`, `/robots.txt` | Every page and entry; `/results` is disallowed | `public, max-age=300` |
@@ -68,13 +69,54 @@ Static files are served before the Worker and do not count
   `src/pages/assets.rs`), and `public/_headers` gives `/assets/*` one
   year of `immutable` cache.
 
+## Guide
+
+`src/pages/guide/` (ticket 15). `guide::PAGES` is the one list of the
+guide: the menu and its numbers, "Back", "Next", the fold on a phone and
+the sitemap come from it. Today it has five pages: Start, Get an API
+key, Use the REST API, Connect your agent, Explain a concept. Two pages
+of the ticket (check a translation, suggest terms while a person types)
+wait for the tools of ticket 14; each is a new entry of the list, a
+module of boxes and a template.
+
+- **Frame.** The frame of the API pages (`docs.css`): the side column
+  (numbered menu, a line at the left, the active page marked) and below
+  64rem one closed fold, "Guide" and "4. Connect your agent". Text is at
+  most 32rem wide (under 80 characters a line); the boxes take 40rem.
+  Each section title links to itself (#). The "Next" card and "Back"
+  end the page. `guide.css` has the rules of the guide only.
+- **Boxes** (`guide/boxes.rs`): a command or a program (JavaScript and
+  Python tabs), or a sentence for an agent in the text font, each with
+  "Copy" (`ui.js`); then "You see:" and the answer in the one dark box
+  (white on `--foreground`). The registry makes each JSON answer
+  (`answers::get`, `answers::mcp`; a key caller for page 2); a long
+  answer leaves out lines, each gap one `…` line, and the page says so.
+  The output of a program is made from the same data. Addresses use
+  `PUBLIC_ORIGIN`. The key is never on a page: the commands read
+  `INK_API_KEY`, which `read -rs` sets without showing it.
+- **Tests.** `guide/page_tests.rs`: each JSON answer is the answer of the
+  command above it (with the rule of `cut::shown_in`), the words that
+  page 2 quotes are on the account pages, one active link.
+  `scripts/e2e_guide.py` (from `scripts/e2e-agent.sh`) runs every box of
+  every guide page of the sitemap against `wrangler dev`: the commands in
+  bash, the programs in node and python3 with and without a key, the
+  Claude Code commands in a new home folder (`claude mcp list` must say
+  connected, also with the key), and compares each answer.
+  `tests/browser/guide.test.mjs`: menu, active page, section links,
+  Copy, the fold, no Copy button without JavaScript, lines under 80
+  characters, no sideways scroll from 320 to 2560 px at A, A+ and A++.
+- **Clients.** Page 4 names Claude Code, Claude, ChatGPT and VS Code,
+  checked in their documentation on 2026-12-23 (ticket 15, Outcome). The
+  page "MCP and UTCP" keeps the addresses and the tools, and links to
+  page 4 for the set-up of a client.
+
 ## Security headers
 
 Every page sends `content-security-policy: default-src 'none';
 script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self';
 connect-src 'self'; form-action 'self'; base-uri 'none';
 frame-ancestors 'none'`. No page has an inline script, style attribute
-or event attribute, so no nonce is needed (`tests/pages.rs` checks 21
+or event attribute, so no nonce is needed (`tests/pages.rs` checks 26
 pages; `tests/browser/chrome.test.mjs` checks that Chromium reports no
 violation). Also: `x-content-type-options: nosniff`,
 `referrer-policy: strict-origin-when-cross-origin` (`strict-origin` on the
@@ -220,9 +262,21 @@ layout uses container queries, and the sticky columns are
 size is A+ and the size buttons are hidden. The language labels of the
 header show only when the header has space (62rem).
 
+**Widths.** The wide layout (side column, and the entry column on the
+search page) needs a window of 64rem and a page of 56rem at the text
+size. The content of the header and the pages with a side column (search,
+contact, API pages) are at most `--frame` wide, in the middle:
+`calc(1440px / var(--zoom))`, so 1440 px of the screen at each text size.
+A bigger screen shows the layout of a 1440 px screen with white at both
+sides; the green of the header and of the search band goes over the full
+width, and the search bar keeps its 64rem. The header has the padding of
+the side column (20px), so the logo starts at the line of its text and
+"Get API Key" ends at the line of the text-size buttons. The narrow pages
+(entry, about, sign-in) stay in the middle.
+
 `tests/browser/pane.test.mjs` tests the column; `chrome.test.mjs` the
 text size; `search.test.mjs` the words to try and the form without
-JavaScript.
+JavaScript; `frame.test.mjs` the widths at 1920 and 2560 px.
 
 ## Fonts
 
@@ -285,8 +339,8 @@ latte, with the same data, before ticket 12. The look changed in ticket 12
   `/api/v1`; a missing key is never a 401 there, a key that is not valid
   is (with `WWW-Authenticate`); each endpoint lists only the statuses
   that it can give (400, 404, 405, 413, 503 were missing or wrong); the
-  site limit of 300 and `Retry-After` are named; the MCP client
-  configuration shows the key header.
+  site limit of 300 and `Retry-After` are named. The set-up of an MCP
+  client is on guide page 4 (ticket 15).
 - The Errors page shows the real error bodies; the old "schema" box
   named fields (`docs`, `retry_after` on every error) that not every body
   has.

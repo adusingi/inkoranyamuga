@@ -131,7 +131,6 @@ pub(super) fn doc_page(doc: Doc, req: &PageRequest<'_>, shared: &Rc<Index>) -> P
                 layout,
                 docs,
                 interfaces: prose::interfaces(),
-                clients: prose::clients(origin),
             },
             Cache::Public,
             true,

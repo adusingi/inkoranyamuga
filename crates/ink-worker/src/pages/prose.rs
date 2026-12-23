@@ -264,27 +264,3 @@ pub fn interfaces() -> Vec<(&'static str, &'static str)> {
         ("OpenAPI 3.1", p.openapi),
     ]
 }
-
-/// How to add the MCP server to a client, without and with a key.
-pub fn clients(origin: &str) -> Vec<Tab> {
-    let name = REGISTRY.service.name;
-    let url = format!("{origin}{}", REGISTRY.service.paths.mcp);
-    vec![
-        tab(
-            "Claude Code",
-            format!("claude mcp add --transport http {name} {url}"),
-        ),
-        tab(
-            "Claude Code with a key",
-            format!(
-                "claude mcp add --transport http {name} {url} \\\n  --header \"Authorization: Bearer {KEY}\""
-            ),
-        ),
-        tab(
-            "JSON config",
-            format!(
-                "{{\n  \"mcpServers\": {{\n    \"{name}\": {{\n      \"type\": \"http\",\n      \"url\": \"{url}\",\n      \"headers\": {{ \"Authorization\": \"Bearer {KEY}\" }}\n    }}\n  }}\n}}"
-            ),
-        ),
-    ]
-}

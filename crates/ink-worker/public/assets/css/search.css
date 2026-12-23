@@ -5,7 +5,9 @@
 
 /* ── Side column ────────────────────────────────────────────────────── */
 
-.with-sidebar { display: flex; width: 100%; --pane: off; }
+/* At most --frame wide, in the middle: on a big screen the page is the
+ * layout of a 1440 px screen, with white at both sides. */
+.with-sidebar { display: flex; width: 100%; max-width: var(--frame); margin-inline: auto; --pane: off; }
 
 .sidebar {
   display: none;

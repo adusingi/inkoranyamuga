@@ -22,7 +22,9 @@ description: Map, tickets and log for the move of Inkoranyamuga to Rust on Cloud
 * [10 — A correction in a few seconds](tickets/10-easy-suggestion.md) - A visitor suggests a correction from the page of an entry with one text field, and the contact form asks only for what is necessary.
 * [11 — The exact term comes first](tickets/11-exact-first.md) - A search puts the entries that have exactly the typed term before all similar entries; the legacy routes keep their order.
 * [12 — A new look: green and white, with the entry on the right](tickets/12-new-look.md) - One look in green and white, a larger text font, a large search bar, and the entry next to the results on a wide screen.
+* [13 — The page is centred on a big screen](tickets/13-wide-screen.md) - On a screen wider than 1440 px, the header and the columns stay together in the middle, at most 1440 px wide.
 * [14 — Tools for agents that translate, teach and write](tickets/14-agent-tools.md) - Find the official terms in a text, check a translation, and suggest terms while a person types, on every agent interface.
+* [15 — A clear guide](tickets/15-guide.md) - Seven numbered pages, from the first search to an agent that translates, teaches or suggests terms.
 
 ## Reviews
 

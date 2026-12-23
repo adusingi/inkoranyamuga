@@ -1,0 +1,28 @@
+{# A section title with its link sign. #}
+{% macro h2(id, title) %}<h2 class="guide-h2" id="{{ id }}"><a href="#{{ id }}" class="guide-anchor">{{ title }}</a></h2>{% endmacro %}
+
+{# A box: a command, a program in tabs, or a sentence for an agent; then
+   its answer. data-run and data-box are read by scripts/e2e_guide.py. #}
+{% macro run_box(b) %}
+{% if b.is_ask() -%}
+{% for c in b.codes -%}
+<div class="ask-box"><p class="ask-text" data-run="ask" data-box="{{ b.id }}">{{ c.text }}</p><button type="button" class="code-copy ask-copy" data-copy-text="{{ c.text }}" data-copy-done="Copied">Copy</button></div>
+{% endfor -%}
+{% else if b.codes.len() == 1 -%}
+{% for c in b.codes -%}
+<div class="command-box"><pre class="command-text" data-run="{{ c.run.attr() }}" data-box="{{ b.id }}" tabindex="0"><code>{{ c.text }}</code></pre><button type="button" class="code-copy command-copy" data-copy-text="{{ c.text }}" data-copy-done="Copied">Copy</button></div>
+{% endfor -%}
+{% else -%}
+<div class="code-box code-box-plain guide-code" data-tabs>
+  <div class="code-bar">
+    <div class="code-tabs" role="tablist">{% for c in b.codes %}<button type="button" role="tab" class="code-tab" id="{{ b.id }}-tab-{{ loop.index0 }}" aria-controls="{{ b.id }}-panel-{{ loop.index0 }}" aria-selected="{% if loop.first %}true{% else %}false{% endif %}" tabindex="{% if loop.first %}0{% else %}-1{% endif %}"><span>{{ c.label }}</span></button>{% endfor %}</div>
+    <button type="button" class="code-copy" data-copy>Copy</button>
+  </div>
+  {% for c in b.codes %}<pre class="code-panel" role="tabpanel" id="{{ b.id }}-panel-{{ loop.index0 }}" aria-labelledby="{{ b.id }}-tab-{{ loop.index0 }}" tabindex="0" data-run="{{ c.run.attr() }}" data-box="{{ b.id }}"{% if !loop.first %} hidden{% endif %}><code>{{ c.text }}</code></pre>{% endfor %}
+</div>
+{% endif -%}
+{% if let Some(shown) = b.answer -%}
+<p class="guide-see">You see{% if shown.is_cut() %} (… marks the lines that are left out){% endif %}:</p>
+<pre class="answer" data-answer="{{ shown.kind.attr() }}" data-for="{{ b.id }}" tabindex="0"><code>{% for (pad, line) in shown.lines() %}<span class="answer-line"><span class="answer-pad">{{ pad }}</span><span>{{ line }}</span></span>{% endfor %}</code></pre>
+{% endif -%}
+{% endmacro %}
