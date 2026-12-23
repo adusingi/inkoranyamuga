@@ -1,0 +1,37 @@
+{% extends "guide/frame.html" %}
+{% import "guide/macros.html" as k %}
+{% block guide %}
+<section class="guide-section">
+  {% call k::h2("before", "Before you start") %}{% endcall %}
+  <p>You need Node.js 18 or later, or Python 3. Each program below is one file. Save the first one as <code class="inline-code">search.mjs</code> and run <code class="inline-code">node search.mjs</code>, or save it as <code class="inline-code">search.py</code> and run <code class="inline-code">python3 search.py</code>.</p>
+  <p>The programs send your key when the variable from <a href="/guide/api-key#keep-it-safe" class="text-link">Get an API key</a> is set, and work without it too.</p>
+</section>
+
+<section class="guide-section">
+  {% call k::h2("search", "Search") %}{% endcall %}
+  <p>Search compares your text with the Kinyarwanda, English and French terms of each entry. It finds similar words, also with a small typing error.</p>
+  {% call k::run_box(p.search) %}{% endcall %}
+  <p>The entry that has exactly your word comes first. The others are similar words, not translations.</p>
+</section>
+
+<section class="guide-section">
+  {% call k::h2("translate", "Translate a term") %}{% endcall %}
+  <p>Translate gives every entry that has exactly this English or French term. The program prints the Kinyarwanda term and its domain.</p>
+  {% call k::run_box(p.translate) %}{% endcall %}
+  <p>When no entry has the term, <code class="inline-code">matches</code> is empty and <code class="inline-code">note</code> says what to do. Do not use a similar word from a search as a translation.</p>
+</section>
+
+<section class="guide-section">
+  {% call k::h2("entry", "Read an entry") %}{% endcall %}
+  <p>An Entry ID gives one entry, with its definition and the page of the book.</p>
+  {% call k::run_box(p.entry) %}{% endcall %}
+</section>
+
+<section class="guide-section">
+  {% call k::h2("next-steps", "Errors and limits") %}{% endcall %}
+  <ul class="guide-list">
+    <li><strong class="strong">429</strong> means too many requests. Wait the seconds of the <code class="inline-code">Retry-After</code> header, then try again.</li>
+    <li><strong class="strong">The reference</strong> lists every parameter and error: <a href="/api-docs/reference/search-terms" class="text-link">Search Terms</a>, <a href="/api-docs/reference/translate-term" class="text-link">Translate Term</a>, <a href="/api-docs/reference/get-term" class="text-link">Get Term Details</a> and <a href="/api-docs/reference/errors" class="text-link">Errors</a>.</li>
+  </ul>
+</section>
+{% endblock %}

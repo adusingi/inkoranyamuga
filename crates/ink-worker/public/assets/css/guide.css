@@ -1,0 +1,140 @@
+/* The guide (/guide): the numbered menu, the column of text, the boxes to
+ * copy with their answers, and the card to the next page. The frame, the
+ * side column and the phone fold are those of the API pages (docs.css).
+ * A line of text has at most about 80 characters: text is 32rem wide; the
+ * boxes take the whole column, 40rem, so that a command fits. */
+
+/* ── Menu ───────────────────────────────────────────────────────────── */
+
+.guide-menu { display: grid; gap: 2px; }
+
+.guide-menu-link {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 7px 12px;
+  border-left: 2px solid var(--line);
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--muted);
+  transition: color 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+
+.guide-menu-link:hover { color: var(--foreground); border-left-color: var(--muted-soft); }
+.guide-menu-link.is-active { border-left-color: var(--accent); background: var(--wash); color: var(--foreground); font-weight: 700; }
+.guide-menu-number { min-width: 1ch; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted-soft); }
+.is-active .guide-menu-number { color: var(--accent); }
+
+/* ── Text ───────────────────────────────────────────────────────────── */
+
+.guide { box-sizing: content-box; max-width: 40rem; padding: 32px 20px 96px; }
+.guide-lead, .guide-section > p, .guide-list, .guide-pager { max-width: 32rem; }
+
+@container docs (min-width: 40rem) {
+  .guide { padding-inline: 40px; }
+}
+
+@container docs (min-width: 56rem) {
+  .guide { padding: 56px 64px 112px; }
+}
+
+.guide-lead { margin-top: 4px; font-size: 18px; line-height: 1.55; color: var(--muted); }
+.guide-section { margin-top: 64px; }
+.guide-section > p, .guide-list { margin-top: 14px; font-size: 16px; line-height: 1.65; color: var(--muted); }
+
+.guide-h2 {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+}
+
+.guide-anchor::after { content: " #"; font-weight: 500; color: var(--line-field); }
+.guide-anchor:hover::after, .guide-anchor:focus-visible::after { color: var(--accent); }
+.guide-h3 { margin-top: 32px; font-size: 17px; font-weight: 700; color: var(--foreground); }
+.guide-list { list-style: disc; padding-left: 20px; display: grid; gap: 8px; }
+.guide-list li::marker { color: var(--muted-soft); }
+/* A piece of code in a sentence stays on one line: none is wider than the
+ * text at 320 px. */
+.guide-section .inline-code { white-space: nowrap; }
+
+/* ── Boxes ──────────────────────────────────────────────────────────── */
+
+/* A command, or a sentence for an agent: the text, and "Copy" at the
+ * right. The tabs of a program are the code box of the API pages. */
+.command-box, .ask-box, .guide-code {
+  margin-top: 20px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.command-box, .ask-box { display: flex; align-items: stretch; background: var(--panel); }
+
+.command-text {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 16px;
+  overflow-x: auto;
+  font-size: 13.5px;
+  line-height: 1.6;
+  white-space: pre;
+  color: var(--foreground);
+}
+
+.ask-text { flex: 1; min-width: 0; padding: 14px 16px; font-size: 16px; line-height: 1.55; color: var(--foreground); }
+.command-copy, .ask-copy { flex-shrink: 0; min-width: 76px; padding-inline: 14px; border-left: 1px solid var(--line); font-size: 12px; }
+.command-copy:hover, .ask-copy:hover { color: var(--accent); background: var(--wash); }
+
+/* On a narrow column the text takes the width, and "Copy" goes under it. */
+@container docs (max-width: 30rem) {
+  .ask-box, .command-box { flex-direction: column; }
+  .ask-copy, .command-copy { min-height: 44px; border-left: 0; border-top: 1px solid var(--line); }
+}
+
+.guide-see { margin-top: 16px; font-size: 15px; color: var(--muted-soft); }
+
+/* The answer: the one dark box (white on --foreground, 15:1). A long
+ * line wraps under its own start, so the box never scrolls sideways. On a
+ * narrow column an indent is half as wide. */
+.answer {
+  margin-top: 8px;
+  padding: 16px 18px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.answer > code { display: block; }
+.answer-line { display: flex; min-height: 1.6em; }
+.answer-pad { flex-shrink: 0; white-space: pre; }
+.answer-line > :last-child { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@container docs (max-width: 30rem) {
+  .answer { padding: 14px; font-size: 12.5px; }
+  .command-text { font-size: 12.5px; }
+  .answer-pad { font-size: 0.5em; }
+}
+
+/* ── Back and next ──────────────────────────────────────────────────── */
+
+.guide-pager { margin-top: 80px; display: grid; justify-items: start; gap: 20px; }
+
+.next-card {
+  display: grid;
+  gap: 2px;
+  justify-self: stretch;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  transition: border-color 0.15s var(--ease), background-color 0.15s var(--ease);
+}
+
+.next-card:hover { border-color: var(--accent); background: var(--wash); }
+.next-label { font-size: 14px; color: var(--muted-soft); }
+.next-title { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; color: var(--foreground); }
+.next-title > span { color: var(--accent); }

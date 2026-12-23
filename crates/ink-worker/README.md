@@ -17,7 +17,7 @@ answers:
 | `GET /api/internal/terms`, `/api/internal/domains` | The JSON of the routes of the old app (tag `nextjs-final`), field order and number format included. |
 | `GET /api/terms`, `/api/terms/{id}`, `/api/domains` | The same JSON behind the key gate of `requireApiKey`: its header rules and its 401 and 429 bodies, 30 requests a minute for each key. |
 | `/api/v1/…`, `/api/v1/openapi.json`, `/mcp`, `/utcp`, `/.well-known/agent-card.json`, `/llms.txt` | The agent surface of `crates/ink-tools` (kit crate `agent-surface`): 30 requests a minute and 20 results without a key, 120 and 100 with one. Every method of these paths goes there. |
-| `GET /`, `/results`, `/entry/{id}`, `/about`, `/contact`, `/get-api-key`, `/api-docs/…`, `/sitemap.xml`, `/robots.txt` | The web pages, drawn with askama, 300 requests a minute for each client (then the HTML 429 page; static files do not count); see [PAGES.md](PAGES.md). |
+| `GET /`, `/results`, `/entry/{id}`, `/about`, `/contact`, `/get-api-key`, `/guide/…`, `/api-docs/…`, `/sitemap.xml`, `/robots.txt` | The web pages, drawn with askama, 300 requests a minute for each client (then the HTML 429 page; static files do not count); see [PAGES.md](PAGES.md). |
 | `/get-api-key`, `/sign-in…`, `/sign-out`, `POST /contact` | Sign-in by email (code or link), the API key page and the contact form; see [ACCOUNTS.md](ACCOUNTS.md). |
 | Other paths under `/api`; methods other than GET and HEAD | 404 or 405, `{"error": …}`. Other paths outside `/api` get the 404 page. |
 

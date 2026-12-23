@@ -25,6 +25,9 @@ Live site: <https://inkoranyamuga.mobayilo.com>
 - Similarity search over the Kinyarwanda headwords and the English and
   French terms, A–Z browsing and a filter by domain.
 - A page for each entry, for example `/entry/rcha-it-000001`.
+- A guide (`/guide`) in simple English, from the first search to an
+  agent that uses the dictionary, with a command to copy and the real
+  answer at each step.
 - A REST API, an MCP server, a UTCP manual, an A2A agent card and
   `llms.txt`, all made from one definition of four tools.
 - Free API keys: sign in with your email address (a 6-digit code or a
@@ -36,7 +39,8 @@ It is one Cloudflare Worker in Rust. The dictionary is in Cloudflare D1.
 
 ## Use the API
 
-The documentation is at <https://inkoranyamuga.mobayilo.com/api-docs>.
+Start with the guide at <https://inkoranyamuga.mobayilo.com/guide>. The
+reference is at <https://inkoranyamuga.mobayilo.com/api-docs>.
 Without a key you get 30 requests a minute and at most 20 results; with a
 key, 120 requests and 100 results.
 

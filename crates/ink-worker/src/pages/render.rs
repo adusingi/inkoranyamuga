@@ -195,6 +195,7 @@ pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Rc<Index>>) -> 
                 origin,
             )
         }
+        Page::Guide(page) => super::guide::guide_page(*page, req, shared),
         Page::Doc(doc) => doc_page(*doc, req, shared),
         Page::Sitemap => reply(
             200,
