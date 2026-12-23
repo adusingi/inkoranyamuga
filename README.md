@@ -29,8 +29,8 @@ Live site: <https://inkoranyamuga.mobayilo.com>
   `llms.txt`, all made from one definition of four tools.
 - Free API keys: sign in with your email address (a 6-digit code or a
   link), then make a key on `/get-api-key`.
-- "Suggest a correction" on each entry page, a contact form, and several
-  colour themes.
+- "Suggest a correction" on each entry page, a contact form, and three
+  text sizes.
 
 It is one Cloudflare Worker in Rust. The dictionary is in Cloudflare D1.
 
