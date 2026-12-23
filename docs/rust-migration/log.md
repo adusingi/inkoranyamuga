@@ -2,6 +2,7 @@
 
 ## 2026-12-23
 
+- Tickets 14, 15 and 16 are resolved and live since 21:16 (yes of the owner): the three new tools, the guide with seven pages, and A2A at `/a2a`. The smoke test, the eight programs of the guide and the official Python A2A client pass on the live site. The preview showed one fault that the local tests cannot show: Cloudflare refuses the standard name of urllib, so the Python programs of the guide now send their own name.
 - Ticket 16 is merged, not live yet: other agents can call the seven tools with A2A 1.0 at `/a2a` (kit v0.6.0). The official A2A clients for Python and JavaScript pass against the local Worker. An email send now stops after 10 seconds. CTO review: joined with the guide, all checks run again. The test on Cloudflare is open.
 - Ticket 15, part B is merged, not live yet: the guide has all seven pages, with Check a translation and Suggest terms while a person types. The pages show recorded answers, and a test compares them with the tools. CTO review: all checks run again.
 - Ticket 14 is merged, not live yet: three new tools on every agent interface, `find_terms`, `check_translation` and `suggest_terms`. CTO review: joined with the guide, all checks run again. The CPU of a first request is measured on the preview before the release.

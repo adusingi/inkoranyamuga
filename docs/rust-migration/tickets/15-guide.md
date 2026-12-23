@@ -3,9 +3,9 @@ type: Ticket
 title: "15 — A clear guide"
 description: Numbered guide pages in simple English that take a reader from the first search to an agent that translates, teaches or suggests terms, with a command to copy and the real answer at each step.
 x-wayfinder-type: task
-x-wayfinder-status: claimed
+x-wayfinder-status: resolved
 x-wayfinder-blocked-by: ["13", "14 (pages 5 and 7)"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T20:09:09+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T21:25:26+09:00" }
 ---
 
 # 15 — A clear guide
@@ -177,3 +177,11 @@ recorded answers.
 accounts 145, browser 82; the OKF check is conformant (one note: a README has no date, by the README rule).
 `scripts/e2e-agent.sh` now starts the smoke runs in a new minute: the guide makes more anonymous requests,
 and the local limit of 30 a minute counted them with the smoke runs (one gate run got a 429).
+
+### Release (CTO, 2026-12-23)
+
+Live since 21:16 (Asia/Tokyo), version `d0528ecd`, commit `5ce1927`. All eight programs of the guide run
+against the live site. The preview showed one fault that `wrangler dev` cannot show: Cloudflare answers
+the standard `User-Agent` of urllib with a 403 (error 1010), so the four Python programs failed. They now
+send their own name, with a test. Before a release, the programs of
+the guide must run against a deployed site.

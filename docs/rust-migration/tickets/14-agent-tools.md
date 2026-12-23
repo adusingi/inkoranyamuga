@@ -3,9 +3,9 @@ type: Ticket
 title: "14 — Tools for agents that translate, teach and write"
 description: Three new tools on every agent interface (find the official terms in a text, check a translation, suggest terms while a person types), and a page that shows an agent how to do each job.
 x-wayfinder-type: task
-x-wayfinder-status: claimed
+x-wayfinder-status: resolved
 x-wayfinder-blocked-by: ["12"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T19:30:09+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T21:25:26+09:00" }
 ---
 
 # 14 — Tools for agents that translate, teach and write
@@ -77,7 +77,7 @@ Test on the live MCP server, 2026-12-23:
 - [x] Every one-word and many-word term of the dictionary is found by `find_terms` in a sentence, and is
       the first suggestion for its full text in `suggest_terms` (a test over the whole dictionary)
 - [x] CPU of the longest input, first and warm request, in the outcome
-- [ ] The page and the REST pages have the new tools, and their examples are real answers
+- [x] The page and the REST pages have the new tools, and their examples are real answers
 
 ## Outcome
 
@@ -187,3 +187,10 @@ Wasm: 1,403,431 → 1,528,082 bytes (522,187 → 566,663 gzip).
 - In UTCP, a POST tool takes its JSON body in the argument `body` (`body_field` of the kit). This is the
   rule of the kit, not a gap.
 
+### Release (CTO, 2026-12-23)
+
+Live since 21:16 (Asia/Tokyo) with tickets 15 and 16, version `d0528ecd`, commit `5ce1927`. The last box
+is closed by ticket 15: guide pages 5, 6 and 7 show the three jobs, and the reference pages show real
+answers. On the preview, a first request of an isolate used 26 to 64 ms of CPU (a search 30 to 46 ms,
+`check_translation` with 2 x 2,000 characters 34 and 52 ms), so the new tools are in the range of a
+search. Cloudflare stopped none of these requests.
