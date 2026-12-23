@@ -25,7 +25,9 @@ def check_card(base):
     from a2a.types import AgentCard
     from google.protobuf import json_format
 
-    with urllib.request.urlopen(f"{base}/.well-known/agent-card.json") as r:
+    # Cloudflare refuses the standard name of urllib (error 1010).
+    req = urllib.request.Request(f"{base}/.well-known/agent-card.json", headers={"User-Agent": "a2a-conformance"})
+    with urllib.request.urlopen(req) as r:
         card = json_format.ParseDict(json.load(r), AgentCard())  # refuses unknown fields
     assert sorted(s.id for s in card.skills) == TOOLS, card.skills
     urls = [i.url for i in card.supported_interfaces]
