@@ -1,7 +1,7 @@
 /* The guide (/guide): the numbered menu, the column of text, the boxes to
  * copy with their answers, and the card to the next page. The frame, the
  * side column and the phone fold are those of the API pages (docs.css).
- * A line of text has at most about 80 characters: the column is 36rem. */
+ * A line of text has at most about 80 characters: the column is 32rem. */
 
 /* ── Menu ───────────────────────────────────────────────────────────── */
 
@@ -26,7 +26,7 @@
 
 /* ── Text ───────────────────────────────────────────────────────────── */
 
-.guide { box-sizing: content-box; max-width: 36rem; padding: 32px 20px 96px; }
+.guide { box-sizing: content-box; max-width: 32rem; padding: 32px 20px 96px; }
 
 @container docs (min-width: 40rem) {
   .guide { padding-inline: 40px; }

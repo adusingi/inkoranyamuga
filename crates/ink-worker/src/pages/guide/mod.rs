@@ -11,6 +11,8 @@ mod api_key;
 pub(crate) mod boxes;
 mod connect;
 mod explain;
+#[cfg(test)]
+mod page_tests;
 mod render;
 mod rest_api;
 mod start;
