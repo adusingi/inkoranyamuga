@@ -3,9 +3,9 @@ type: Ticket
 title: "11 — The exact term comes first"
 description: A search puts the entries that have exactly the typed term before all similar entries, on the pages, /api/v1 and MCP; the legacy routes keep their order.
 x-wayfinder-type: task
-x-wayfinder-status: claimed
+x-wayfinder-status: resolved
 x-wayfinder-blocked-by: ["09"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T13:46:15+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T14:14:40+09:00" }
 ---
 
 # 11 — The exact term comes first
@@ -63,6 +63,11 @@ Examples: "software" 35, "data" 45, "logiciel" 40, "mot de passe" 7.
 - [x] CPU before and after, first and warm request, in the outcome
 
 ## Outcome
+
+**Live since 2026-12-23, 14:12 (Asia/Tokyo)**, version `d4cbbc1d`. The smoke test (49 checks) and the
+check of the correction page pass on the live site. For a short time after the deploy, a few answers still
+had the old order: Cloudflare answers with the old version until all its places have the new one. So
+check a new behaviour again some minutes after a deploy.
 
 **What was built.**
 
