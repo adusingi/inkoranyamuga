@@ -31,7 +31,7 @@ def new_key():
 
 def keys(out_json, out_sql):
     """Active keys of the app, one revoked, one of another app."""
-    rows = {f"active{i}": (APP, False) for i in range(1, 9)}
+    rows = {f"active{i}": (APP, False) for i in range(1, 10)}
     rows["revoked"] = (APP, True)
     rows["foreign"] = ("another-app", False)
     texts, sql = {}, []
@@ -175,6 +175,25 @@ def surface_misc(origin):
     check("a body above 64 KiB is a 413", 413, status)
 
 
+PASSWORD = "rcha-it-000286"  # "Ijambo banga", English term "Password"
+MCP = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream", "MCP-Protocol-Version": "2025-11-25"}
+
+
+def exact_first(origin, k):
+    """Ticket 11: the exact term first on the page, /api/v1 and MCP; the legacy order stays."""
+    ip = "198.51.100.11"
+    body = send(origin, "/results?q=password", ip)[1]
+    first_link = body.split('href="/entry/', 1)[1].split('"', 1)[0]
+    check("exact first: the page shows Ijambo banga first", PASSWORD, first_link)
+    data = json.loads(send(origin, "/api/v1/terms?q=password", ip)[1])["data"]
+    check("exact first: /api/v1/terms gives Ijambo banga first", PASSWORD, data["results"][0]["entry_id"])
+    call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "search_terms", "arguments": {"q": "password"}}}
+    result = json.loads(send(origin, "/mcp", ip, MCP, "POST", json.dumps(call).encode())[1])["result"]
+    check("exact first: MCP search_terms gives Ijambo banga first", PASSWORD, result["structuredContent"]["results"][0]["entry_id"])
+    ids = [row["entry_id"] for row in json.loads(send(origin, "/api/terms?q=password", ip, bearer(k["active9"]))[1])["data"]]
+    check("exact first: the legacy route keeps place 7", 6, ids.index(PASSWORD))
+
+
 AGENT_PATHS = ["/mcp", "/utcp", "/.well-known/agent-card.json", "/llms.txt", "/api/v1/openapi.json", "/api/v1/terms"]
 
 
@@ -215,6 +234,7 @@ def main():
     if command == "run":
         surface_keys(origin, k)
         surface_misc(origin)
+        exact_first(origin, k)
         surface_routing(origin)
         surface_limits(origin, k)
         page_limit(origin)

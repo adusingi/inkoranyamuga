@@ -17,7 +17,7 @@
 
 use std::time::{Duration, Instant};
 
-use ink_core::{Dictionary, Index, SearchOptions};
+use ink_core::{Dictionary, Index, Order, SearchOptions};
 
 const DICTIONARY: &str = include_str!("../../../data/dictionary.json");
 
@@ -80,12 +80,16 @@ fn use_all(index: &Index) {
         assert_eq!(owned.english_terms.len(), entry.english_terms.len());
         let _ = index.domain(entry.domain_id).unwrap();
     }
-    for q in ["computer", "a", "ikoranabuhanga", "", "é’"] {
-        for letter in [None, Some("a")] {
+    let orders = [Order::Similarity, Order::ExactFirst];
+    for q in ["computer", "a", "ikoranabuhanga", "", "é’", "?"] {
+        for (letter, order) in [None, Some("a")]
+            .into_iter()
+            .flat_map(|l| orders.map(|o| (l, o)))
+        {
             let options = SearchOptions {
                 letter,
                 limit: Some(100),
-                ..SearchOptions::default()
+                ..SearchOptions::new(order)
             };
             let page = index.search(q, &options);
             assert!(page.hits.len() <= page.total);

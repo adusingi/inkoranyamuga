@@ -84,6 +84,11 @@ subdomains).
 
 ## Search
 
+- **Order**: the entries that have exactly the typed text as headword,
+  synonym, English term or French term come first, then the other results
+  by similarity (`ink_core::Order::ExactFirst`, ticket 11). `/` and
+  `/results` give this order; the JSON routes `/api/internal/terms` and
+  `/api/terms` keep the order of the old app.
 - **With JavaScript** (`public/assets/js/search.js`): a search starts
   250 ms after the last keystroke; a letter, a page, a domain or Enter
   starts it at once. A new search aborts the old request, and only the

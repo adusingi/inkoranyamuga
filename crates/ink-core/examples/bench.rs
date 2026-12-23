@@ -8,7 +8,7 @@
 
 use std::time::{Duration, Instant};
 
-use ink_core::{Dictionary, Index, SearchOptions};
+use ink_core::{Dictionary, Index, Order, SearchOptions};
 
 const DICTIONARY: &str = include_str!("../../../data/dictionary.json");
 const QUERIES: [&str; 5] = ["computer", "ordinateur", "ikoranabuhanga", "netwrok", "a"];
@@ -87,17 +87,20 @@ fn main() -> Result<(), ink_core::LoadError> {
         "build index: {:>8.3} ms (median of 20)",
         build.as_secs_f64() * 1e3
     );
-    let options = SearchOptions::default();
-    for q in QUERIES {
-        let total = index.search(q, &options).total;
-        let time = median(ROUNDS, || {
-            std::hint::black_box(index.search(std::hint::black_box(q), &options));
-        });
-        println!(
-            "search {q:>16}: {:>7.3} ms, {total} results (median of {ROUNDS})",
-            time.as_secs_f64() * 1e3
-        );
+    for order in [Order::Similarity, Order::ExactFirst] {
+        let options = SearchOptions::new(order);
+        for q in QUERIES {
+            let total = index.search(q, &options).total;
+            let time = median(ROUNDS, || {
+                std::hint::black_box(index.search(std::hint::black_box(q), &options));
+            });
+            println!(
+                "search {q:>16} {order:?}: {:>7.3} ms, {total} results (median of {ROUNDS})",
+                time.as_secs_f64() * 1e3
+            );
+        }
     }
+    let options = SearchOptions::new(Order::Similarity);
     let time = median(ROUNDS, || {
         std::hint::black_box(index.search(
             "",

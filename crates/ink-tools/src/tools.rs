@@ -2,7 +2,7 @@
 //! [`Glossary`] and checks what `schemars` limits only describe.
 
 use agent_surface::{Access, Effects, Param, ParamKind, Rest, Tool, ToolError};
-use ink_core::SearchOptions;
+use ink_core::{Order, SearchOptions};
 
 use crate::Glossary;
 use crate::types::{
@@ -94,7 +94,7 @@ pub struct SearchTerms;
 impl Tool<Glossary> for SearchTerms {
     const NAME: &'static str = "search_terms";
     const TITLE: &'static str = "Search the glossary";
-    const DESCRIPTION: &'static str = "Search the Kinyarwanda IT glossary by similarity. q is compared with the Kinyarwanda headword and with the English and French terms of each entry, so it may be in any of the three languages, a part of a word, or slightly misspelled. Results come best first with a score above 0 and at most 1. Without q, it lists entries in Kinyarwanda alphabetical order, optionally only one letter or one domain. Results are similar terms, not translations: check english_terms and french_terms. To translate an exact English or French term, use translate_term instead. An empty result (total 0) means that no entry is similar; do not invent a Kinyarwanda term. A limit above your maximum (20 without an API key, 100 with one) is reduced, and the answer gives the limit that was used.";
+    const DESCRIPTION: &'static str = "Search the Kinyarwanda IT glossary by similarity. q is compared with the Kinyarwanda headword and with the English and French terms of each entry, so it may be in any of the three languages, a part of a word, or slightly misspelled. The entries that have exactly q as a term come first (case, extra spaces and the form of the apostrophe do not count); the other results follow, most similar first. score is the similarity, from 0 to 1, so an exact entry can have a lower score than the result after it. Without q, it lists entries in Kinyarwanda alphabetical order, optionally only one letter or one domain. Results are similar terms, not translations: check english_terms and french_terms. To translate an exact English or French term, use translate_term instead. An empty result (total 0) means that no entry is similar; do not invent a Kinyarwanda term. A limit above your maximum (20 without an API key, 100 with one) is reduced, and the answer gives the limit that was used.";
     const ACCESS: Access = Access::Public;
     const REST: Rest = Rest::get("/api/v1/terms", &[], &[Q, DOMAIN, LETTER, PAGE, LIMIT]);
     const EFFECTS: Effects = Effects::READ;
@@ -118,6 +118,7 @@ impl Tool<Glossary> for SearchTerms {
             letter: input.letter.as_deref(),
             page: Some(i64::from(input.page.unwrap_or(1).max(1))),
             limit: Some(i64::from(limit)),
+            order: Order::ExactFirst,
         };
         let page = index.search(q, &options);
         let results = page

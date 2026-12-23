@@ -1,7 +1,7 @@
 //! The query string of the search routes, read as the Next.js routes read
 //! it (`URLSearchParams.get` and `parseInt`).
 
-use ink_core::{SearchOptions, js_trim};
+use ink_core::{Order, SearchOptions, js_trim};
 
 /// The parameters of `/api/terms` and `/api/internal/terms`.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -47,13 +47,16 @@ impl TermsQuery {
         out
     }
 
-    /// The options of `ink_core::Index::search`.
+    /// The options of `ink_core::Index::search`, in the order of
+    /// PostgreSQL: these routes keep the answers of the old app (map
+    /// decision D8).
     pub fn options(&self) -> SearchOptions<'_> {
         SearchOptions {
             domain: self.domain.as_deref(),
             letter: self.letter.as_deref(),
             page: self.page,
             limit: self.limit,
+            order: Order::Similarity,
         }
     }
 }

@@ -160,7 +160,10 @@ pub fn endpoint(which: Endpoint, origin: &str, index: &Rc<Index>) -> Option<Endp
             query_params.retain(|p| p.name != "letter");
             intro = vec![
                 text(
-                    "The search form of List Terms. Each result has a `score` above 0 and at most 1: the similarity of the headword counts twice, the English and French terms once each. An entry is returned when one of these fields has a similarity above 0.05; the best come first.",
+                    "The search form of List Terms. Each result has a `score` from 0 to 1: the similarity of the headword counts twice, the English and French terms once each. An entry is returned when one of these fields has a similarity above 0.05, or when it has exactly `q` as a term.",
+                ),
+                text(
+                    "The entries that have exactly `q` as their headword, synonym, English term or French term come first. The other entries follow, highest score first. So the first result can have a lower score than the second.",
                 ),
                 text(
                     "Search ignores case. It compares groups of three characters, so word order and small typing errors matter little. A `letter` counts only without `q`.",

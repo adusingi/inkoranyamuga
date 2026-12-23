@@ -11,7 +11,8 @@ use serde::{Deserialize, Serialize};
 pub struct SearchInput {
     /// Text to find in the Kinyarwanda headwords and in the English and
     /// French terms (any of the three languages; partial words and small
-    /// spelling mistakes still match). Leave it out to list entries in
+    /// spelling mistakes still match; an entry with exactly this term comes
+    /// first). Leave it out to list entries in
     /// Kinyarwanda alphabetical order.
     #[serde(default)]
     #[schemars(length(max = 200))]
@@ -108,8 +109,9 @@ pub struct SearchHit {
     /// The entry.
     #[serde(flatten)]
     pub term: Term,
-    /// How similar the entry is to `q`, above 0 and at most 1; only when
-    /// `q` was given.
+    /// How similar the entry is to `q`, from 0 to 1; only when `q` was
+    /// given. An entry that has exactly `q` as a term comes first, also
+    /// when its score is lower than that of the next result.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub score: Option<f64>,
 }
@@ -117,7 +119,8 @@ pub struct SearchHit {
 /// The result of `search_terms`.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct SearchPage {
-    /// The entries of this page: best match first, or in Kinyarwanda
+    /// The entries of this page: first the entries that have exactly `q`
+    /// as a term, then the others, most similar first; in Kinyarwanda
     /// alphabetical order without `q`. They are similar terms, not
     /// translations.
     pub results: Vec<SearchHit>,

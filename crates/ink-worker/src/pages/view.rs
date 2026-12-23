@@ -3,7 +3,7 @@
 //! get plain views, so a change of the stored form of an entry changes
 //! this file only.
 
-use ink_core::{EntryView as CoreEntry, Index, SearchOptions};
+use ink_core::{EntryView as CoreEntry, Index, Order, SearchOptions};
 
 /// One entry, as the templates show it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -83,13 +83,15 @@ pub fn find<'a>(index: &'a Index, entry_id: &str) -> Option<EntryView<'a>> {
     Some(view(index, core(index, entry_id)?))
 }
 
-/// The results of [`Ask`], as `/api/internal/terms` gives them.
+/// The results of [`Ask`]: the exact term first ([`Order::ExactFirst`]),
+/// unlike `/api/internal/terms`.
 pub fn search<'a>(index: &'a Index, ask: &Ask<'_>) -> ResultsView<'a> {
     let options = SearchOptions {
         domain: ask.domain,
         letter: ask.letter,
         page: Some(ask.page),
         limit: Some(ask.limit),
+        order: Order::ExactFirst,
     };
     let page = index.search(ask.q, &options);
     ResultsView {
@@ -137,7 +139,7 @@ pub fn first(index: &Index) -> Option<EntryView<'_>> {
 /// Example answers of the API pages, made by the code of the routes
 /// ([`crate::body`]), so the docs show what the API sends.
 pub mod json {
-    use ink_core::{Index, SearchOptions};
+    use ink_core::{Index, Order, SearchOptions};
 
     use crate::body;
 
@@ -146,11 +148,11 @@ pub mod json {
         Some(body::entry(index, &super::core(index, entry_id)?))
     }
 
-    /// The body of `/api/terms?q={q}&limit={limit}`.
+    /// The body of `/api/terms?q={q}&limit={limit}`, in its legacy order.
     pub fn search(index: &Index, q: &str, limit: i64) -> String {
         let options = SearchOptions {
             limit: Some(limit),
-            ..SearchOptions::default()
+            ..SearchOptions::new(Order::Similarity)
         };
         body::search_page(index, &index.search(q, &options))
     }
@@ -220,5 +222,24 @@ mod tests {
             },
         );
         assert!(browse.entries.iter().all(|e| e.headword.starts_with('Z')));
+    }
+
+    /// Ticket 11: the page puts the exact term first; the example body of
+    /// the legacy API keeps the order of the old app.
+    #[test]
+    fn the_page_puts_the_exact_term_first_and_the_legacy_body_does_not() {
+        let index = test_index();
+        let ask = Ask {
+            q: "password",
+            page: 1,
+            limit: 20,
+            ..Ask::default()
+        };
+        assert_eq!(search(index, &ask).entries[0].headword, "Ijambo banga");
+        let legacy = json::search(index, "password", 1);
+        assert!(
+            !legacy.contains(r#""headword_kin":"Ijambo banga""#),
+            "{legacy}"
+        );
     }
 }

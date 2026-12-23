@@ -28,6 +28,17 @@ fn search_ranks_by_similarity_in_any_of_the_three_languages() {
     assert!(browse["results"][0].get("score").is_none());
 }
 
+/// Ticket 11: the entry with exactly the term comes first, although its
+/// score is lower than that of the next result.
+#[test]
+fn search_puts_the_exact_term_first() {
+    let page = call(&anonymous(), "search_terms", json!({ "q": "Password" })).unwrap();
+    let results = page["results"].as_array().unwrap();
+    assert_eq!(results[0]["headword_kin"], "Ijambo banga");
+    let score = |i: usize| results[i]["score"].as_f64().unwrap();
+    assert!(score(0) < score(1), "{} {}", score(0), score(1));
+}
+
 #[test]
 fn a_limit_above_the_maximum_of_the_caller_is_reduced_and_the_answer_says_so() {
     let cases = [
