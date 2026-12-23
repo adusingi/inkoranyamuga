@@ -79,7 +79,10 @@ pub enum Page {
 impl Page {
     /// Whether the page shows data of the dictionary.
     pub fn needs_index(&self) -> bool {
-        !matches!(self, Self::Robots | Self::NotFound | Self::MethodNotAllowed)
+        !matches!(
+            self,
+            Self::Robots | Self::NotFound | Self::MethodNotAllowed | Self::Guide(_)
+        )
     }
 }
 

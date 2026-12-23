@@ -2,12 +2,10 @@
 //! (checked in their documentation on 2026-12-23; the links are in ticket
 //! 15), questions to ask, and the tool call behind the first one.
 
-use std::rc::Rc;
-
-use ink_core::Index;
 use ink_tools::REGISTRY;
 
 use super::boxes::{self, Answer, GuideBox, KEY_VAR, Keep, Kind, Run};
+use super::source::Source;
 use crate::pages::facts::{ANONYMOUS, Tier, WITH_KEY};
 
 /// The data of page 4.
@@ -54,7 +52,7 @@ const ASKS: [(&str, &str); 3] = [
 ];
 
 /// The data of page 4.
-pub fn connect(origin: &str, index: &Rc<Index>) -> Connect {
+pub fn connect(origin: &str, src: &Source<'_>) -> Connect {
     let name = REGISTRY.service.name;
     let url = format!("{origin}{}", REGISTRY.service.paths.mcp);
     let body = boxes::mcp_body("translate_term", r#"{"term": "password"}"#);
@@ -90,7 +88,7 @@ pub fn connect(origin: &str, index: &Rc<Index>) -> Connect {
             .map(|(id, text)| GuideBox::one(id, Run::Ask, *text))
             .collect(),
         call: GuideBox::one("call", Run::Shell, boxes::curl_mcp(origin, &body)).answer(boxes::mcp(
-            index,
+            src,
             &body,
             Keep {
                 fields: &[

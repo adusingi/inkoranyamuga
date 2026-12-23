@@ -1,16 +1,14 @@
 //! The answer of one page of the guide: its template, with the frame data
 //! of [`GuideCtx`] and the data of its own module.
 
-use std::rc::Rc;
-
 use askama::Template;
-use ink_core::Index;
 
 use super::api_key::{ApiKey, api_key};
 use super::check::{Check, check};
 use super::connect::{Connect, connect};
 use super::explain::{Explain, explain};
 use super::rest_api::{RestApi, rest_api};
+use super::source::Source;
 use super::start::{Start, start};
 use super::suggest::{Suggest, suggest};
 use super::{Entry, Guide, MenuItem, back, entry, menu, next};
@@ -66,8 +64,14 @@ fn frame(page: Guide) -> GuideCtx {
     }
 }
 
-/// The answer of one page of the guide.
-pub fn guide_page(page: Guide, req: &PageRequest<'_>, index: &Rc<Index>) -> PageReply {
+/// The answer of one page of the guide, with the recorded answers of the
+/// tools: it needs no dictionary.
+pub fn guide_page(page: Guide, req: &PageRequest<'_>) -> PageReply {
+    guide_page_with(page, req, &Source::recorded())
+}
+
+/// The answer of one page of the guide, with the answers of `src`.
+pub(super) fn guide_page_with(page: Guide, req: &PageRequest<'_>, src: &Source<'_>) -> PageReply {
     let origin = req.origin;
     let e = entry(page);
     let layout = || {
@@ -84,7 +88,7 @@ pub fn guide_page(page: Guide, req: &PageRequest<'_>, index: &Rc<Index>) -> Page
             &StartPage {
                 layout: layout(),
                 g: g(),
-                p: start(origin, index),
+                p: start(origin, src),
             },
             origin,
         ),
@@ -92,7 +96,7 @@ pub fn guide_page(page: Guide, req: &PageRequest<'_>, index: &Rc<Index>) -> Page
             &ApiKeyPage {
                 layout: layout(),
                 g: g(),
-                p: api_key(origin, index),
+                p: api_key(origin, src),
             },
             origin,
         ),
@@ -100,7 +104,7 @@ pub fn guide_page(page: Guide, req: &PageRequest<'_>, index: &Rc<Index>) -> Page
             &RestApiPage {
                 layout: layout(),
                 g: g(),
-                p: rest_api(origin, index),
+                p: rest_api(origin, src),
             },
             origin,
         ),
@@ -108,7 +112,7 @@ pub fn guide_page(page: Guide, req: &PageRequest<'_>, index: &Rc<Index>) -> Page
             &ConnectPage {
                 layout: layout(),
                 g: g(),
-                p: connect(origin, index),
+                p: connect(origin, src),
             },
             origin,
         ),
@@ -116,7 +120,7 @@ pub fn guide_page(page: Guide, req: &PageRequest<'_>, index: &Rc<Index>) -> Page
             &CheckPage {
                 layout: layout(),
                 g: g(),
-                p: check(origin, index),
+                p: check(origin, src),
             },
             origin,
         ),
@@ -124,7 +128,7 @@ pub fn guide_page(page: Guide, req: &PageRequest<'_>, index: &Rc<Index>) -> Page
             &SuggestPage {
                 layout: layout(),
                 g: g(),
-                p: suggest(origin, index),
+                p: suggest(origin, src),
             },
             origin,
         ),
@@ -132,7 +136,7 @@ pub fn guide_page(page: Guide, req: &PageRequest<'_>, index: &Rc<Index>) -> Page
             &ExplainPage {
                 layout: layout(),
                 g: g(),
-                p: explain(origin, index),
+                p: explain(origin, src),
             },
             origin,
         ),

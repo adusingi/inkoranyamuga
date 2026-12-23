@@ -3,13 +3,11 @@
 //! a list under a text field (`tests/browser/guide-suggest.test.mjs` runs
 //! it), a small server that adds the key, and the limits.
 
-use std::rc::Rc;
-
-use ink_core::Index;
 use ink_tools::{MAX_SUGGESTIONS, MIN_PREFIX};
 
 use super::boxes::{self, GuideBox, KEY_VAR, Keep, Run};
 use super::programs::text;
+use super::source::Source;
 use crate::pages::answers::As;
 use crate::pages::facts::{ANONYMOUS, Tier, WITH_KEY};
 
@@ -153,8 +151,8 @@ console.log(`Open http://localhost:${{port}}`);
 }
 
 /// The data of page 7.
-pub fn suggest(origin: &str, index: &Rc<Index>) -> Suggest {
-    let first = boxes::data(index, CALL).and_then(|d| {
+pub fn suggest(origin: &str, src: &Source<'_>) -> Suggest {
+    let first = boxes::data(src, CALL).and_then(|d| {
         let s = d["suggestions"].as_array()?.first()?.clone();
         Some((
             text(&s["term"]).to_owned(),
@@ -164,7 +162,7 @@ pub fn suggest(origin: &str, index: &Rc<Index>) -> Suggest {
     });
     Suggest {
         call: GuideBox::one("call", Run::Shell, boxes::curl_get(origin, CALL, false))
-            .answer(boxes::get(index, CALL, As::Anonymous, Keep::default())),
+            .answer(boxes::get(src, CALL, As::Anonymous, Keep::default())),
         first,
         page: GuideBox::one("suggest", Run::Html, web_page(origin)).file("suggest.html"),
         server: GuideBox::one("server", Run::Server, server(origin)).file("server.mjs"),
@@ -189,7 +187,7 @@ mod tests {
 
     #[test]
     fn the_answer_is_shown_whole() {
-        let page = suggest("https://ink.test", &crate::pages::test_shared());
+        let page = suggest("https://ink.test", &Source::recorded());
         let shown = page.call.answer.map(|a| a.text).unwrap_or_default();
         assert!(
             !shown.contains('…') && shown.contains("\"limit\": 3"),

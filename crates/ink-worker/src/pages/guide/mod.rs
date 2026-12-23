@@ -4,8 +4,9 @@
 //! [`PAGES`] is the one list of the guide. The menu, its numbers, "Back",
 //! "Next" and the sitemap all come from it, so a new page is a new entry
 //! here, its module of boxes and its template. The boxes are made by the
-//! code of the tools ([`boxes`]), and `scripts/e2e_guide.py` runs each
-//! command of a page against a local Worker and compares the answer.
+//! code of the tools ([`boxes`]) and recorded ([`source`]), so a page needs
+//! no dictionary; `scripts/e2e_guide.py` runs each command of a page against
+//! a local Worker and compares the answer.
 
 mod api_key;
 pub(crate) mod boxes;
@@ -16,12 +17,16 @@ mod explain;
 #[cfg(test)]
 mod page_tests;
 mod programs;
+mod recorded;
 mod render;
 mod rest_api;
+mod source;
 mod start;
 mod suggest;
 
 pub use render::guide_page;
+#[cfg(test)]
+use render::guide_page_with;
 
 /// One page of the guide.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

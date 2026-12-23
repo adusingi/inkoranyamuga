@@ -5,14 +5,11 @@
 //! each left-out part is one `…` line, and `scripts/e2e_guide.py` checks
 //! the shown lines against the answer of a local Worker in order.
 
-use std::rc::Rc;
-
-use agent_surface::Response;
-use ink_core::Index;
 use ink_tools::REGISTRY;
 
 use super::cut::shorten;
-use crate::pages::answers::{self, As};
+use super::source::{Ask, Source};
+use crate::pages::answers::As;
 use crate::pages::pretty::pretty;
 
 /// The name of the environment variable that holds the key on every page.
@@ -208,38 +205,40 @@ pub struct Keep {
     pub drop: &'static [&'static str],
 }
 
-/// The JSON body of `res`, pretty, with the lines that `keep` leaves out.
-pub fn json_answer(res: &Response, keep: Keep) -> Answer {
-    let body = pretty(&String::from_utf8_lossy(&res.body));
+/// The JSON `body` of an answer, pretty, with the lines that `keep`
+/// leaves out.
+pub fn json_answer(body: &str, keep: Keep) -> Answer {
     Answer {
         kind: Kind::Json,
-        text: shorten(&body, keep),
+        text: shorten(&pretty(body), keep),
     }
 }
 
 /// The answer of `GET target` for `who`.
-pub fn get(index: &Rc<Index>, target: &str, who: As, keep: Keep) -> Option<Answer> {
-    answers::get(index, target, who).map(|res| json_answer(&res, keep))
+pub fn get(src: &Source<'_>, target: &str, who: As, keep: Keep) -> Option<Answer> {
+    src.body(Ask::Get(target), who)
+        .map(|b| json_answer(&b, keep))
 }
 
 /// The answer of the MCP request `body`, without a key.
-pub fn mcp(index: &Rc<Index>, body: &str, keep: Keep) -> Option<Answer> {
-    answers::mcp(index, body, As::Anonymous).map(|res| json_answer(&res, keep))
+pub fn mcp(src: &Source<'_>, body: &str, keep: Keep) -> Option<Answer> {
+    src.body(Ask::Mcp(body), As::Anonymous)
+        .map(|b| json_answer(&b, keep))
 }
 
 /// The JSON data of `GET target` without a key: `data` of the envelope.
-pub fn data(index: &Rc<Index>, target: &str) -> Option<serde_json::Value> {
-    data_of(&answers::get(index, target, As::Anonymous)?)
+pub fn data(src: &Source<'_>, target: &str) -> Option<serde_json::Value> {
+    data_of(&src.body(Ask::Get(target), As::Anonymous)?)
 }
 
 /// The JSON data of `POST target` with the JSON `body`, without a key.
-pub fn post_data(index: &Rc<Index>, target: &str, body: &str) -> Option<serde_json::Value> {
-    data_of(&answers::send(index, "POST", target, body, As::Anonymous)?)
+pub fn post_data(src: &Source<'_>, target: &str, body: &str) -> Option<serde_json::Value> {
+    data_of(&src.body(Ask::Post(target, body), As::Anonymous)?)
 }
 
-/// `data` of the envelope of `res`.
-fn data_of(res: &Response) -> Option<serde_json::Value> {
-    let mut body: serde_json::Value = serde_json::from_slice(&res.body).ok()?;
+/// `data` of the envelope `body`.
+fn data_of(body: &str) -> Option<serde_json::Value> {
+    let mut body: serde_json::Value = serde_json::from_str(body).ok()?;
     Some(body.get_mut("data")?.take())
 }
 

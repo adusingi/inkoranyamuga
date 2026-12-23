@@ -2,12 +2,9 @@
 //! and Python ([`super::programs`]). The output under each is made here
 //! from the data of the tools, line by line as the programs print it.
 
-use std::rc::Rc;
-
-use ink_core::Index;
-
 use super::boxes::{self, GuideBox};
 use super::programs::{Call, joined, program, text};
+use super::source::Source;
 
 /// The data of page 3.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,8 +25,8 @@ pub const TRANSLATE: &str = "/api/v1/translate?term=server";
 pub const ENTRY: &str = "/api/v1/terms/rcha-it-000988";
 
 /// The data of page 3.
-pub fn rest_api(origin: &str, index: &Rc<Index>) -> RestApi {
-    let search = boxes::data(index, SEARCH).map(|d| {
+pub fn rest_api(origin: &str, src: &Source<'_>) -> RestApi {
+    let search = boxes::data(src, SEARCH).map(|d| {
         d["results"]
             .as_array()
             .map(|rows| {
@@ -47,7 +44,7 @@ pub fn rest_api(origin: &str, index: &Rc<Index>) -> RestApi {
             })
             .unwrap_or_default()
     });
-    let translate = boxes::data(index, TRANSLATE).map(|d| {
+    let translate = boxes::data(src, TRANSLATE).map(|d| {
         let mut lines: Vec<String> = d["matches"]
             .as_array()
             .map(|m| {
@@ -61,7 +58,7 @@ pub fn rest_api(origin: &str, index: &Rc<Index>) -> RestApi {
         }
         lines.join("\n")
     });
-    let entry = boxes::data(index, ENTRY).map(|d| {
+    let entry = boxes::data(src, ENTRY).map(|d| {
         format!(
             "{} (page {})\n{}",
             text(&d["headword_kin"]),

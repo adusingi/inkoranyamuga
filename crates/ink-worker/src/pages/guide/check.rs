@@ -3,14 +3,12 @@
 //! `not_found` mean, the limits of the text, and a program that checks the
 //! messages of a piece of software.
 
-use std::rc::Rc;
-
-use ink_core::Index;
 use ink_tools::{MAX_LONG_TEXT, MAX_TERMS, REGISTRY};
 use serde_json::Value;
 
 use super::boxes::{self, GuideBox, Keep, Run};
 use super::programs::{Call, joined, program, text};
+use super::source::Source;
 
 /// The data of page 5.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -84,7 +82,7 @@ fn first_with(
 }
 
 /// The data of page 5.
-pub fn check(origin: &str, index: &Rc<Index>) -> Check {
+pub fn check(origin: &str, src: &Source<'_>) -> Check {
     let (source, translation) = example();
     let asks = [
         (
@@ -113,7 +111,7 @@ pub fn check(origin: &str, index: &Rc<Index>) -> Check {
         &[("source", &source), ("translation", &translation)],
     );
     let answer = boxes::post_data(
-        index,
+        src,
         CHECK_PATH,
         &serde_json::json!({ "source": source, "translation": translation }).to_string(),
     )
@@ -124,7 +122,7 @@ pub fn check(origin: &str, index: &Rc<Index>) -> Check {
             .map(|(id, text)| GuideBox::one(id, Run::Ask, text))
             .collect(),
         find: GuideBox::one("find", Run::Shell, boxes::curl_mcp(origin, &find)).answer(boxes::mcp(
-            index,
+            src,
             &find,
             Keep {
                 fields: &["term", "entry_id", "headword_kin", "source_page", "total"],
@@ -133,7 +131,7 @@ pub fn check(origin: &str, index: &Rc<Index>) -> Check {
         )),
         check: GuideBox::one("check", Run::Shell, boxes::curl_mcp(origin, &checked)).answer(
             boxes::mcp(
-                index,
+                src,
                 &checked,
                 Keep {
                     fields: &[
@@ -153,17 +151,17 @@ pub fn check(origin: &str, index: &Rc<Index>) -> Check {
         not_found: first_with(&answer, "not_found", |t| joined(&t["headwords"])),
         max_text: thousands(MAX_LONG_TEXT),
         max_terms: MAX_TERMS,
-        messages: messages(origin, index, [(&source, &translation), SYNONYM]),
+        messages: messages(origin, src, [(&source, &translation), SYNONYM]),
     }
 }
 
 /// The program that checks two messages, and the lines that it prints.
-fn messages(origin: &str, index: &Rc<Index>, pairs: [(&str, &str); 2]) -> GuideBox {
+fn messages(origin: &str, src: &Source<'_>, pairs: [(&str, &str); 2]) -> GuideBox {
     let out: Option<Vec<String>> = pairs
         .iter()
         .map(|(source, translation)| {
             let body = serde_json::json!({ "source": source, "translation": translation });
-            let data = boxes::post_data(index, CHECK_PATH, &body.to_string())?;
+            let data = boxes::post_data(src, CHECK_PATH, &body.to_string())?;
             Some(
                 data["terms"]
                     .as_array()?
@@ -222,7 +220,7 @@ mod tests {
 
     #[test]
     fn the_example_shows_a_used_and_a_not_found_term() {
-        let page = check("https://ink.test", &crate::pages::test_shared());
+        let page = check("https://ink.test", &Source::recorded());
         assert!(page.used.is_some(), "a used term");
         assert!(page.not_found.is_some(), "a not_found term");
         let shown = page
