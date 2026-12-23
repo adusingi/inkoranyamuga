@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Ticket 16 is merged, not live yet: other agents can call the seven tools with A2A 1.0 at `/a2a` (kit v0.6.0). The official A2A clients for Python and JavaScript pass against the local Worker. An email send now stops after 10 seconds. CTO review: joined with the guide, all checks run again. The test on Cloudflare is open.
+- Ticket 15, part B is merged, not live yet: the guide has all seven pages, with Check a translation and Suggest terms while a person types. The pages show recorded answers, and a test compares them with the tools. CTO review: all checks run again.
 - Ticket 14 is merged, not live yet: three new tools on every agent interface, `find_terms`, `check_translation` and `suggest_terms`. CTO review: joined with the guide, all checks run again. The CPU of a first request is measured on the preview before the release.
 - Ticket 15, part A is merged, not live yet: a guide in numbered pages (`/guide`): Start, Get an API key, Use the REST API, Connect your agent, Explain a concept. A test runs every command of the guide. Two more pages follow after ticket 14. CTO review: all checks run again.
 - Ticket 13 is live: on a screen wider than 1440 px, the header and the columns stay together in the middle.
