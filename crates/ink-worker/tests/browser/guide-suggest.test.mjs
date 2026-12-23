@@ -21,19 +21,26 @@ async function expected(context, prefix) {
   return (await res.json()).data.suggestions.map((s) => `${s.term} → ${s.headword_kin}`);
 }
 
-test('the page of the guide works on another site, without a key', async () => {
-  const { page, context, errors } = await openPage(browser, { viewport: { width: 1024, height: 800 } });
+/** The web page of the guide, sent by a server of its own: another
+ * origin than the Worker. The server closes after the test `t`. */
+async function readerSite(t, page) {
   await page.goto(`${BASE}${GUIDE}`);
   const html = await page.locator('[data-box="suggest"]').textContent();
   assert.ok(html.startsWith('<!doctype html>'), 'the box is the whole page');
-  // The reader's site: another origin (a port of its own).
   const site = createServer((_, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(html);
   });
   await new Promise((resolve) => site.listen(0, '127.0.0.1', resolve));
+  t.after(() => { site.closeAllConnections(); site.close(); });
   const reader = `http://127.0.0.1:${site.address().port}/suggest.html`;
   assert.notEqual(new URL(reader).origin, new URL(BASE).origin);
+  return { site, reader };
+}
+
+test('the page of the guide works on another site, without a key', async (t) => {
+  const { page, context, errors } = await openPage(browser, { viewport: { width: 1024, height: 800 } });
+  const { reader } = await readerSite(t, page);
 
   // The answer for "pas" is slow: it comes after the answer for "passw".
   const asked = [];
@@ -91,5 +98,26 @@ test('the page of the guide works on another site, without a key', async () => {
   await page.waitForURL(`**${new URL(href).pathname}`);
   assert.deepEqual(errors, []);
   await context.close();
-  site.close();
+});
+
+test('Escape before the 250 ms stops the request, and the list stays closed', async (t) => {
+  const { page, context, errors } = await openPage(browser, { viewport: { width: 1024, height: 800 } });
+  const { reader } = await readerSite(t, page);
+  const asked = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/v1/suggest') asked.push(request.url());
+  });
+  // The clock of the page moves only when the test moves it.
+  await page.clock.install();
+  await page.goto(reader);
+  const input = page.getByRole('combobox', { name: 'Word' });
+  await input.pressSequentially('pass');
+  await page.clock.runFor(100);
+  await input.press('Escape');
+  await page.clock.runFor(1000);
+  assert.deepEqual(asked, [], 'no request after Escape');
+  assert.equal(await page.getByRole('option').count(), 0);
+  assert.equal(await input.getAttribute('aria-expanded'), 'false');
+  assert.deepEqual(errors, []);
+  await context.close();
 });

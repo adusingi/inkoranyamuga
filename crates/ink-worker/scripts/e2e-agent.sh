@@ -68,6 +68,10 @@ smoke_worker() { # $@ = extra wrangler arguments
   for _ in $(seq 1 180); do curl -sk -o /dev/null "$SMOKE/nowhere" && return 0; sleep 1; done
   echo "wrangler dev did not start; see $WORK/wrangler-smoke.log"; exit 1
 }
+# The smoke runs make anonymous API requests from the same address as the
+# checks above, and the local limits count in minutes of the wall clock:
+# start them in a new minute, so that they never share the limit of 30.
+sleep $((61 - $(date +%s) % 60))
 smoke_worker
 bash scripts/smoke.sh "$SMOKE" > "$WORK/smoke-production.log" || { cat "$WORK/smoke-production.log"; exit 1; }
 tail -1 "$WORK/smoke-production.log"

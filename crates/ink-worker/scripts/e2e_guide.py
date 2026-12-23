@@ -19,7 +19,8 @@ without a change here. Each box is the exact text of the page:
 - server: a Node.js server, saved next to the web page, which gets the
   change of the address line that the page asks for. It runs with the
   key on a free port; its `/suggest` must give the answer of the box
-  `call` of the page, and `/` the changed web page.
+  `call` of the page, `/` the changed web page, and it must refuse a
+  connection on an address of this computer that is not loopback.
 
 Answers: `json` is compared without the spaces between tokens, and each
 `…` line of the page may stand for any part of the real answer; `text` is
@@ -170,6 +171,20 @@ def fetch(url, tries=50):
     sys.exit(f"FAIL no answer from {url}")
 
 
+def answers_elsewhere(port):
+    """An address of this computer, not loopback, where `port` answers."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("192.0.2.1", 9))  # a UDP connect sends no packet
+            address = s.getsockname()[0]
+        if not address.startswith("127."):
+            socket.create_connection((address, port), timeout=2).close()
+            return address
+    except OSError:
+        pass
+    return None
+
+
 API_ADDRESS = 'const address = origin + "/api/v1/suggest";'
 OWN_ADDRESS = 'const address = "/suggest";'
 
@@ -189,6 +204,9 @@ def serve(name, text, html, answer, env, work):
         out = fetch(base + "/suggest?prefix=pass&limit=3")
         check(name + ": /suggest", answer is not None and same(answer, out), out)
         check(name + ": / sends the page", OWN_ADDRESS in fetch(base + "/"))
+        # It adds the key, so it must answer only this computer.
+        elsewhere = answers_elsewhere(port)
+        check(name + ": answers only this computer", elsewhere is None, str(elsewhere))
     finally:
         proc.terminate()
         proc.wait(timeout=10)

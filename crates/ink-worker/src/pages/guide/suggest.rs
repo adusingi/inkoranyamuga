@@ -101,6 +101,7 @@ function show(suggestions) {{
 input.addEventListener("keydown", (event) => {{
   const items = [...list.children];
   if (event.key === "Escape") {{
+    clearTimeout(timer);
     asked++;
     show([]);
   }} else if (event.key === "Enter" && active >= 0) {{
@@ -143,9 +144,9 @@ createServer(async (req, res) => {{
     res.writeHead(200, {{ "Content-Type": "text/html; charset=utf-8" }});
     res.end(await readFile("suggest.html"));
   }}
-}}).listen(port);
+}}).listen(port, "127.0.0.1");
 
-console.log(`Open http://localhost:${{port}}`);
+console.log(`Open http://127.0.0.1:${{port}}`);
 "#
     )
 }
@@ -182,7 +183,11 @@ mod tests {
     fn the_page_has_the_address_line_that_the_server_replaces() {
         let page = web_page("https://ink.test");
         assert_eq!(page.matches(ADDRESS).count(), 1);
-        assert!(server("https://ink.test").contains("readFile(\"suggest.html\")"));
+        let server = server("https://ink.test");
+        assert!(server.contains("readFile(\"suggest.html\")"));
+        // The server adds the key: it answers only this computer.
+        assert!(server.contains(".listen(port, \"127.0.0.1\");"), "{server}");
+        assert_eq!(server.matches(".listen(").count(), 1);
     }
 
     #[test]

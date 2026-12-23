@@ -32,7 +32,8 @@
   {% call k::run_box(p.server) %}{% endcall %}
   <p>Save it as <code class="inline-code">server.mjs</code> next to <code class="inline-code">suggest.html</code>. In <code class="inline-code">suggest.html</code>, change the address line to:</p>
   <div class="command-box"><pre class="command-text" tabindex="0"><code>{{ p.own_address }}</code></pre><button type="button" class="code-copy command-copy" data-copy-text="{{ p.own_address }}" data-copy-done="Copied">Copy</button></div>
-  <p>Then run <code class="inline-code">node server.mjs</code> and open <code class="inline-code">http://localhost:8000</code>.</p>
+  <p>Then run <code class="inline-code">node server.mjs</code> and open <code class="inline-code">http://127.0.0.1:8000</code>.</p>
+  <p>The server answers only this computer. Before you put it on a public address, add your own sign-in or limits.</p>
 </section>
 
 <section class="guide-section">
