@@ -81,7 +81,8 @@ print(html.unescape(m.group(1)) if m else "")'; }
 fill_stamps() { for _ in $(seq 1 "$1"); do page_stamp >> "$WORK/stamps"; done; sleep 3; }
 take_stamp() {
   [ -s "$WORK/stamps" ] || fill_stamps 1
-  head -1 "$WORK/stamps"; sed -i.bak '1d' "$WORK/stamps"
+  head -1 "$WORK/stamps"
+  tail -n +2 "$WORK/stamps" > "$WORK/stamps.rest" && mv "$WORK/stamps.rest" "$WORK/stamps"
 }
 # message IP PATH field=value...: a same-origin POST of the message form
 # with a ripe stamp and an empty trap
