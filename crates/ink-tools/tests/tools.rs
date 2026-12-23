@@ -1,4 +1,5 @@
-//! The behaviour of the four tools on the committed dictionary.
+//! The behaviour of the four tools of the glossary on the committed
+//! dictionary; the three tools for texts are in `text_tools.rs`.
 #![allow(clippy::unwrap_used, missing_docs, reason = "tests")]
 
 mod common;
@@ -163,6 +164,9 @@ fn a_dictionary_that_did_not_load_is_an_internal_error() {
         ("get_term", json!({ "id": "x" })),
         ("list_domains", json!({})),
         ("translate_term", json!({ "term": "x" })),
+        ("find_terms", json!({ "text": "x" })),
+        ("check_translation", json!({ "source": "x", "translation": "x" })),
+        ("suggest_terms", json!({ "prefix": "xy" })),
     ] {
         assert_eq!(
             call(&none, name, input).unwrap_err(),

@@ -1,4 +1,4 @@
-//! Every interface lists the same four tools with the same schemas
+//! Every interface lists the same seven tools with the same schemas
 //! (`agent_surface::testkit::check`), and the texts say what an agent that
 //! does not know Kinyarwanda needs.
 #![allow(clippy::unwrap_used, missing_docs, reason = "tests")]
@@ -6,7 +6,15 @@
 use ink_tools::REGISTRY;
 use serde_json::Value;
 
-const NAMES: [&str; 4] = ["search_terms", "get_term", "list_domains", "translate_term"];
+const NAMES: [&str; 7] = [
+    "search_terms",
+    "get_term",
+    "list_domains",
+    "translate_term",
+    "find_terms",
+    "check_translation",
+    "suggest_terms",
+];
 const ORIGIN: &str = "https://glossary.test";
 
 #[test]
@@ -25,7 +33,7 @@ fn names(list: &Value, field: &str) -> Vec<String> {
 }
 
 #[test]
-fn every_view_lists_the_four_tools_in_one_order() {
+fn every_view_lists_the_seven_tools_in_one_order() {
     assert_eq!(names(&Value::from(REGISTRY.mcp_tools()), "name"), NAMES);
     let utcp = REGISTRY.utcp_manual(ORIGIN);
     assert_eq!(names(&utcp["tools"], "name"), NAMES);
@@ -60,6 +68,9 @@ fn the_texts_explain_the_glossary_to_an_agent_without_kinyarwanda() {
         "Rwanda Cultural Heritage Academy (RCHA)",
         "translate_term",
         "search_terms",
+        "find_terms",
+        "check_translation",
+        "suggest_terms",
         "empty",
     ] {
         assert!(text.contains(needed), "instructions lack {needed:?}");
@@ -68,6 +79,13 @@ fn the_texts_explain_the_glossary_to_an_agent_without_kinyarwanda() {
     assert!(translate.contains("search_terms") && translate.contains("empty"));
     let search = REGISTRY.tool("search_terms").unwrap().description;
     assert!(search.contains("translate_term") && search.contains("total 0"));
+    let find = REGISTRY.tool("find_terms").unwrap().description;
+    assert!(find.contains("do not invent") && find.contains("check_translation"));
+    let check = REGISTRY.tool("check_translation").unwrap().description;
+    assert!(check.contains("does not mean that the translation is wrong"));
+    assert!(check.contains("definition_kin") && check.contains("never guesses"));
+    let suggest = REGISTRY.tool("suggest_terms").unwrap().description;
+    assert!(suggest.contains("250 ms") && suggest.contains("get_term"));
     // A plain statement of the source: no text that implies a partnership.
     let all: Vec<&str> = REGISTRY.tools.iter().map(|t| t.description).collect();
     for text in all.iter().chain([&service.instructions, &service.summary]) {
