@@ -91,8 +91,8 @@ def synonym_start(text: str) -> int | None:
     they are the same words without tone marks; None if not.
 
     The book leaves out `HI:` before some synonyms
-    (`Inyakiramajwi remezo (inyâkiiramâjwi remezo). Umunara ... Eng:`). A
-    definition that ends with a text in brackets (`... ubukorano (AI).`) does
+    (`Igiti gito (igitî gitô). Igiti nto (igitî ntô). Eng:`). A definition
+    that ends with a text in brackets (`... ya mudasobwa (CPU).`) does
     not pass this test.
     """
     pron = _PRON_RE.search(text)

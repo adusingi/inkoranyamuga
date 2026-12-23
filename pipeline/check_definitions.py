@@ -26,7 +26,7 @@ _LABEL_RE = re.compile(r"\b(?:HI|Eng|ENG|EnIg|Engl|Fr|Fra|NK|SH)\b")
 _GROUP_RE = re.compile(r"\((?P<pron>(?:[^()]|\([^()]*\))*)\)")
 _SENTENCE_RE = re.compile(r"[.…;:]\s")
 _TONE_RE = re.compile(r"[âêîôûÂÊÎÔÛ]")
-# `Intemberezi inteemberezi).`: a pronunciation without its opening bracket.
+# `Inyoborwa inyoobôrwa).`: a pronunciation without its opening bracket.
 _HALF_PRON_RE = re.compile(r"(?P<head>\S+) (?P<pron>[^\s()]+)\)\.?$")
 
 
