@@ -1,33 +1,23 @@
-# Second part of scripts/e2e-accounts.sh (sourced): the key import, the
+# Second part of scripts/e2e-accounts.sh (sourced): a key of the old site, the
 # contact form, the sign-in limit, the daily limits (daily.sh), a Worker
 # without a mail provider and one whose sends have an unknown outcome, the
 # cron, and a search of the Worker logs for secrets and personal data.
 
-# --- 5. import of an old key -------------------------------------------------
+# --- 5. a key of the old site -------------------------------------------------
+# The cutover of 2026-12 copied the active keys of the old site into
+# api_tokens with this statement (the import of the tag nextjs-final). Such
+# a row must keep working: same table, same digest, an old creation time.
 imported=$(python3 -I -c 'import base64, os; print("ink_live_" + base64.urlsafe_b64encode(os.urandom(24)).decode())')
 hash=$(printf '%s' "$imported" | openssl dgst -sha256 -r | cut -d' ' -f1)
-{
-  echo "key_hash,key_prefix,name,email,created_at,revoked_at"
-  echo "$hash,${imported:0:16},\"Old key, laptop\", Owner.Import@Example.ORG ,2026-03-01 12:00:00.123456,"
-  echo "$(printf 'x%.0s' {1..64}),ink_live_aaaaaaa,gone,owner.import@example.org,2026-03-01 12:00:00,2026-04-01 00:00:00"
-} > "$OUTSIDE/export.csv"
-report=$(cargo xtask import-keys "$OUTSIDE/export.csv" "$OUTSIDE/import.sql" 2>/dev/null | head -2)
-check "the import reports counts only" "2 rows read, 1 statements written (0 with the default name)|refused, revoked: 1" \
-  "$(echo "$report" | sed '1s/^[^:]*: //' | paste -sd'|' -)"
-inside=$(cargo xtask import-keys "$OUTSIDE/export.csv" "$WORK/import.sql" 2>&1 || true)
-check "the import refuses a file in the repository" yes \
-  "$(grep -q 'refused inside the repository' <<< "$inside" && [ ! -e "$WORK/import.sql" ] && echo yes || echo no)"
-d1 execute DB --file "$OUTSIDE/import.sql" > "$WORK/import.log" 2>&1
-d1 execute DB --file "$OUTSIDE/import.sql" >> "$WORK/import.log" 2>&1
-check "a second import changes nothing" 1 "$(sql "SELECT count(*) FROM api_tokens WHERE principal = 'owner.import@example.org'")"
-check "the imported key works on /api/terms" 200 "$(api "$imported" '/api/terms?q=computer')"
+d1 execute DB --command "INSERT INTO api_tokens (app, principal, digest, hint, name, created_at) VALUES ('inkoranyamuga', 'owner.import@example.org', X'$hash', '${imported:0:13}', 'Old key, laptop', 1772366400) ON CONFLICT(digest) DO NOTHING RETURNING id;" > "$WORK/import.log" 2>&1
+check "the row of the old site is stored" 1 "$(sql "SELECT count(*) FROM api_tokens WHERE principal = 'owner.import@example.org'")"
+check "the key of the old site works on /api/terms" 200 "$(api "$imported" '/api/terms?q=computer')"
 sign_in owner 198.51.100.5 owner.import@example.org
 r=$(request owner 198.51.100.5 GET /get-api-key)
 check "its owner sees it after sign-in" "yes yes" "$(body_has "${imported:0:13}…") $(body_has 'Old key, laptop')"
 check "its creation date is the old one, in UTC" yes "$(body_has '2026-03-01 12:00 UTC')"
 r=$(request b 198.51.100.3 GET /get-api-key)
 check "another address does not see it" no "$(body_has "${imported:0:13}")"
-source scripts/e2e_accounts/import_check.sh
 
 # --- 6. contact form ----------------------------------------------------------
 contact() { # IP field=value...
