@@ -57,5 +57,5 @@ test("no measured request carries a sign-in path or a token", () => {
   for (const [name, request] of Object.entries(REQUESTS)) {
     assert.ok(!/sign-in|token=|get-api-key|contact/.test(request.path), name);
   }
-  assert.deepEqual(Object.keys(REQUESTS), ["search", "page", "terms", "translate", "mcp", "doc"]);
+  assert.deepEqual(Object.keys(REQUESTS), ["search", "page", "terms", "translate", "mcp", "a2a", "doc"]);
 });

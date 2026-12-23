@@ -3,11 +3,13 @@
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
-  "description": "The official MCP TypeScript client calls the seven tools of the Worker.",
+  "description": "The official MCP TypeScript client and A2A JavaScript SDK call the seven tools of the Worker.",
   "scripts": {
-    "mcp": "node mcp_client.mjs"
+    "mcp": "node mcp_client.mjs",
+    "a2a": "node a2a_client.mjs"
   },
   "devDependencies": {
+    "@a2a-js/sdk": "1.3.0",
     "@modelcontextprotocol/client": "2.6.0"
   }
 }

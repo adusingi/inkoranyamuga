@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# The official MCP TypeScript client and python-utcp call all seven tools
-# of the Worker under `wrangler dev`. Run scripts/e2e-agent.sh first: this
-# script uses its D1 (dictionary and test keys).
+# The official MCP TypeScript client, the official A2A SDKs (Python and
+# JavaScript) and python-utcp call all seven tools of the Worker under
+# `wrangler dev`. Run scripts/e2e-agent.sh first: this script uses its D1
+# (dictionary and test keys).
 #
 # Needs: node/npm, uv. Usage: bash scripts/conformance.sh (from crates/ink-worker)
 # Ports: E2E_PORT (default 8791), INSPECTOR_PORT (default 9229).
@@ -32,3 +33,8 @@ KEY=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["active
 node scripts/conformance/mcp_client.mjs "$ORIGIN" "$KEY"
 sleep $((61 - $(date +%s) % 60))
 uv run --quiet scripts/conformance/utcp_client.py "$ORIGIN"
+# A2A (ticket 16): each client sends about 14 anonymous requests.
+sleep $((61 - $(date +%s) % 60))
+uv run --quiet scripts/conformance/a2a_client.py "$ORIGIN" "$KEY"
+sleep $((61 - $(date +%s) % 60))
+node scripts/conformance/a2a_client.mjs "$ORIGIN" "$KEY"
