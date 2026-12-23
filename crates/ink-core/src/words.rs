@@ -222,6 +222,11 @@ pub(crate) fn trim_end(mut key: &[char]) -> &[char] {
 /// or an en dash before white space, or one of the end marks of
 /// [`Words::trimmed`]. A cheap test without allocation.
 fn may_differ(term: &str) -> bool {
+    let end = term.trim_end().ends_with([',', ';', ':', '.', ')']);
+    // Every rule but the end marks needs `-` or a character above U+02FF.
+    if !end && !term.bytes().any(|b| b == b'-' || b >= 0xCC) {
+        return false;
+    }
     let mut chars = term.chars().peekable();
     while let Some(c) = chars.next() {
         let spaced = is_hyphen(c) && chars.peek().is_some_and(|n| n.is_whitespace());
@@ -229,7 +234,7 @@ fn may_differ(term: &str) -> bool {
             return true;
         }
     }
-    term.trim_end().ends_with([',', ';', ':', '.', ')'])
+    end
 }
 
 /// The key of a term of the dictionary under the rules of [`Words`],

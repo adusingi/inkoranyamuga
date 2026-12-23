@@ -44,6 +44,19 @@ fn later_word(term: &str, prefix: &[char]) -> bool {
     let Some(&first) = prefix.first() else {
         return false;
     };
+    if first.is_ascii() {
+        // Fast path: only the places of the first letter, in either case.
+        let (small, capital) = (first as u8, first.to_ascii_uppercase() as u8);
+        let after_word = |at: usize| {
+            let before = term.get(..at).and_then(|head| head.chars().next_back());
+            before.is_some_and(|c| !is_word_char(c))
+        };
+        return term.bytes().enumerate().skip(1).any(|(at, b)| {
+            (b == small || b == capital)
+                && after_word(at)
+                && starts_with(key_chars(term.get(at..).unwrap_or_default()), prefix)
+        });
+    }
     let mut in_word = true;
     for (at, c) in term.char_indices() {
         let word = is_word_char(c);
