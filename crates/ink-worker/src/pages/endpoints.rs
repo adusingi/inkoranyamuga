@@ -13,6 +13,7 @@ use serde_json::json;
 use super::answers::{self, As};
 use super::docs::Endpoint;
 use super::facts::{ANONYMOUS, DEFAULT_LIMIT, WITH_KEY};
+use super::guide::{Guide, entry};
 use super::pretty::pretty;
 use super::snippets::{Seg, Tab, post_samples, samples, text};
 
@@ -44,6 +45,8 @@ pub struct EndpointPage {
     pub url: String,
     /// The paragraphs under the title.
     pub intro: Vec<Vec<Seg>>,
+    /// The page of the guide that uses this endpoint step by step.
+    pub guide: Option<&'static super::guide::Entry>,
     /// Path parameters.
     pub path_params: Vec<Param>,
     /// Query parameters.
@@ -276,6 +279,11 @@ pub fn endpoint(which: Endpoint, origin: &str, index: &Rc<Index>) -> Option<Endp
         path,
         url,
         intro,
+        guide: match which {
+            Endpoint::FindTerms | Endpoint::CheckTranslation => Some(entry(Guide::Check)),
+            Endpoint::SuggestTerms => Some(entry(Guide::Suggest)),
+            _ => None,
+        },
         path_params: rest
             .path_params
             .iter()

@@ -1,12 +1,19 @@
 {# A section title with its link sign. #}
 {% macro h2(id, title) %}<h2 class="guide-h2" id="{{ id }}"><a href="#{{ id }}" class="guide-anchor">{{ title }}</a></h2>{% endmacro %}
 
-{# A box: a command, a program in tabs, or a sentence for an agent; then
-   its answer. data-run and data-box are read by scripts/e2e_guide.py. #}
+{# A box: a command, a program in tabs, a file with its name, or a
+   sentence for an agent; then its answer. data-run and data-box are read by scripts/e2e_guide.py. #}
 {% macro run_box(b) %}
 {% if b.is_ask() -%}
 {% for c in b.codes -%}
 <div class="ask-box"><p class="ask-text" data-run="ask" data-box="{{ b.id }}">{{ c.text }}</p><button type="button" class="code-copy ask-copy" data-copy-text="{{ c.text }}" data-copy-done="Copied">Copy</button></div>
+{% endfor -%}
+{% else if b.codes.len() == 1 && !b.codes[0].label.is_empty() -%}
+{% for c in b.codes -%}
+<div class="code-box code-box-plain guide-code">
+  <div class="code-bar"><span class="code-file">{{ c.label }}</span><button type="button" class="code-copy" data-copy-text="{{ c.text }}" data-copy-done="Copied">Copy</button></div>
+  <pre class="code-panel" tabindex="0" data-run="{{ c.run.attr() }}" data-box="{{ b.id }}"><code>{{ c.text }}</code></pre>
+</div>
 {% endfor -%}
 {% else if b.codes.len() == 1 -%}
 {% for c in b.codes -%}

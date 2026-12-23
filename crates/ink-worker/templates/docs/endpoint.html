@@ -6,7 +6,7 @@
     <p class="eyebrow">Reference</p>
     <h1 class="endpoint-title">{{ page.title }}</h1>
     <div class="endpoint-path">{% call m::method(page.method) %}{% endcall %}<code>{{ page.path }}</code></div>
-    <div class="endpoint-intro">{% for p in page.intro %}<p>{% call m::segs(p.as_slice()) %}{% endcall %}</p>{% endfor %}</div>
+    <div class="endpoint-intro">{% for p in page.intro %}<p>{% call m::segs(p.as_slice()) %}{% endcall %}</p>{% endfor %}{% if let Some(g) = page.guide %}<p>The guide shows how to use it, step by step: <a href="{{ g.href }}" class="text-link">{{ g.title }}</a>.</p>{% endif %}</div>
     {% let sections = page.param_sections() %}
     {% for (title, params) in sections -%}
     {% if !params.is_empty() -%}

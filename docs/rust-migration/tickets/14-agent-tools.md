@@ -5,7 +5,7 @@ description: Three new tools on every agent interface (find the official terms i
 x-wayfinder-type: task
 x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["12"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T18:11:31+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T19:30:09+09:00" }
 ---
 
 # 14 — Tools for agents that translate, teach and write
@@ -164,10 +164,13 @@ search costs about 0.4 ms on the same busy computer. A last change came after th
 tests the first character first, so `check_translation` is now as fast as `find_terms` natively.
 
 Warm, the three tools cost about as much as a search. The first request of an isolate that is one of
-the new tools costs more than a first search, most for `check_translation`. With the ratio above and
-the 4.7 ms of ticket 09, that is about 5.5 ms for `find_terms` and up to about 9.5 ms for
-`check_translation`: under the 10 ms of the Free plan, but with a thin margin. Measure `cpuTime` on the
-preview before the release.
+the new tools costs more than a first search, most for `check_translation`.
+
+The times above are local (`wrangler dev`), and they are 3 to 7 times lower than on Cloudflare. Use
+them only to compare one request with another on the same computer, not to compare with the 10 ms of
+the Free plan. On the preview (`wrangler tail`, `cpuTime`, a new deployment before each pair, commit
+430a04f, n=2 each): a first `/api/v1/terms?q=computer` 34 and 35 ms; a first `check_translation` with
+2 × 2,000 characters 67 and 36 ms. So a first request is above 10 ms on the preview, for a search too.
 
 Wasm: 1,403,431 → 1,528,082 bytes (522,187 → 566,663 gzip).
 

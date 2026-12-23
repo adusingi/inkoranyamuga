@@ -1,7 +1,8 @@
 /* The guide (/guide): the numbered menu, the column of text, the boxes to
  * copy with their answers, and the card to the next page. The frame, the
  * side column and the phone fold are those of the API pages (docs.css).
- * A line of text has at most about 80 characters: text is 32rem wide; the
+ * A line of text has at most about 77 characters: text is 31rem wide (one
+ * more character fits on Linux than on macOS, so it keeps a margin); the
  * boxes take the whole column, 40rem, so that a command fits. */
 
 /* ── Menu ───────────────────────────────────────────────────────────── */
@@ -28,7 +29,7 @@
 /* ── Text ───────────────────────────────────────────────────────────── */
 
 .guide { box-sizing: content-box; max-width: 40rem; padding: 32px 20px 96px; }
-.guide-lead, .guide-section > p, .guide-list, .guide-pager { max-width: 32rem; }
+.guide-lead, .guide-section > p, .guide-list, .guide-pager { max-width: 31rem; }
 
 @container docs (min-width: 40rem) {
   .guide { padding-inline: 40px; }
@@ -63,7 +64,8 @@
 /* ── Boxes ──────────────────────────────────────────────────────────── */
 
 /* A command, or a sentence for an agent: the text, and "Copy" at the
- * right. The tabs of a program are the code box of the API pages. */
+ * right. The tabs of a program, and a whole file under its name, are the
+ * code box of the API pages, with "Copy" in its top bar. */
 .command-box, .ask-box, .guide-code {
   margin-top: 20px;
   border: 1px solid var(--line);
@@ -93,6 +95,8 @@
   .ask-box, .command-box { flex-direction: column; }
   .ask-copy, .command-copy { min-height: 44px; border-left: 0; border-top: 1px solid var(--line); }
 }
+
+.code-file { padding-block: 10px; font-family: var(--font-code); color: var(--foreground); }
 
 .guide-see { margin-top: 16px; font-size: 15px; color: var(--muted-soft); }
 
