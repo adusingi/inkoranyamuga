@@ -3,9 +3,9 @@ type: Ticket
 title: "17 — Complete definitions"
 description: About 80 definitions stop at the end of a page of the book or run into the next entry; the parser reads the pages as one text, and each definition becomes the full text of the book.
 x-wayfinder-type: task
-x-wayfinder-status: claimed
+x-wayfinder-status: resolved
 x-wayfinder-blocked-by: ["14"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T22:12:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T22:40:28+09:00" }
 ---
 
 # 17 — Complete definitions
@@ -58,7 +58,7 @@ result. Two faults follow:
       full stop, a letter of the alphabet and a page number between two parts, a definition with brackets
 - [x] The search results and their order are the same as before
 - [x] The list of the changed definitions and of the remaining ones without a full stop is in the outcome
-- [ ] The new data is on the preview and on the live site
+- [x] The new data is on the preview and on the live site
 
 ## Outcome
 
@@ -223,3 +223,10 @@ y’ubwenge buhangano` (Chatbot), `Umuyoboro mwihariko` (Intranet), and an entry
   the end of a line keeps a space after the hyphen. This is not new and not changed here.
 - Two definitions have a tone mark inside a word (`mudasâobwa` in `rcha-it-000131`, `fayîlo` in
   `rcha-it-001067`). This is the text of the book.
+
+### Release (CTO, 2026-12-23)
+
+Live since 22:38 (Asia/Tokyo), version `77d4e1ed`, commit `5ecc543`, data version `0044849a63d6ba4e` (177 rows
+written). CTO review: each of the 79 changed definitions compared with the book text by a separate script;
+all 79 are on their entry pages, on the preview and on the live site. The "????" in `rcha-it-001132` is
+printed in the book itself (page 221 of the book), so it stays.
