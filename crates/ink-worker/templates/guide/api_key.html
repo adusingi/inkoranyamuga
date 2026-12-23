@@ -1,0 +1,39 @@
+{% extends "guide/frame.html" %}
+{% import "guide/macros.html" as k %}
+{% block guide %}
+<section class="guide-section">
+  {% call k::h2("sign-in", "Sign in") %}{% endcall %}
+  <p>Open <a href="/get-api-key" class="text-link">Get API Key</a>, type your email address and choose <strong class="strong">Send sign-in email</strong>. There is no password.</p>
+  <p>You get an email with a 6-digit code and a sign-in link. Type the code on the page <strong class="strong">Check your email</strong>, or open the link in the same browser.</p>
+</section>
+
+<section class="guide-section">
+  {% call k::h2("make-a-key", "Make a key") %}{% endcall %}
+  <p>On <strong class="strong">Your API keys</strong>, choose <strong class="strong">Make a key</strong>. You can give it a name first, for example "laptop".</p>
+  <ul class="guide-list">
+    <li><strong class="strong">Your new key</strong> starts with <code class="inline-code">ink_live_</code>. Copy it now: the page shows it only once, and no email has it.</li>
+    <li><strong class="strong">Your keys</strong> lists each key with its first characters and the day it was last used.</li>
+    <li><strong class="strong">Replace my key</strong> makes a new key. Your old key then stops working.</li>
+  </ul>
+</section>
+
+<section class="guide-section">
+  {% call k::h2("keep-it-safe", "Keep it safe") %}{% endcall %}
+  <p>A key is like a password. Do not put it in your code, in a file that you share, or in a web page. Keep it in an environment variable instead.</p>
+  <p>In a terminal on macOS or Linux, run this, paste the key and press Enter. The terminal does not show the key.</p>
+  {% call k::run_box(p.read) %}{% endcall %}
+  <p>The variable <code class="inline-code">{{ p.var }}</code> stays until you close the terminal. The programs and commands of this guide read it from there.</p>
+</section>
+
+<section class="guide-section">
+  {% call k::h2("send-it", "Send it") %}{% endcall %}
+  <p>Send the key in the <code class="inline-code">Authorization</code> header. This search asks for {{ p.asked }} results:</p>
+  {% call k::run_box(p.send) %}{% endcall %}
+  <p><code class="inline-code">limit</code> is {{ p.asked }}: with your key you get up to {{ p.with_key.max_results }} results, without it {{ p.anonymous.max_results }}. A key that is not valid gives the status 401. <a href="/api-docs/reference/authentication" class="text-link">Authentication</a> has the details.</p>
+</section>
+
+<section class="guide-section">
+  {% call k::h2("if-it-leaks", "If the key leaks") %}{% endcall %}
+  <p>Sign in again and choose <strong class="strong">Replace my key</strong>, or <strong class="strong">Revoke</strong> next to the key. The old key stops working at once.</p>
+</section>
+{% endblock %}

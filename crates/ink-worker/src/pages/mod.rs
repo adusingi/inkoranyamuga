@@ -8,6 +8,7 @@
 //! | `/entry/{id}` | one entry |
 //! | `/about` | a text page |
 //! | `/contact`, `/entry/{id}/suggest`, `/get-api-key` | forms of the account handler ([`crate::account`]) |
+//! | `/guide`, `/guide/{page}` | the guide ([`guide::PAGES`]) |
 //! | `/api-docs`, `/api-docs/reference/{page}` | the API pages |
 //! | `/sitemap.xml`, `/robots.txt` | for search engines |
 //! | any other path outside `/api/` and the agent surface | the 404 page |
@@ -27,6 +28,7 @@ mod doc_render;
 mod docs;
 mod endpoints;
 mod facts;
+pub mod guide;
 mod headers;
 mod home;
 pub mod keys_view;
@@ -60,6 +62,8 @@ pub enum Page {
     Entry(String),
     /// `/about`.
     About,
+    /// A page of the guide.
+    Guide(guide::Guide),
     /// An API page.
     Doc(docs::Doc),
     /// `/sitemap.xml`.
@@ -126,7 +130,9 @@ pub fn route(method: &str, path: &str, query: &str) -> Option<Page> {
         "/sitemap.xml" => Page::Sitemap,
         "/robots.txt" => Page::Robots,
         path => {
-            if let Some(doc) = docs::doc_of(path) {
+            if let Some(page) = guide::guide_of(path) {
+                Page::Guide(page)
+            } else if let Some(doc) = docs::doc_of(path) {
                 Page::Doc(doc)
             } else if let Some(id) = path
                 .strip_prefix("/entry/")
@@ -241,6 +247,10 @@ mod tests {
             assert_eq!(route("GET", missing, ""), Some(Page::NotFound), "{missing}");
         }
         assert!(matches!(route("GET", "/api-docs", ""), Some(Page::Doc(_))));
+        assert_eq!(
+            route("GET", "/guide", ""),
+            Some(Page::Guide(guide::Guide::Start))
+        );
         assert!(!Page::Robots.needs_index() && Page::About.needs_index());
     }
 }

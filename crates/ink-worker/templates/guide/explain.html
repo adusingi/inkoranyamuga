@@ -1,0 +1,34 @@
+{% extends "guide/frame.html" %}
+{% import "guide/macros.html" as k %}
+{% block guide %}
+<section class="guide-section">
+  {% call k::h2("ask", "Ask the agent") %}{% endcall %}
+  <p>First <a href="/guide/connect-an-agent" class="text-link">connect your agent</a>. Then copy one of these:</p>
+  {% for question in p.asks %}{% call k::run_box(question) %}{% endcall %}{% endfor %}
+</section>
+
+<section class="guide-section">
+  {% call k::h2("the-call", "What the agent gets") %}{% endcall %}
+  <p>For "{{ p.word }}", the agent calls <code class="inline-code">translate_term</code>:</p>
+  {% call k::run_box(p.call) %}{% endcall %}
+  <ul class="guide-list">
+    <li><strong class="strong">headword_kin</strong>: {{ p.entry.headword }}, the official term.</li>
+    <li><strong class="strong">definition_kin</strong>: the definition. It is in Kinyarwanda only.</li>
+    <li><strong class="strong">source_page</strong>: {{ p.entry.page }}, the page of the book that RCHA published. A reader can check the term there.</li>
+  </ul>
+  <p>The agent can explain the definition in English, but the explanation is its own, not the book's.</p>
+</section>
+
+<section class="guide-section">
+  {% call k::h2("no-term", "When there is no term") %}{% endcall %}
+  <p>The dictionary does not have every IT word. For "{{ p.missing }}" the answer is empty:</p>
+  {% call k::run_box(p.none) %}{% endcall %}
+  <p>An empty <code class="inline-code">matches</code> means that there is no official term. The agent must say so, and must not invent a Kinyarwanda word.</p>
+</section>
+
+<section class="guide-section">
+  {% call k::h2("rule", "Give the agent a rule") %}{% endcall %}
+  <p>Add this sentence to the instructions of your agent, so that it follows the rule in every chat:</p>
+  {% call k::run_box(p.rule) %}{% endcall %}
+</section>
+{% endblock %}

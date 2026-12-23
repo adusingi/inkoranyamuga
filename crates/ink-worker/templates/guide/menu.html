@@ -1,0 +1,5 @@
+<ol class="guide-menu">
+  {% for item in g.menu -%}
+  <li><a href="{{ item.href }}" class="guide-menu-link{% if item.active %} is-active{% endif %}"{% if item.active %} aria-current="page"{% endif %}><span class="guide-menu-number">{{ item.number }}</span><span>{{ item.title }}</span></a></li>
+  {% endfor -%}
+</ol>

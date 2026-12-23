@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="docs">
+  <aside class="sidebar sidebar-docs">
+    <div class="sidebar-inner">
+      <nav class="docs-nav" aria-label="Guide">
+        <p class="sidebar-label">Guide</p>
+        {% include "guide/menu.html" %}
+      </nav>
+    </div>
+  </aside>
+  <div class="docs-main">
+    <details class="docs-mobile-nav">
+      <summary><span class="fold-label">Guide</span><span class="fold-title">{{ g.number }}. {{ g.page.title }}</span></summary>
+      <nav class="docs-nav" aria-label="Guide (mobile)">{% include "guide/menu.html" %}</nav>
+    </details>
+    <article class="guide">
+      <h1 class="doc-title">{{ g.page.title }}</h1>
+      <p class="guide-lead">{{ g.page.lead }}</p>
+      {% block guide %}{% endblock %}
+      <nav class="guide-pager" aria-label="Back and next">
+        {% if let Some(next) = g.next -%}
+        <a href="{{ next.href }}" class="next-card" rel="next"><span class="next-label">Next</span><span class="next-title">{{ next.title }} <span aria-hidden="true">→</span></span></a>
+        {% endif -%}
+        {% if let Some(back) = g.back -%}
+        <a href="{{ back.href }}" class="back-link" rel="prev">{% include "partials/chevron.html" %}Back: {{ back.title }}</a>
+        {% endif -%}
+      </nav>
+    </article>
+  </div>
+</div>
+{% endblock %}

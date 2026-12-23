@@ -12,6 +12,7 @@ impl std::fmt::Debug for Page {
             Self::Results(query) => ("Results", Some(query.len())),
             Self::Entry(id) => ("Entry", Some(id.len())),
             Self::About => ("About", None),
+            Self::Guide(_) => ("Guide", None),
             Self::Doc(_) => ("Doc", None),
             Self::Sitemap => ("Sitemap", None),
             Self::Robots => ("Robots", None),

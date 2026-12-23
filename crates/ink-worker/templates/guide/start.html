@@ -1,0 +1,29 @@
+{% extends "guide/frame.html" %}
+{% import "guide/macros.html" as k %}
+{% block guide %}
+<section class="guide-section">
+  {% call k::h2("search", "Search a word") %}{% endcall %}
+  <p>Type a word in English, French or Kinyarwanda in the search bar at the top of the <a href="/" class="text-link">home page</a>. Try <a href="{{ p.search_href }}" class="text-link">{{ p.word }}</a>.</p>
+  <p>You see <strong class="strong">{{ p.first.headword }}</strong> first. An entry that has exactly your word comes first; similar words follow.</p>
+</section>
+
+<section class="guide-section">
+  {% call k::h2("entry", "Read an entry") %}{% endcall %}
+  <p>Open the result. The <a href="{{ p.entry_href }}" class="text-link">page of the entry</a> has these parts:</p>
+  <ul class="guide-list">
+    <li><strong class="strong">The term</strong> in Kinyarwanda, {{ p.first.headword }}, and how to say it.</li>
+    <li><strong class="strong">English and Français</strong>: {{ p.first.english }}; {{ p.first.french }}.</li>
+    <li><strong class="strong">The definition</strong>, in Kinyarwanda only.</li>
+    <li><strong class="strong">The Entry ID</strong>, <code class="inline-code">{{ p.first.id }}</code>. It never changes, so a program can keep it.</li>
+    <li><strong class="strong">The source</strong>: page {{ p.first.page }} of the book that the Rwanda Cultural Heritage Academy (RCHA) published. This site is an independent project.</li>
+  </ul>
+</section>
+
+<section class="guide-section">
+  {% call k::h2("first-request", "Make the first request") %}{% endcall %}
+  <p>A program gets the same data from the API: an address that answers with data instead of a page. Open a terminal and run:</p>
+  {% call k::run_box(p.translate) %}{% endcall %}
+  <p>The answer is JSON, with spaces and line breaks added here so that you can read it. <code class="inline-code">matches</code> is a list, because one English word can have more than one entry.</p>
+  <p>You need no key: you can make {{ p.anonymous.per_minute }} requests a minute and get {{ p.anonymous.max_results }} results at a time. A free key gives {{ p.with_key.per_minute }} requests and {{ p.with_key.max_results }} results.</p>
+</section>
+{% endblock %}
