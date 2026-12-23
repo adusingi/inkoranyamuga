@@ -67,33 +67,51 @@ do I get a key, how do I connect my agent, how do I check a translation?
 
 ## Outcome
 
-Part A, branch `feat/guide` (not merged). Pages 5 and 7 wait for ticket 14; they are not shown or linked.
+Parts A and B, branch `feat/guide`. Part A is merged into `development`; part B is on the branch, on top of
+the seven tools of ticket 14.
 
 **What is there**
 
 - `crates/ink-worker/src/pages/guide/`: `guide::PAGES` is the one list. The menu and its numbers, "Back",
-  "Next", the phone fold and the sitemap come from it, so the five pages are numbered 1 to 5 today, and page
-  5 of the ticket becomes 5 when it is added. A new page is a new entry, its module of boxes and its template.
-- Five pages: `/guide` (Start), `/guide/api-key`, `/guide/rest-api`, `/guide/connect-an-agent`,
-  `/guide/explain-a-concept`. Each: title, a lead that says what the reader gets and how long it takes,
-  sections with a link sign (#), boxes with "Copy", "You see:" and the answer, bullets with a bold first word,
-  the "Next" card and "Back".
-- Every answer comes from the code: the registry makes each JSON answer (`answers::get`, and the new
-  `answers::mcp` and the key caller `As::Key`); the output of the programs is made from the same data. A long
-  answer leaves out lines, each gap one `…` line, and the page says so. Addresses use `PUBLIC_ORIGIN`.
+  "Next", the phone fold and the sitemap come from it. A page is an entry, its module of boxes and its
+  template.
+- Seven pages: `/guide` (Start), `/guide/api-key`, `/guide/rest-api`, `/guide/connect-an-agent`,
+  `/guide/check-a-translation`, `/guide/explain-a-concept`, `/guide/suggest-while-typing`. Each: title, a lead
+  that says what the reader gets and how long it takes, sections with a link sign (#), boxes with "Copy",
+  "You see:" and the answer, bullets with a bold first word, the "Next" card and "Back".
+- Every answer is an answer of the registry (`answers::get`, `send` and `mcp`, and the key caller `As::Key`);
+  the output of the programs is made from the same data. A long answer leaves out lines, each gap one `…`
+  line, and the page says so. Addresses use `PUBLIC_ORIGIN`.
+- **Recorded answers** (`guide/source.rs`, `guide/recorded.rs`): the Worker shows recorded answers, so a
+  guide page needs no dictionary and calls no tool. A test draws every page with the recorded answers and
+  with the tools on `data/dictionary.json`, and fails when a byte differs or a recorded answer is not used;
+  `GUIDE_RECORD=1 cargo test -p ink-worker --lib guide::source` and `cargo fmt` write the file again.
 - Page 2 quotes the words of the account pages (a test reads the templates), shows `ink_live_` but never a
-  key, and keeps the key in `INK_API_KEY` with `read -rs`, so it is not on the screen or in the history.
-- Page 6 (menu number 5) uses "firewall": Indindampuzanzira, its definition in Kinyarwanda only, page 107 of
-  the book; then "chatbot", which has no term, and a rule for the agent that it must not invent one.
-- Agent pages have sentences in the text font, each with "Copy", then the tool call (curl to `/mcp`) and its
-  answer.
-- Look: the frame of the API pages (side column, phone fold), Hill green and white. The phone fold of the
-  guide and of the API pages is now one closed fold with the name and the page ("Guide 4. Connect your
-  agent"): a change of the shared rule in `docs.css`. `guide.css` has only rules of the guide. Text is at
-  most 32rem (under 80 characters a line, measured), the boxes 40rem. Answers are the one dark box (white on
-  `--foreground`).
-- "Guide" is first in the header menu and in the footer; the five pages are in the sitemap. The page "MCP and
-  UTCP" keeps the addresses and the tools, and links to page 4 for the set-up of a client.
+  key, and keeps the key in `INK_API_KEY` with `read -rs`.
+- Page 4 lists the seven tools of the registry, each with its title.
+- Page 5 (check a translation): three sentences for the agent, `find_terms` with "Enter your password to open
+  the file.", `check_translation` with the example of the tool (Password `used` as "ijambo banga", File
+  `not_found`: the translation has "dosiye", the dictionary has Ifayiro), what `used` and `not_found` mean
+  (`not_found` is not "wrong"; the agent reads the definition, a person decides), the limits from
+  `MAX_LONG_TEXT` and `MAX_TERMS` (2,000 characters, 50 terms; send a long text in parts), and a program in
+  JavaScript and Python that checks two messages through `POST /api/v1/check-translation`.
+- Page 6 uses "firewall": Indindampuzanzira, its definition in Kinyarwanda only, page 107 of the book; then
+  "chatbot", which has no term, and a rule for the agent that it must not invent one.
+- Page 7 (suggest while a person types): `GET /api/v1/suggest?prefix=pass&limit=3` and its answer, which
+  fields to show (term, language, headword_kin, entry_id and the address `/entry/{id}`), `suggest.html` (a
+  list under a text field: one request 250 ms after the last key, a late answer ignored, arrow keys, Enter,
+  Escape), `server.mjs` (Node.js, keeps the key and sends `/suggest` to the API), and the limits (30 a minute
+  for each visitor without a key, 120 for all the requests of a key: one key is for one tool or a small team).
+  One sentence says that agents have the same tool.
+- **CORS**, checked on the local Worker: the public tools answer with `Access-Control-Allow-Origin: *`; the
+  preflight allows `Content-Type` and `X-Agent-Surface`, not `Authorization`. So a page of another site can
+  call the API without a key, and a browser cannot send a key to it. A page opened as a file (`file://`,
+  `Origin: null`) can also call an API that answers `*` (checked in Chromium). The rule did not change.
+- The reference pages of `find_terms`, `check_translation` and `suggest_terms`, and the page "MCP and UTCP",
+  link to pages 5 and 7.
+- Look: the frame of the API pages, Hill green and white. One closed fold on a phone ("Guide 4. Connect your
+  agent"). Text is at most 31rem: 77 characters a line at most, measured 75 on every page at A, A+ and A++
+  (32rem gave 80 on the Linux runner). The boxes are 40rem; a whole file has its name and "Copy" in a top bar.
 
 **Clients of page 4**, checked in their official documentation on 2026-12-23:
 
@@ -111,29 +129,41 @@ another product, so its current set-up could not be checked.
 
 - `scripts/e2e_guide.py` (from `scripts/e2e-agent.sh`): reads the guide pages from the sitemap of a local
   Worker and runs every box: commands in bash, the programs in node and python3 without and with a key, the
-  key box with a key on its input, and the Claude Code boxes of a page in one new home folder, in order (after
-  each `claude mcp add`, `claude mcp list` must say connected, also with the key header). Each answer is
-  compared with the page. 41 checks.
+  key box with a key on its input, the Claude Code boxes of a page in one new home folder (after each `claude
+  mcp add`, `claude mcp list` must say connected), and the server of page 7 with the key and the changed web
+  page. Each answer is compared with the page.
 - `src/pages/guide/page_tests.rs`: each JSON answer is the answer of the command above it; the words of page
-  2 are on the account pages; one active link in the menu and in the fold; no key on a page. `tests/pages.rs`
-  (security headers, CSP) and `tests/docs_registry.rs` (paths and parameters of the registry) include the
-  guide.
-- `tests/browser/guide.test.mjs`: menu numbers and active page, Next and Back, section links, Copy of a
-  command, a tab and a sentence, the phone fold, no Copy button without JavaScript, lines under 80
-  characters, no sideways scroll at 320, 390, 768, 1024, 1440 and 2560 px at A, A+ and A++.
+  2 are on the account pages; one active link; no key on a page. `guide/source.rs`: the recorded answers are
+  the answers of the tools. `tests/pages.rs` and `tests/docs_registry.rs` include the seven pages.
+- `tests/browser/guide.test.mjs`: menu, Next and Back, section links, Copy, the phone fold, no Copy button
+  without JavaScript, lines under 80 characters, no sideways scroll at 320 to 2560 px at A, A+ and A++.
+  `tests/browser/guide-suggest.test.mjs`: `suggest.html` from the page, sent by a server on another origin,
+  without a key: two requests for "pas" and "passw" (not one for each key), the late answer ignored, arrow
+  keys, Escape, Enter opens the entry.
 
-**Size and CPU** (2026-12-23, load average 16–66 from other programs, so the times are noisy):
+**CPU.** Local times (`wrangler dev`, `scripts/cpu.sh`) are 3 to 7 times lower than on Cloudflare: use
+them only to compare two requests on the same computer. On the preview (`wrangler tail`, commit 430a04f, a new
+deployment before each pair, measured by the CTO session): a first `/api/v1/terms?q=computer` 34 and 35 ms, a
+first `/guide/explain-a-concept` 56 and 56 ms, the second request of the guide page 1 to 2 ms.
 
-| What | `development` | This branch |
-| --- | --- | --- |
-| `build/index_bg.wasm` | 1,403,431 B, 522,188 B gzip -9 | 1,534,734 B, 551,345 B gzip -9 |
-| First `/api/v1/terms?q=computer`, 12 isolates each, two turns | 7.70–19.87 ms, medians 8.42 and 14.28 | 7.48–22.27 ms, medians 10.83 and 8.67 |
-| First `/guide/explain-a-concept` of a new isolate (4) | – | 9.44–12.66 ms |
-| The same page warm; `/guide/rest-api` warm | – | 0.46–0.94 ms; 1.81–2.07 ms |
+The profile of a first guide request showed the reason: the page loaded the dictionary from D1 and called the
+tools 3 to 6 times, and the first tool call of an isolate builds the lazy word lists of `ink-core`. The
+templates, the pretty-printing and the cut cost little. With the recorded answers, a guide page does none of
+this. Local, a new isolate for each first request, in turns:
 
-The Wasm grew by 131,303 B (29,157 B gzip): five templates and the boxes. The first request of an isolate
-is not slower within the noise. A first request on a guide page costs about as much as a first API request
-plus the page; measure again on a quiet machine before the release (Workers Free plan, 10 ms).
+| First request of an isolate | Before (12 each) | After, run 1 (12 each) | After, run 2 (12 each) |
+| --- | --- | --- | --- |
+| `/api/v1/terms?q=computer` | median 8.12 ms (7.48–10.85) | median 8.07 ms (6.89–20.99) | median 12.00 ms (8.12–21.70) |
+| `/guide/check-a-translation` (the costliest page) | median 10.53 ms (9.88–11.81) | median 7.52 ms (5.79–16.42) | median 7.07 ms (5.80–16.03) |
+| `/guide/explain-a-concept` | median 8.98 ms (8.26–10.59) | median 6.38 ms (5.38–14.08) | – |
+| `/guide/rest-api` | – | median 6.12 ms (5.40–11.71) | – |
+| The second request of the guide page | 0.47–0.73 ms | 0.40–0.66 ms | 0.62 ms |
+
+The load average was 3 to 8 before and 5 to 22 after (other sessions on the computer), so the times are noisy.
+In each run, a first guide page now costs less than a first search (about 0.6 to 0.9 times); before, it cost
+1.1 to 1.3 times. What is left in a first guide request is mostly the first run of the Wasm entry function,
+which every first request has (a split of `render` did not change it). Measure `cpuTime` on the preview
+again.
 
 **Gate** (ports 8881, 9381, 18281, 11281): every line 0; 266 Rust tests, e2e 74, agent 81, guide 41,
 accounts 145, browser 80.
