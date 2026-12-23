@@ -24,7 +24,7 @@
     </dl>
     {% if let Some(start) = definition_start -%}
     <details class="suggest-definition">
-      <summary><span class="suggest-start">{{ start }}</span> <span class="suggest-more">Show the whole definition</span></summary>
+      <summary><span class="suggest-start">{{ start }}</span> <span class="suggest-more">Show the whole definition</span><span class="suggest-less">Show less</span></summary>
       <p>{{ entry.definition }}</p>
     </details>
     {% else -%}

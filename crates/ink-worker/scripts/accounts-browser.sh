@@ -2,7 +2,8 @@
 # Runs every check of scripts/e2e-accounts.sh, then the browser tests
 # against the Worker and Mailpit that it keeps running (E2E_SERVE=1), then
 # stops them. Needs scripts/e2e.sh first (the local D1) and Chromium for
-# Playwright. Used by CI; the same works on a laptop.
+# Playwright. Used by CI; the same works on a laptop. The ports are those
+# of e2e-accounts.sh (E2E_PORT, MAILPIT_PORT, ...).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -21,4 +22,4 @@ done
 cat "$log"
 grep -q '^Serving' "$log" || { echo "e2e-accounts.sh did not finish"; exit 1; }
 
-BASE_URL=https://localhost:8793 npm run test:browser
+BASE_URL="https://localhost:${E2E_PORT:-8793}" MAILPIT_URL="http://127.0.0.1:${MAILPIT_PORT:-18026}" npm run test:browser

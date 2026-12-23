@@ -3,7 +3,7 @@
     python3 -I mail.py BASE TO KIND [MIN_COUNT]
 
 KIND: code (the 6-digit code), link (the sign-in link), from (address and
-name of the sender), subject, reply-to, text, count (messages to TO).
+name of the sender), subject, reply-to, text, html, count (messages to TO).
 MIN_COUNT (default 1): wait until at least this many messages to TO.
 """
 import json
@@ -33,7 +33,8 @@ for _ in range(50):
 else:
     sys.exit("no mail to " + to)
 message = json.load(urllib.request.urlopen(f"{base}/api/v1/message/{found['messages'][0]['ID']}"))
-text = message["Text"]
+# The MIME text part has CRLF line ends; the Worker writes LF.
+text = message["Text"].replace("\r\n", "\n")
 if kind == "from":
     print(f'{message["From"]["Name"]} <{message["From"]["Address"]}>')
 elif kind == "subject":
@@ -41,7 +42,9 @@ elif kind == "subject":
 elif kind == "reply-to":
     print(",".join(r["Address"] for r in message.get("ReplyTo") or []))
 elif kind == "text":
-    print(text)
+    print(text, end="")
+elif kind == "html":
+    print(message["HTML"], end="")
 elif kind == "code":
     match = re.search(r"^(\d{6})$", text, re.M)
     print(match.group(1) if match else "")

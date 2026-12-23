@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# End-to-end test of sign-in, API keys, the key import and the contact
-# form under `wrangler dev --local-protocol https` (local mode, no
+# End-to-end test of sign-in, API keys, the key import and the message
+# form (/contact and the correction page of an entry) under `wrangler dev --local-protocol https` (local mode, no
 # Cloudflare login), with a real local Mailpit over its HTTP API.
 #
 # Run scripts/e2e.sh first: this script copies its seeded D1 and applies

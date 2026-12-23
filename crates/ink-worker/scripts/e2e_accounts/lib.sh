@@ -68,3 +68,30 @@ sign_in() {
   local code; code=$(mail "$(echo "$3" | tr 'A-Z' 'a-z')" code "${4:-1}")
   post "$1" "$2" /sign-in/code "code=$code" next=/get-api-key > /dev/null
 }
+
+# --- the message form (scripts/e2e_accounts/messages.sh) ----------------------
+# A pool of stamps in $WORK/stamps: `fill_stamps N` takes N pages of
+# /contact and waits 3 seconds, the shortest age of a stamp; `take_stamp`
+# gives the oldest (a new page and 3 seconds when the pool is empty). A
+# stamp is bound to the form, not to a page, so it serves both pages.
+page_stamp() { curl -sk -H "CF-Connecting-IP: 198.51.100.250" "$ORIGIN${1:-/contact}" | python3 -I -c '
+import html, re, sys
+m = re.search(r"name=\"form_stamp\" value=\"([^\"]*)\"", sys.stdin.read())
+print(html.unescape(m.group(1)) if m else "")'; }
+fill_stamps() { for _ in $(seq 1 "$1"); do page_stamp >> "$WORK/stamps"; done; sleep 3; }
+take_stamp() {
+  [ -s "$WORK/stamps" ] || fill_stamps 1
+  head -1 "$WORK/stamps"; sed -i.bak '1d' "$WORK/stamps"
+}
+# message IP PATH field=value...: a same-origin POST of the message form
+# with a ripe stamp and an empty trap
+message() {
+  local ip="$1" path="$2"; shift 2
+  post message "$ip" "$path" "form_stamp=$(take_stamp)" extra_details= "$@"
+}
+# old_stamp SECONDS_AGO: an authentic stamp made that long ago (stamp.py)
+old_stamp() {
+  local key; key=$(grep '^AUTH_MASTER_KEY=' "$WORK/vars" | cut -d= -f2)
+  python3 -I scripts/e2e_accounts/stamp.py "$key" contact "$(( $(date +%s) - $1 ))"
+}
+team_mails() { mail team@example.org count; }
