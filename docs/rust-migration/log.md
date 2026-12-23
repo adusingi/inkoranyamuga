@@ -2,6 +2,7 @@
 
 ## 2026-12-23
 
+- Ticket 17 is resolved and live since 22:38 (yes of the owner): 79 definitions are complete. Ticket 18 is in work (yes of the owner): the entries that the old parser lost, and the main term of the book as the headword. The fonts of the PDF give about 1,628 main terms; the site has 1,356 entries.
 - The page for agents is corrected and live since 21:44 (yes of the owner): the side menu of the API pages shows the open page, and a phone shows the full addresses. Ticket 17 (complete definitions) is in work. New finding: the book has about 1,620 entries and the dictionary 1,356; the parser lost the others.
 - Tickets 14, 15 and 16 are resolved and live since 21:16 (yes of the owner): the three new tools, the guide with seven pages, and A2A at `/a2a`. The smoke test, the eight programs of the guide and the official Python A2A client pass on the live site. The preview showed one fault that the local tests cannot show: Cloudflare refuses the standard name of urllib, so the Python programs of the guide now send their own name.
 - Ticket 16 is merged, not live yet: other agents can call the seven tools with A2A 1.0 at `/a2a` (kit v0.6.0). The official A2A clients for Python and JavaScript pass against the local Worker. An email send now stops after 10 seconds. CTO review: joined with the guide, all checks run again. The test on Cloudflare is open.
