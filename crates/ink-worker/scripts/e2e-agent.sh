@@ -3,8 +3,8 @@
 # under `wrangler dev` (local mode, local D1 and the local rate-limit
 # bindings). Run scripts/e2e.sh first: this script copies its seeded D1,
 # applies the key migration, stores test keys (active, revoked, of
-# another app) and runs scripts/e2e_agent.py and scripts/e2e_guide.py
-# against the Worker.
+# another app) and runs scripts/e2e_agent.py, scripts/e2e_a2a.py and
+# scripts/e2e_guide.py against the Worker.
 #
 # The local bindings count in windows aligned to the wall clock; each
 # limit check starts in the first 40 seconds of a minute, so it can wait
@@ -45,6 +45,8 @@ stop() { kill -- "-$PID" 2>/dev/null || true; PID=""; sleep 2; }
 
 start --var "PUBLIC_ORIGIN:$ORIGIN"
 python3 -I scripts/e2e_agent.py run "$ORIGIN" "$WORK/keys.json"
+# A2A at /a2a (ticket 16).
+python3 -I scripts/e2e_a2a.py "$ORIGIN" "$WORK/keys.json"
 # Every command of the guide, against this Worker (ticket 15).
 python3 -I scripts/e2e_guide.py "$ORIGIN" "$WORK/keys.json"
 stop

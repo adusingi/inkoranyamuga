@@ -226,7 +226,7 @@ def jobs(origin):
         check(f"job 3, {via}: suggest_terms gives Ijambo banga for pass", True, "Ijambo banga" in got)
 
 
-AGENT_PATHS = ["/mcp", "/utcp", "/.well-known/agent-card.json", "/llms.txt", "/api/v1/openapi.json", "/api/v1/terms", "/api/v1/find-terms"]
+AGENT_PATHS = ["/mcp", "/a2a", "/utcp", "/.well-known/agent-card.json", "/llms.txt", "/api/v1/openapi.json", "/api/v1/terms", "/api/v1/find-terms"]
 
 
 def surface_routing(origin):
