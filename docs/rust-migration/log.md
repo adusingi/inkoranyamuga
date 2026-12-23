@@ -2,6 +2,7 @@
 
 ## 2026-12-23
 
+- Ticket 15, part A is merged, not live yet: a guide in numbered pages (`/guide`): Start, Get an API key, Use the REST API, Connect your agent, Explain a concept. A test runs every command of the guide. Two more pages follow after ticket 14. CTO review: all checks run again.
 - Ticket 13 is live: on a screen wider than 1440 px, the header and the columns stay together in the middle.
 - Ticket 12 resolved and live: a new look in the green of the hills of Rwanda (`#2e6b3a`) and white, with the font Atkinson Hyperlegible Next, a large search bar, text size A+ as the default, and the entry next to the results on a wide screen. The ten themes are gone. CTO review: one fault in the click handlers of the words to try corrected, with a test; all checks run again.
 - Ticket 11 resolved and live: a search puts the entries with exactly the typed term first, on the pages, `/api/v1` and MCP ("password" gives "Ijambo banga" at place 1, before: place 7). All 4,757 different terms of the dictionary have an exact entry at place 1. The legacy routes keep their order. CTO review: all checks run again.
