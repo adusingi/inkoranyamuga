@@ -40,12 +40,6 @@ async function ripe(loadedAt) {
   if (left > 0) await new Promise((r) => setTimeout(r, left));
 }
 
-/** The mails of Mailpit whose subject has `text`. */
-async function mailsWith(text) {
-  const query = encodeURIComponent(`subject:"${text}"`);
-  return (await (await fetch(`${MAILPIT}/api/v1/search?query=${query}`)).json()).messages ?? [];
-}
-
 const thanks = (page) => page.locator('h1:has-text("Thank you")');
 
 test('two clicks and one text: the fastest path, and the email arrives once', { skip: !https }, async () => {
