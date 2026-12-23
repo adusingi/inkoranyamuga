@@ -5,7 +5,7 @@ description: One look in blue and white for the whole site, a larger text font, 
 x-wayfinder-type: task
 x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["11"]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T14:04:44+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T14:10:34+09:00" }
 ---
 
 # 12 — A new look: blue and white, with the entry on the right
@@ -39,6 +39,8 @@ an entry.
 - "Suggest a correction" is a smaller button: blue background, white text.
 - The domain of an entry is plain text: no background and no border.
 - "Get API Key" in the header is white with blue text.
+- The search bar and the buttons are fully round (`border-radius: 999px`, one token). The letters in the
+  side column, the text-size buttons and the fields of the forms keep their small corners.
 
 ## Decisions of the CTO
 
