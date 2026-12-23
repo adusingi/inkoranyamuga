@@ -8,6 +8,7 @@ use std::sync::OnceLock;
 
 use crate::dictionary::{Dictionary, Domain};
 use crate::pg_ctype::to_lower;
+use crate::synonym::SynonymSets;
 use crate::trigram::Trigram;
 use crate::view::{EntryView, Terms};
 
@@ -115,6 +116,9 @@ pub struct Index {
     /// key of `translate` ("Pare- feu", "Tripod,"), sorted by that key; at
     /// the first `find_terms` or `suggest` (see `find.rs`).
     pub(crate) loose: OnceLock<Vec<(Vec<char>, u32)>>,
+    /// The trigram sets of the synonyms, at the first search (see
+    /// `synonym.rs`).
+    pub(crate) synonym_sets: OnceLock<SynonymSets>,
 }
 
 /// Index positions fit in `u32`: the dictionary has far fewer entries.
@@ -136,6 +140,7 @@ impl Index {
             first_lower: Vec::new(),
             term_order: OnceLock::new(),
             loose: OnceLock::new(),
+            synonym_sets: OnceLock::new(),
         };
         index.first_lower = index
             .entries()

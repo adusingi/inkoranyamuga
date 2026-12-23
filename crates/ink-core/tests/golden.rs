@@ -4,7 +4,10 @@
 //! The test reads its own copy of the data that PostgreSQL searched
 //! (`tests/golden/dictionary.json`, the 1,356 entries before ticket 18), so
 //! it tests the algorithm against recorded results; new data does not change
-//! it.
+//! it. PostgreSQL searched the headword, the English terms and the French
+//! terms, not the synonym; since ticket 18 a synonym counts like the
+//! headword, so the test reads the copy without its 33 synonyms: the text
+//! that PostgreSQL searched.
 
 #![allow(
     clippy::unwrap_used,
@@ -18,7 +21,11 @@ const DICTIONARY: &str = include_str!("golden/dictionary.json");
 const GOLDEN: &str = include_str!("golden/search.json");
 
 fn index() -> Index {
-    Index::new(Dictionary::from_json(DICTIONARY).unwrap())
+    let mut dictionary = Dictionary::from_json(DICTIONARY).unwrap();
+    for entry in &mut dictionary.entries {
+        entry.synonym_kin = None;
+    }
+    Index::new(dictionary)
 }
 
 fn golden() -> Value {

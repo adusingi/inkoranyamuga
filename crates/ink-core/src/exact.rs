@@ -5,15 +5,16 @@
 //! about 5,000 comparisons. The trigram loop of the search makes this
 //! cheap: a field that has the query as a term has every trigram of the
 //! query (`ranked` in `search.rs` counts them anyway), so only such fields
-//! are compared. The synonym has no trigram set; 33 entries have one, and
-//! each is compared. A query without a trigram makes every field a
-//! candidate.
+//! are compared. Each synonym of an entry (see `synonym.rs`) is compared
+//! alone, without its pronunciation, when one of the synonym sets of the
+//! entry has every trigram of the query. A query without a trigram makes
+//! every field a candidate.
 //!
 //! This holds because two texts with the same key also have the same
 //! trigrams: the test `equal_keys_give_the_same_trigrams` checks it for
 //! every character of the dictionary against all of Unicode.
 
-use crate::index::{HEADWORD, Index, Record, SYNONYM, TERMS};
+use crate::index::{HEADWORD, Index, Record, TERMS};
 use crate::translate::has_key;
 
 /// The fields of an entry that have every trigram of the query.
@@ -22,17 +23,18 @@ pub(crate) struct Candidates {
     pub(crate) headword: bool,
     pub(crate) english: bool,
     pub(crate) french: bool,
+    pub(crate) synonym: bool,
 }
 
 impl Index {
-    /// True when the entry has a term with the key `key`. Only the fields
-    /// in `candidates`, and the synonym, are compared.
-    pub(crate) fn is_exact(&self, r: &Record, key: &str, candidates: Candidates) -> bool {
+    /// True when the entry at position `i` has a term with the key `key`.
+    /// Only the fields in `candidates` are compared.
+    pub(crate) fn is_exact(&self, i: u32, r: &Record, key: &str, candidates: Candidates) -> bool {
         let is = |k: u32| has_key(self.string(k), key);
         let english = r.first + TERMS;
         let french = english + r.english;
         (candidates.headword && is(r.first + HEADWORD))
-            || (r.has_synonym && is(r.first + SYNONYM))
+            || (candidates.synonym && self.has_synonym_key(i, key))
             || (candidates.english && (english..french).any(is))
             || (candidates.french && (french..french + r.french).any(is))
     }

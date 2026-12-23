@@ -49,6 +49,25 @@ fn find_terms_gives_the_term_its_entries_and_the_words_of_the_text() {
     assert!(none["note"].as_str().unwrap().contains("Do not invent"));
 }
 
+/// The ticket 18 example: "data" is "amakuru" in the book, with the synonym
+/// "imbonwa"; both count as used.
+#[test]
+fn check_translation_counts_the_headword_and_the_synonym() {
+    for (word, used_as) in [("amakuru", "amakuru"), ("imbonwa", "imbonwa")] {
+        let input = json!({ "source": "data", "translation": format!("Twakiriye {word}.") });
+        let answer = call(&anonymous(), "check_translation", input).unwrap();
+        let data = &answer["terms"][0];
+        assert_eq!(data["status"], "used", "{word}");
+        assert_eq!(data["used_as"], used_as, "{word}");
+        assert!(
+            data["headwords"]
+                .as_array()
+                .unwrap()
+                .contains(&json!("Amakuru"))
+        );
+    }
+}
+
 #[test]
 fn check_translation_says_used_or_not_found_and_explains_not_found() {
     let input = json!({
@@ -64,7 +83,11 @@ fn check_translation_says_used_or_not_found_and_explains_not_found() {
         .collect();
     assert_eq!(status, [("Password", "used"), ("File", "not_found")]);
     assert_eq!(answer["terms"][0]["used_as"], "ijambo banga");
-    assert_eq!(answer["terms"][1]["headwords"], json!(["Ifayiro"]));
+    // The headword of the book, then its synonym.
+    assert_eq!(
+        answer["terms"][1]["headwords"],
+        json!(["Ifishiye", "Ifayiro"])
+    );
     assert_eq!(
         (answer["used"].clone(), answer["not_found"].clone()),
         (json!(1), json!(1))

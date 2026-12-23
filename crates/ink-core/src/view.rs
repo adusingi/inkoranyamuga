@@ -35,7 +35,17 @@ pub struct EntryView<'a> {
     pub domain_id: u32,
 }
 
-impl EntryView<'_> {
+impl<'a> EntryView<'a> {
+    /// The synonyms of `synonym_kin`, each alone and without its
+    /// pronunciation: "Impuza (impuûza). Inkomatanyanzira
+    /// (inkomatanyanzira)." gives "Impuza" and "Inkomatanyanzira". The
+    /// search finds each one like the headword.
+    pub fn synonyms(&self) -> impl Iterator<Item = &'a str> + 'a {
+        self.synonym_kin
+            .into_iter()
+            .flat_map(crate::synonym::synonyms)
+    }
+
     /// The same entry as an owned [`Entry`].
     pub fn to_entry(&self) -> Entry {
         let owned = |terms: Terms<'_>| terms.iter().map(str::to_owned).collect();

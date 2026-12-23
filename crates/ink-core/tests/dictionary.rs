@@ -81,7 +81,11 @@ fn the_old_entry_ids_and_domain_ids_give_the_same_entry_and_domain() {
     for (before, now) in old.entries.iter().zip(&new.entries) {
         assert_eq!(now.entry_id, before.entry_id);
         assert_eq!(now.id, before.id, "{}", now.entry_id);
-        assert_eq!(now.definition_kin, before.definition_kin, "{}", now.entry_id);
+        assert_eq!(
+            now.definition_kin, before.definition_kin,
+            "{}",
+            now.entry_id
+        );
         assert_eq!(now.source_page, before.source_page, "{}", now.entry_id);
         if now.domain_id != before.domain_id {
             domain_changed.push(now.entry_id.as_str());

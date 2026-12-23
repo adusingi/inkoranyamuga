@@ -12,9 +12,10 @@ use std::iter::once;
 use crate::find::Language;
 use crate::index::{HEADWORD, Index, SYNONYM};
 use crate::sorted::{loose_chars, narrow, starts_with};
+use crate::synonym::synonyms;
 use crate::translate::{fold, key_chars};
 use crate::view::EntryView;
-use crate::words::{Words, is_word_char, loose_key, synonyms};
+use crate::words::{Words, is_word_char, loose_key};
 
 /// One suggestion.
 #[derive(Debug, Clone, PartialEq)]
