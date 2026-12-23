@@ -59,11 +59,33 @@ pub struct Code {
     pub text: String,
 }
 
+/// How the test compares an answer with the real output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    /// JSON: without the spaces between tokens, with `…` gaps.
+    Json,
+    /// Text: line by line, all of it.
+    Text,
+    /// One line of the output (the output of another program).
+    Line,
+}
+
+impl Kind {
+    /// The value of `data-answer`.
+    pub fn attr(self) -> &'static str {
+        match self {
+            Self::Json => "json",
+            Self::Text => "text",
+            Self::Line => "line",
+        }
+    }
+}
+
 /// The answer below a box ("You see:").
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Answer {
-    /// Whether it is JSON (compared without the spaces between tokens).
-    pub json: bool,
+    /// How it is compared.
+    pub kind: Kind,
     /// The text, with `…` lines where lines are left out.
     pub text: String,
 }
@@ -72,6 +94,15 @@ impl Answer {
     /// Whether lines are left out.
     pub fn is_cut(&self) -> bool {
         self.text.lines().any(|l| l.trim() == "…")
+    }
+
+    /// Each line as its indent and its text, so that a long line wraps
+    /// under its own start.
+    pub fn lines(&self) -> Vec<(&str, &str)> {
+        self.text
+            .split('\n')
+            .map(|l| l.split_at(l.len() - l.trim_start_matches(' ').len()))
+            .collect()
     }
 }
 
@@ -150,7 +181,7 @@ pub struct Keep {
 pub fn json_answer(res: &Response, keep: Keep) -> Answer {
     let body = pretty(&String::from_utf8_lossy(&res.body));
     Answer {
-        json: true,
+        kind: Kind::Json,
         text: shorten(&body, keep),
     }
 }
@@ -305,6 +336,12 @@ mod tests {
         assert!(shown_in(&kept, FULL), "{kept}");
         assert_eq!(shorten(&text, Keep::default()), text);
         assert!(shown_in(&text, FULL));
+        let answer = Answer {
+            kind: Kind::Json,
+            text: kept,
+        };
+        assert_eq!(answer.lines()[3], ("    ", "\"c\": \"x y\","));
+        assert!(answer.is_cut());
     }
 
     #[test]

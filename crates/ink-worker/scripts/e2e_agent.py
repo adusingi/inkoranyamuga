@@ -34,6 +34,7 @@ def keys(out_json, out_sql):
     rows = {f"active{i}": (APP, False) for i in range(1, 10)}
     rows["revoked"] = (APP, True)
     rows["foreign"] = ("another-app", False)
+    rows["guide"] = (APP, False)  # scripts/e2e_guide.py
     texts, sql = {}, []
     for name, (app, revoked) in rows.items():
         key = new_key()

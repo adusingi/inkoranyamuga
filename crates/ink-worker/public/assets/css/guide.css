@@ -83,26 +83,35 @@
 .command-copy, .ask-copy { flex-shrink: 0; min-width: 76px; padding-inline: 14px; border-left: 1px solid var(--line); font-size: 12px; }
 .command-copy:hover, .ask-copy:hover { color: var(--accent); background: var(--wash); }
 
-/* On a narrow column a sentence takes the width, and "Copy" goes under it. */
+/* On a narrow column the text takes the width, and "Copy" goes under it. */
 @container docs (max-width: 30rem) {
-  .ask-box { flex-direction: column; }
-  .ask-copy { min-height: 44px; border-left: 0; border-top: 1px solid var(--line); }
+  .ask-box, .command-box { flex-direction: column; }
+  .ask-copy, .command-copy { min-height: 44px; border-left: 0; border-top: 1px solid var(--line); }
 }
 
 .guide-see { margin-top: 16px; font-size: 15px; color: var(--muted-soft); }
 
-/* The answer: the one dark box (white on --foreground, 15:1). Long lines
- * wrap, so the box never scrolls sideways. */
+/* The answer: the one dark box (white on --foreground, 15:1). A long
+ * line wraps under its own start, so the box never scrolls sideways. On a
+ * narrow column an indent is half as wide. */
 .answer {
   margin-top: 8px;
   padding: 16px 18px;
   border-radius: 8px;
   font-size: 13.5px;
   line-height: 1.6;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
   background: var(--foreground);
   color: var(--background);
+}
+
+.answer > code { display: block; }
+.answer-line { display: flex; min-height: 1.6em; }
+.answer-pad { flex-shrink: 0; white-space: pre; }
+.answer-line > :last-child { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@container docs (max-width: 30rem) {
+  .answer { padding: 14px; font-size: 12.5px; }
+  .answer-pad { font-size: 0.5em; }
 }
 
 /* ── Back and next ──────────────────────────────────────────────────── */

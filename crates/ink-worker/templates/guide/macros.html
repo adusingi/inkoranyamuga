@@ -23,6 +23,6 @@
 {% endif -%}
 {% if let Some(shown) = b.answer -%}
 <p class="guide-see">You see{% if shown.is_cut() %} (… marks the lines that are left out){% endif %}:</p>
-<pre class="answer" data-answer="{% if shown.json %}json{% else %}text{% endif %}" data-for="{{ b.id }}" tabindex="0"><code>{{ shown.text }}</code></pre>
+<pre class="answer" data-answer="{{ shown.kind.attr() }}" data-for="{{ b.id }}" tabindex="0"><code>{% for (pad, line) in shown.lines() %}<span class="answer-line"><span class="answer-pad">{{ pad }}</span><span>{{ line }}</span></span>{% endfor %}</code></pre>
 {% endif -%}
 {% endmacro %}

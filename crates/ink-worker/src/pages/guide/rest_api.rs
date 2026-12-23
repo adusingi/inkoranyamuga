@@ -8,7 +8,7 @@ use std::rc::Rc;
 use ink_core::Index;
 use serde_json::Value;
 
-use super::boxes::{self, Answer, Code, GuideBox, KEY_VAR, Run};
+use super::boxes::{self, Answer, Code, GuideBox, KEY_VAR, Kind, Run};
 
 /// The data of page 3.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -51,7 +51,10 @@ fn program(id: &'static str, origin: &str, js: &str, py: &str, out: Option<Strin
                 text: format!("{}{py}", py_head(origin)),
             },
         ],
-        answer: out.map(|text| Answer { json: false, text }),
+        answer: out.map(|text| Answer {
+            kind: Kind::Text,
+            text,
+        }),
     }
 }
 

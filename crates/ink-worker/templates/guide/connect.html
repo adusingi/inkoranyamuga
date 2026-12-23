@@ -13,7 +13,8 @@
   <h3 class="guide-h3">Claude Code</h3>
   <p>In a terminal, run:</p>
   {% call k::run_box(p.claude_code) %}{% endcall %}
-  <p>Then <code class="inline-code">claude mcp list</code> shows <code class="inline-code">{{ p.name }}</code> as connected.</p>
+  <p>Then check it:</p>
+  {% call k::run_box(p.claude_list) %}{% endcall %}
   <h3 class="guide-h3">Claude</h3>
   <p>On claude.ai or in the Claude app, open <strong class="strong">Customize</strong>, then <strong class="strong">Connectors</strong>. Choose <strong class="strong">Add</strong>, then <strong class="strong">Add custom connector</strong>. Paste the address, choose <strong class="strong">Continue</strong>, then <strong class="strong">Add</strong>.</p>
   <h3 class="guide-h3">ChatGPT</h3>

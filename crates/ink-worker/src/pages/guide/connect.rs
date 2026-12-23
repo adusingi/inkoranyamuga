@@ -7,7 +7,7 @@ use std::rc::Rc;
 use ink_core::Index;
 use ink_tools::REGISTRY;
 
-use super::boxes::{self, GuideBox, KEY_VAR, Keep, Run};
+use super::boxes::{self, Answer, GuideBox, KEY_VAR, Keep, Kind, Run};
 use crate::pages::facts::{ANONYMOUS, Tier, WITH_KEY, tools};
 
 /// The data of page 4.
@@ -21,6 +21,8 @@ pub struct Connect {
     pub tools: Vec<&'static str>,
     /// `claude mcp add`.
     pub claude_code: GuideBox,
+    /// `claude mcp list`, and the line of the server.
+    pub claude_list: GuideBox,
     /// `claude mcp add` with the key.
     pub claude_code_key: GuideBox,
     /// Questions for the agent.
@@ -61,13 +63,19 @@ pub fn connect(origin: &str, index: &Rc<Index>) -> Connect {
         claude_code: GuideBox::one(
             "claude-code",
             Run::Shell,
-            format!("claude mcp add --transport http {name} {url}"),
+            format!("claude mcp add --transport http {name} \\\n  {url}"),
         ),
+        claude_list: GuideBox::one("claude-list", Run::Shell, "claude mcp list").answer(Some(
+            Answer {
+                kind: Kind::Line,
+                text: format!("{name}: {url} (HTTP) - ✔ Connected"),
+            },
+        )),
         claude_code_key: GuideBox::one(
             "claude-code-key",
             Run::Shell,
             format!(
-                "claude mcp add --transport http {name} {url} \\\n  --header \"Authorization: Bearer ${KEY_VAR}\""
+                "claude mcp add --transport http {name} \\\n  {url} \\\n  --header \"Authorization: Bearer ${KEY_VAR}\""
             ),
         ),
         asks: ASKS
