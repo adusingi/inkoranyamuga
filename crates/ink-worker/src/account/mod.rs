@@ -26,6 +26,8 @@ pub mod dates;
 pub mod delivery;
 pub mod form;
 pub mod keys;
+pub mod message;
+pub mod message_mail;
 pub mod principal;
 pub mod settings;
 pub mod subject;
