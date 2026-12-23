@@ -1,6 +1,5 @@
-# Cargo workspace for the Rust port (docs/rust-migration/map.md). It sits
-# beside the Next.js app; pnpm ignores it and Cargo reads only this file and
-# the member manifests.
+# Cargo workspace of Inkoranyamuga: the search core, the agent tools, the
+# Cloudflare Worker and the repository tasks (xtask).
 [workspace]
 resolver = "3"
 members = ["crates/ink-core", "crates/ink-tools", "crates/ink-worker", "xtask"]
