@@ -19,7 +19,7 @@
 }
 
 .site-header-inner {
-  max-width: 90rem;
+  max-width: var(--frame);
   margin-inline: auto;
   padding-inline: 12px;
   display: flex;
@@ -95,19 +95,21 @@
 .nav-cta:hover { background: var(--muted); }
 
 /* The header shows what fits at the chosen text size: the name from
- * 20rem, the page links from 36rem, the languages from 62rem. */
+ * 20rem, the page links from 36rem, the languages from 62rem. From 36rem
+ * its padding is the one of the side column and of the results (20px):
+ * the logo starts at the line of their text, "Get API Key" ends at the
+ * line of the text-size buttons. */
 @container header (max-width: 19.99rem) {
   .brand-name { display: none; }
 }
 
 @container header (min-width: 36rem) {
-  .site-header-inner { padding-inline: 24px; gap: 16px; }
+  .site-header-inner { padding-inline: 20px; gap: 16px; }
   .nav-link { display: inline; }
   .nav-cta { letter-spacing: 0.06em; text-transform: uppercase; font-size: 12px; }
 }
 
 @container header (min-width: 62rem) {
-  .site-header-inner { padding-inline: 32px; }
   .header-langs { display: flex; }
 }
 
