@@ -7,19 +7,20 @@ use std::rc::Rc;
 
 use agent_surface::{ParamKind, RestInput, ToolDef};
 use ink_core::Index;
-use ink_tools::{Glossary, REGISTRY};
+use ink_tools::{Glossary, MAX_SUGGESTIONS, REGISTRY};
+use serde_json::json;
 
 use super::answers::{self, As};
 use super::docs::Endpoint;
 use super::facts::{ANONYMOUS, DEFAULT_LIMIT, WITH_KEY};
 use super::pretty::pretty;
-use super::snippets::{Seg, Tab, samples, text};
+use super::snippets::{Seg, Tab, post_samples, samples, text};
 
 /// One parameter.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Param {
     /// The name.
-    pub name: &'static str,
+    pub name: String,
     /// `string`, `integer`.
     pub kind: &'static str,
     /// Whether the request needs it.
@@ -35,7 +36,7 @@ pub struct Param {
 pub struct EndpointPage {
     /// The page title.
     pub title: &'static str,
-    /// `GET`.
+    /// `GET` or `POST`.
     pub method: &'static str,
     /// The path with its parameters, for example `/api/v1/terms/{id}`.
     pub path: String,
@@ -47,6 +48,8 @@ pub struct EndpointPage {
     pub path_params: Vec<Param>,
     /// Query parameters.
     pub query_params: Vec<Param>,
+    /// The fields of the JSON body.
+    pub body_params: Vec<Param>,
     /// Headers.
     pub headers: Vec<Param>,
     /// The request in several languages.
@@ -57,10 +60,11 @@ pub struct EndpointPage {
 
 impl EndpointPage {
     /// The parameter lists with their titles, in the order of the page.
-    pub fn param_sections(&self) -> [(&'static str, &[Param]); 3] {
+    pub fn param_sections(&self) -> [(&'static str, &[Param]); 4] {
         [
             ("Path Parameters", &self.path_params),
             ("Query Parameters", &self.query_params),
+            ("Body", &self.body_params),
             ("Headers", &self.headers),
         ]
     }
@@ -73,13 +77,16 @@ pub fn tool(which: Endpoint) -> Option<&'static ToolDef<Glossary>> {
         Endpoint::GetTerm => "get_term",
         Endpoint::TranslateTerm => "translate_term",
         Endpoint::ListDomains => "list_domains",
+        Endpoint::FindTerms => "find_terms",
+        Endpoint::CheckTranslation => "check_translation",
+        Endpoint::SuggestTerms => "suggest_terms",
     })
 }
 
 /// A parameter of the registry. Path parameters are always required.
-fn param(p: &agent_surface::Param, in_path: bool) -> Param {
+fn param(p: &agent_surface::Param, in_path: bool, tool: &str) -> Param {
     Param {
-        name: p.name,
+        name: p.name.to_owned(),
         kind: match p.kind {
             ParamKind::Integer => "integer",
             ParamKind::Text | ParamKind::IdOrSlug => "string",
@@ -87,6 +94,7 @@ fn param(p: &agent_surface::Param, in_path: bool) -> Param {
         required: in_path || p.required,
         default: match p.name {
             "page" => Some("1".to_owned()),
+            "limit" if tool == "suggest_terms" => Some(MAX_SUGGESTIONS.to_string()),
             "limit" => Some(DEFAULT_LIMIT.to_string()),
             _ => None,
         },
@@ -94,10 +102,38 @@ fn param(p: &agent_surface::Param, in_path: bool) -> Param {
     }
 }
 
+/// The fields of the JSON body of a `POST` tool, from its input schema.
+fn body_params(tool: &ToolDef<Glossary>) -> Vec<Param> {
+    let schema = tool.input_schema();
+    let required: Vec<&str> = schema
+        .get("required")
+        .and_then(|r| r.as_array())
+        .map(|r| r.iter().filter_map(|v| v.as_str()).collect())
+        .unwrap_or_default();
+    let Some(fields) = schema.get("properties").and_then(|p| p.as_object()) else {
+        return Vec::new();
+    };
+    fields
+        .iter()
+        .map(|(name, field)| Param {
+            name: name.clone(),
+            kind: "string",
+            required: required.contains(&name.as_str()),
+            default: None,
+            description: text(
+                field
+                    .get("description")
+                    .and_then(|d| d.as_str())
+                    .unwrap_or(""),
+            ),
+        })
+        .collect()
+}
+
 /// The key headers that every endpoint reads.
 fn headers() -> Vec<Param> {
-    let header = |name, description: String| Param {
-        name,
+    let header = |name: &str, description: String| Param {
+        name: name.to_owned(),
         kind: "string",
         required: false,
         default: None,
@@ -127,9 +163,12 @@ fn answer(label: &str, status: u16, body: &str) -> Tab {
     }
 }
 
-/// The answer tab of `GET target`, with its real status.
-fn example(index: &Rc<Index>, label: &str, target: &str) -> Option<Tab> {
-    let res = answers::get(index, target, As::Anonymous)?;
+/// One example request: its label, target and JSON body (empty for `GET`).
+type Example = (&'static str, String, String);
+
+/// The answer tab of `method target` with `body`, with its real status.
+fn example(index: &Rc<Index>, method: &str, (label, target, body): &Example) -> Option<Tab> {
+    let res = answers::send(index, method, target, body, As::Anonymous)?;
     Some(answer(
         label,
         res.status,
@@ -147,12 +186,15 @@ pub fn endpoint(which: Endpoint, origin: &str, index: &Rc<Index>) -> Option<Endp
         RestInput::JsonBody => &[],
     };
     let mut path = rest.path.to_owned();
-    let mut query_params: Vec<Param> = query.iter().map(|p| param(p, false)).collect();
+    let mut query_params: Vec<Param> = query.iter().map(|p| param(p, false, tool.name)).collect();
+    let method = rest.method.as_str();
+    let post = |label, body: serde_json::Value| (label, rest.path.to_owned(), body.to_string());
+    let get = |label, target: &str| (label, target.to_owned(), String::new());
     let mut intro = vec![text(tool.description)];
-    let (title, target, more) = match which {
+    let (title, first, more) = match which {
         Endpoint::ListTerms => (
             "List Terms",
-            "/api/v1/terms?q=database&page=1&limit=2".to_owned(),
+            get("OK", "/api/v1/terms?q=database&page=1&limit=2"),
             vec![],
         ),
         Endpoint::SearchTerms => {
@@ -171,7 +213,7 @@ pub fn endpoint(which: Endpoint, origin: &str, index: &Rc<Index>) -> Option<Endp
             ];
             (
                 "Search Terms",
-                "/api/v1/terms?q=server&limit=2".to_owned(),
+                get("OK", "/api/v1/terms?q=server&limit=2"),
                 vec![],
             )
         }
@@ -182,32 +224,67 @@ pub fn endpoint(which: Endpoint, origin: &str, index: &Rc<Index>) -> Option<Endp
             ));
             (
                 "Get Term Details",
-                format!("/api/v1/terms/{id}"),
-                vec![("Not found", "/api/v1/terms/no-such-id")],
+                get("OK", &format!("/api/v1/terms/{id}")),
+                vec![get("Not found", "/api/v1/terms/no-such-id")],
             )
         }
         Endpoint::TranslateTerm => (
             "Translate Term",
-            "/api/v1/translate?term=computer".to_owned(),
-            vec![("No exact match", "/api/v1/translate?term=hello%20world")],
+            get("OK", "/api/v1/translate?term=computer"),
+            vec![get(
+                "No exact match",
+                "/api/v1/translate?term=hello%20world",
+            )],
         ),
-        Endpoint::ListDomains => ("List Domains", "/api/v1/domains".to_owned(), vec![]),
+        Endpoint::ListDomains => ("List Domains", get("OK", "/api/v1/domains"), vec![]),
+        Endpoint::FindTerms => (
+            "Find Terms",
+            post("OK", tool.example_input()),
+            vec![post("No term", json!({ "text": "Hello, how are you?" }))],
+        ),
+        Endpoint::CheckTranslation => (
+            "Check Translation",
+            post("OK", tool.example_input()),
+            vec![post(
+                "A synonym",
+                json!({ "source": "Click the print button.", "translation": "Kanda kuri incapisho." }),
+            )],
+        ),
+        Endpoint::SuggestTerms => (
+            "Suggest Terms",
+            get("OK", "/api/v1/suggest?prefix=pass&limit=5"),
+            vec![get("Too short", "/api/v1/suggest?prefix=p")],
+        ),
     };
-    let url = format!("{origin}{target}");
-    let responses = std::iter::once(("OK", target.as_str()))
-        .chain(more)
-        .filter_map(|(label, t)| example(index, label, t))
+    let url = format!("{origin}{}", first.1);
+    let samples = if first.2.is_empty() {
+        samples(&url)
+    } else {
+        post_samples(&url, &first.2)
+    };
+    let responses = std::iter::once(&first)
+        .chain(&more)
+        .filter_map(|e| example(index, method, e))
         .collect();
+    let body_params = match rest.input {
+        RestInput::JsonBody => body_params(tool),
+        RestInput::Query(_) => Vec::new(),
+    };
     Some(EndpointPage {
         title,
-        method: "GET",
+        method,
         path,
-        url: url.clone(),
+        url,
         intro,
-        path_params: rest.path_params.iter().map(|p| param(p, true)).collect(),
+        path_params: rest
+            .path_params
+            .iter()
+            .map(|p| param(p, true, tool.name))
+            .collect(),
         query_params,
+        body_params,
         headers: headers(),
-        samples: samples(&url),
+        samples,
         responses,
     })
 }

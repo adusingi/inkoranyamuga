@@ -1,4 +1,4 @@
-//! The tools behind the surface: all four through REST and MCP, the
+//! The tools behind the surface: all seven through REST and MCP, the
 //! dictionary loaded only for a tool call, and the configured origin.
 #![allow(clippy::unwrap_used, missing_docs, reason = "tests")]
 
@@ -6,19 +6,27 @@ mod fakes;
 mod surface_host;
 
 use serde_json::json;
-use surface_host::{Host, get, json_of, mcp_call};
+use surface_host::{Host, get, json_of, mcp_call, post};
 
 #[test]
-fn all_four_tools_answer_through_rest_and_mcp() {
+fn all_seven_tools_answer_through_rest_and_mcp() {
     let host = Host::new();
     let rest = [
         "/api/v1/terms?q=ordinateur",
         "/api/v1/terms/rcha-it-000988",
         "/api/v1/domains",
         "/api/v1/translate?term=computer",
+        "/api/v1/suggest?prefix=pass",
     ];
-    for target in rest {
-        let res = host.send("203.0.113.60", get(target));
+    let password = json!({"text": "Enter your password to open the file."});
+    let check = json!({"source": "Enter your password.", "translation": "Andika ijambo banga."});
+    let requests = rest.map(get).into_iter().chain([
+        post("/api/v1/find-terms", &password),
+        post("/api/v1/check-translation", &check),
+    ]);
+    for request in requests {
+        let target = request.path.clone();
+        let res = host.send("203.0.113.60", request);
         assert_eq!(
             (res.status, json_of(&res)["success"].clone()),
             (200, json!(true)),
@@ -30,6 +38,9 @@ fn all_four_tools_answer_through_rest_and_mcp() {
         ("get_term", json!({"id":"rcha-it-000988"})),
         ("list_domains", json!({})),
         ("translate_term", json!({"term":"Ordinateur"})),
+        ("find_terms", password.clone()),
+        ("check_translation", check.clone()),
+        ("suggest_terms", json!({"prefix":"pass"})),
     ];
     for (name, arguments) in calls {
         let res = host.send("203.0.113.60", mcp_call(name, arguments));
@@ -45,6 +56,14 @@ fn all_four_tools_answer_through_rest_and_mcp() {
         json_of(&found)["data"]["matches"][0]["headword_kin"],
         "Mudasobwa"
     );
+    let found = host.send("203.0.113.60", post("/api/v1/find-terms", &password));
+    let first = &json_of(&found)["data"]["terms"][0];
+    assert_eq!(first["entries"][0]["headword_kin"], "Ijambo banga");
+    let checked = host.send("203.0.113.60", post("/api/v1/check-translation", &check));
+    assert_eq!(json_of(&checked)["data"]["terms"][0]["status"], "used");
+    // A REST tool takes its own method only.
+    let wrong = host.send("203.0.113.60", get("/api/v1/find-terms"));
+    assert_eq!(wrong.status, 405);
 }
 
 #[test]

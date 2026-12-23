@@ -36,6 +36,7 @@ fn scope(doc: Doc) -> Scope {
     match doc {
         Doc::Endpoint(which) => endpoints::tool(which).map_or(Scope::All, |tool| Scope::Rest {
             query: matches!(tool.rest.input, RestInput::Query(q) if !q.is_empty()),
+            body: matches!(tool.rest.input, RestInput::JsonBody),
             path: !tool.rest.path_params.is_empty(),
         }),
         _ => Scope::All,

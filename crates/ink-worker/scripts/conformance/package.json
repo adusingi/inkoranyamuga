@@ -3,7 +3,7 @@
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
-  "description": "The official MCP TypeScript client calls the four tools of the Worker.",
+  "description": "The official MCP TypeScript client calls the seven tools of the Worker.",
   "scripts": {
     "mcp": "node mcp_client.mjs"
   },

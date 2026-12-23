@@ -26,6 +26,18 @@ pub enum As {
 /// The answer of `GET target` for the caller `who`. `None` when the
 /// registry has no answer for `target` or did not finish at once.
 pub fn get(index: &Rc<Index>, target: &str, who: As) -> Option<Response> {
+    send(index, "GET", target, "", who)
+}
+
+/// The answer of `method target` with the JSON `body` for the caller
+/// `who`, as [`get`].
+pub fn send(
+    index: &Rc<Index>,
+    method: &str,
+    target: &str,
+    body: &str,
+    who: As,
+) -> Option<Response> {
     let (admission, limits) = match who {
         As::Anonymous => (Admission::Anonymous, Limits::ANONYMOUS),
         As::RateLimited(retry_after_secs) => (
@@ -45,7 +57,12 @@ pub fn get(index: &Rc<Index>, target: &str, who: As) -> Option<Response> {
         admission: &admission,
         allowed_origins: &[],
     };
-    let request = Request::new("GET", "", target);
+    let mut request = Request::new(method, "", target);
+    if !body.is_empty() {
+        request = request
+            .with_header("content-type", "application/json")
+            .with_body(body.as_bytes().to_vec());
+    }
     now(REGISTRY.handle(&request, &cx))?.map(|answer| answer.response)
 }
 

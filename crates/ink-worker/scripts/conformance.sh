@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The official MCP TypeScript client and python-utcp call all four tools
+# The official MCP TypeScript client and python-utcp call all seven tools
 # of the Worker under `wrangler dev`. Run scripts/e2e-agent.sh first: this
 # script uses its D1 (dictionary and test keys).
 #
@@ -30,4 +30,5 @@ for _ in $(seq 1 180); do curl -s -o /dev/null "$ORIGIN/nowhere" && break; sleep
 sleep $((61 - $(date +%s) % 60))
 KEY=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["active8"])' .wrangler/e2e-agent/keys.json)
 node scripts/conformance/mcp_client.mjs "$ORIGIN" "$KEY"
+sleep $((61 - $(date +%s) % 60))
 uv run --quiet scripts/conformance/utcp_client.py "$ORIGIN"

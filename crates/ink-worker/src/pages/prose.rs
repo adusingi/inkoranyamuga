@@ -57,10 +57,18 @@ pub fn summary() -> Vec<(&'static str, &'static str, &'static str, &'static str)
             "/api-docs/reference/translate-term",
         ),
         (Endpoint::ListDomains, "/api-docs/reference/list-domains"),
+        (Endpoint::FindTerms, "/api-docs/reference/find-terms"),
+        (
+            Endpoint::CheckTranslation,
+            "/api-docs/reference/check-translation",
+        ),
+        (Endpoint::SuggestTerms, "/api-docs/reference/suggest-terms"),
     ];
     let mut rows: Vec<_> = pages
         .into_iter()
-        .filter_map(|(which, href)| tool(which).map(|t| ("GET", t.rest.path, t.title, href)))
+        .filter_map(|(which, href)| {
+            tool(which).map(|t| (t.rest.method.as_str(), t.rest.path, t.title, href))
+        })
         .collect();
     rows.push((
         "POST",
@@ -179,6 +187,8 @@ pub enum Scope {
     Rest {
         /// Query parameters: a value can be a 400.
         query: bool,
+        /// A JSON body: a field can be a 400, a large body a 413.
+        body: bool,
         /// Path parameters: an unknown id is a 404.
         path: bool,
     },
@@ -188,11 +198,11 @@ pub enum Scope {
 pub fn statuses(scope: Scope) -> Vec<(&'static str, &'static str, String)> {
     let all = [
         ("200", "", "Success: {\"success\": true, \"data\": …}.".to_owned()),
-        ("400", "invalid_request", "A parameter that is not valid: missing, not a whole number, or too long.".to_owned()),
+        ("400", "invalid_request", "A parameter or a body field that is not valid: missing, empty, not a whole number, or too long. The message names the field and its limit.".to_owned()),
         ("401", "unauthorized", "A key that is not valid: malformed, unknown, revoked, or two different keys. A request without a key is never a 401.".to_owned()),
         ("404", "not_found", "No entry has this id, or no route has this path.".to_owned()),
-        ("405", "method_not_allowed", "A method that the path does not take, for example POST on a REST path.".to_owned()),
-        ("413", "payload_too_large", format!("An MCP request body above {} KiB.", MAX_BODY_BYTES / 1024)),
+        ("405", "method_not_allowed", "A method that the path does not take, for example POST on a GET path.".to_owned()),
+        ("413", "payload_too_large", format!("A request body above {} KiB (MCP, or a POST route).", MAX_BODY_BYTES / 1024)),
         ("429", "rate_limited", "Too many requests: wait for the seconds of the Retry-After header.".to_owned()),
         ("500", "internal_error", "The dictionary or the configuration did not load.".to_owned()),
         ("503", "unavailable", "The key check failed: retry later.".to_owned()),
@@ -200,8 +210,8 @@ pub fn statuses(scope: Scope) -> Vec<(&'static str, &'static str, String)> {
     all.into_iter()
         .filter(|(status, _, _)| match (scope, *status) {
             (Scope::All, _) => true,
-            (Scope::Rest { .. }, "413") => false,
-            (Scope::Rest { query, .. }, "400") => query,
+            (Scope::Rest { body, .. }, "413") => body,
+            (Scope::Rest { query, body, .. }, "400") => query || body,
             (Scope::Rest { path, .. }, "404") => path,
             (Scope::Rest { .. }, _) => true,
         })
@@ -222,6 +232,7 @@ pub fn changelog() -> Vec<(&'static str, &'static str, Vec<String>)> {
     ));
     let mut upcoming = notes(&[
         "/api/v1: terms, one term, domains and translation; no key needed to start.",
+        "/api/v1/find-terms, /api/v1/check-translation and /api/v1/suggest: the terms of a text, a check of the terms of a Kinyarwanda translation, and suggestions while a person types.",
         "MCP and UTCP for agents, an A2A agent card, llms.txt and an OpenAPI 3.1 document.",
         "Self-service keys: sign in with your email, make, replace and revoke keys.",
     ]);

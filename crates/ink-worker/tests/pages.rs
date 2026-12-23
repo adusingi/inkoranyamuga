@@ -11,7 +11,7 @@ use ink_worker::pages::CSP;
 use page_host::{ORIGIN, get, get_with, header};
 
 /// Every page of the site, with one entry and one search.
-const PAGES: [&str; 21] = [
+const PAGES: [&str; 24] = [
     "/",
     "/?q=mudasobwa",
     "/?letter=K&page=2",
@@ -33,6 +33,9 @@ const PAGES: [&str; 21] = [
     "/api-docs/reference/get-term",
     "/api-docs/reference/search-terms",
     "/api-docs/reference/translate-term",
+    "/api-docs/reference/find-terms",
+    "/api-docs/reference/check-translation",
+    "/api-docs/reference/suggest-terms",
 ];
 
 #[test]

@@ -35,6 +35,12 @@ pub enum Endpoint {
     TranslateTerm,
     /// `list-domains`.
     ListDomains,
+    /// `find-terms`.
+    FindTerms,
+    /// `check-translation`.
+    CheckTranslation,
+    /// `suggest-terms`.
+    SuggestTerms,
 }
 
 /// One link of the side menu.
@@ -63,7 +69,7 @@ pub struct NavGroup {
 type Item = (&'static str, &'static str, Option<&'static str>, Doc);
 
 /// Every API page, by group.
-const MENU: [(&str, &[Item]); 5] = [
+const MENU: [(&str, &[Item]); 6] = [
     (
         "Getting Started",
         &[
@@ -126,6 +132,29 @@ const MENU: [(&str, &[Item]); 5] = [
             Some("GET"),
             Doc::Endpoint(Endpoint::ListDomains),
         )],
+    ),
+    (
+        "Texts",
+        &[
+            (
+                "/api-docs/reference/find-terms",
+                "Find Terms",
+                Some("POST"),
+                Doc::Endpoint(Endpoint::FindTerms),
+            ),
+            (
+                "/api-docs/reference/check-translation",
+                "Check Translation",
+                Some("POST"),
+                Doc::Endpoint(Endpoint::CheckTranslation),
+            ),
+            (
+                "/api-docs/reference/suggest-terms",
+                "Suggest Terms",
+                Some("GET"),
+                Doc::Endpoint(Endpoint::SuggestTerms),
+            ),
+        ],
     ),
     (
         "Agents",

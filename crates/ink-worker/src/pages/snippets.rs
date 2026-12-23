@@ -80,6 +80,46 @@ pub fn samples(url: &str) -> Vec<Tab> {
     ]
 }
 
+/// A `POST` request with the JSON `body` in five languages, with a key.
+pub fn post_samples(url: &str, body: &str) -> Vec<Tab> {
+    let key = "ink_live_YOUR_API_KEY";
+    let quoted = body.replace('\\', "\\\\").replace('"', "\\\"");
+    vec![
+        tab(
+            "Shell",
+            format!(
+                "curl --request POST \\\n  --url '{url}' \\\n  --header 'content-type: application/json' \\\n  --header 'Authorization: Bearer {key}' \\\n  --data '{}'",
+                body.replace('\'', "'\\''")
+            ),
+        ),
+        tab(
+            "Node",
+            format!(
+                "const res = await fetch(\"{url}\", {{\n  method: \"POST\",\n  headers: {{\n    \"content-type\": \"application/json\",\n    Authorization: \"Bearer {key}\",\n  }},\n  body: JSON.stringify({body}),\n}});\nconsole.log(await res.json());"
+            ),
+        ),
+        tab(
+            "Python",
+            format!(
+                "import requests\n\nres = requests.post(\n    \"{url}\",\n    json={body},\n    headers={{\"Authorization\": \"Bearer {key}\"}},\n)\nprint(res.json())"
+            ),
+        ),
+        tab(
+            "Ruby",
+            format!(
+                "require \"uri\"\nrequire \"net/http\"\n\nurl = URI(\"{url}\")\nhttp = Net::HTTP.new(url.host, url.port)\nhttp.use_ssl = url.scheme == \"https\"\n\nreq = Net::HTTP::Post.new(url)\nreq[\"content-type\"] = \"application/json\"\nreq[\"Authorization\"] = \"Bearer {key}\"\nreq.body = \"{quoted}\"\n\nputs http.request(req).read_body"
+            ),
+        ),
+        tab(
+            "PHP",
+            format!(
+                "<?php\n$curl = curl_init();\ncurl_setopt_array($curl, [\n  CURLOPT_URL => \"{url}\",\n  CURLOPT_RETURNTRANSFER => true,\n  CURLOPT_POST => true,\n  CURLOPT_POSTFIELDS => '{}',\n  CURLOPT_HTTPHEADER => [\n    \"content-type: application/json\",\n    \"Authorization: Bearer {key}\",\n  ],\n]);\necho curl_exec($curl);",
+                body.replace('\\', "\\\\").replace('\'', "\\'")
+            ),
+        ),
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -8,12 +8,13 @@
 // the first load of the dictionary.
 //
 // Usage: node scripts/cpu-profile.mjs <inspector ws url> <url>...
+// A <url> of the form `URL|FILE` is a POST of the JSON in FILE.
 // With CPU_PROFILE_OUT=<file>, the profile of the first URL is written
 // there (open it in the devtools, or sum it with scripts/profile-top.mjs).
 // CPU_PROFILE_AT=<n> writes the profile of the URL at index n instead, for
 // example the first call of a route after another request loaded the
 // dictionary.
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 const [ws, ...urls] = process.argv.slice(2);
 if (!ws || urls.length === 0) {
@@ -73,10 +74,14 @@ function cpu(profile) {
 await send("Profiler.enable");
 await send("Profiler.setSamplingInterval", { interval: 50 });
 const profiled = Number(process.env.CPU_PROFILE_AT ?? 0);
-for (const [at, url] of urls.entries()) {
+for (const [at, item] of urls.entries()) {
+  const [url, file] = item.split("|");
+  const init = file
+    ? { method: "POST", headers: { "content-type": "application/json" }, body: readFileSync(file) }
+    : {};
   await send("Profiler.start");
   const started = performance.now();
-  const response = await fetch(url);
+  const response = await fetch(url, init);
   const body = await response.text();
   const wall = performance.now() - started;
   // Let the last samples arrive before the profiler stops.
@@ -89,7 +94,7 @@ for (const [at, url] of urls.entries()) {
   console.log(
     `${response.status}\t${body.length} B\twall ${wall.toFixed(1)} ms\tCPU ${t.busy.toFixed(2)} ms` +
       ` (GC ${t.gc.toFixed(2)}; ${t.samples} samples of ${(t.step * 1000).toFixed(0)} µs)` +
-      `\t${new URL(url).pathname}${new URL(url).search}`,
+      `\t${init.method ?? "GET"} ${new URL(url).pathname}${new URL(url).search}`,
   );
 }
 // The inspector proxy does not finish the close handshake; do not wait.
