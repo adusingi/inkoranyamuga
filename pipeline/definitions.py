@@ -13,14 +13,9 @@ import re
 from dataclasses import dataclass
 
 from book_text import Body, normalize_space
-from page_rule import LABELS
 
+LABELS = ("HI", "Eng", "Fr", "Fra", "NK", "SH")
 _NEXT_LABEL_RE = re.compile(rf"(?:{'|'.join(LABELS)})\s*:", re.IGNORECASE)
-
-PAGE_END = "page end"
-NEXT_ENTRY = "next entry inside"
-FALSE_START = "brackets in the definition"
-OTHER = "other"
 
 
 @dataclass(frozen=True)
@@ -43,13 +38,3 @@ def read_definition(body: Body, start: int, entry_starts: list[int]) -> Definiti
     if following < len(entry_starts):
         end = min(end, entry_starts[following])
     return Definition(normalize_space(body.text[start:end]), start, end)
-
-
-def fault(old: str, new: Definition, body: Body) -> str:
-    """Why the definition of the page rule, `old`, differs from `new`."""
-    if old.startswith(new.text):
-        return NEXT_ENTRY
-    if new.text.startswith(old):
-        crossed = body.page_at(new.end - 1) != body.page_at(new.start)
-        return PAGE_END if crossed else FALSE_START
-    return OTHER

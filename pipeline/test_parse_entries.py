@@ -8,10 +8,7 @@ from __future__ import annotations
 import unittest
 from typing import Any
 
-from book_text import clean_pages
-from definitions import FALSE_START, NEXT_ENTRY, PAGE_END
-from page_rule import page_entries
-from parse_entries import ParseError, _record, parse
+from parse_entries import ParseError, changes, parse
 from verify_book import body_of, verify
 
 HEADER = "                 INKORANYAMUGA Y’IKORANABUHANGA\n\n\n"
@@ -38,8 +35,8 @@ BOOK = "\f".join(
             3,
             "make mu gihe gito.",
             "",
-            # A page end after a full stop: the next page starts a new entry.
-            f"Imbeba nto (imbêba ntô). Eng: Mouse. {LABELS} Igikoresho",
+            # A synonym after HI:; a page end after a full stop.
+            f"Imbeba nto (imbêba ntô). HI: Akabeba (akabêba). Eng: Mouse. {LABELS} Igikoresho",
             "kiyobora mudasobwa.",
         ),
         page(
@@ -67,124 +64,119 @@ BOOK = "\f".join(
             "Bande (baandê). HI: Itsinda (itsiinda). Eng: Band. Fr: Bande.",
             "NK: Ikoranabuhanga rya mudasobwa. SH: Itsinda ry’imirongo",
         ),
-        page(6, "y’amajwi."),
+        page(
+            6,
+            "y’amajwi.",
+            # An entry without a headword: on the short list.
+            f"Eng: Proxy. {LABELS} Sisitemu ihuza.",
+            # A domain without its label.
+            "Bayiti (bayîti). Eng: Byte. Fr: Octet. Ikoranabuhanga rya mudasobwa. SH: Ingano.",
+        ),
         "\n  RWANDA CULTURAL HERITAGE ACADEMY\n",
     ]
 )
 
+# The registry as the old parser wrote it: it took the synonym `Akabeba`
+# for the headword, and it did not find `Urwandiko rushya`, `Bande` and
+# `Bayiti`.
+OLD = [
+    ("Agasanduku gato", ["Small box"], "Igikoresho kibika amakuru make mu gihe gito.", 2),
+    ("Akabeba", ["Mouse"], "Igikoresho kiyobora mudasobwa.", 3),
+    ("Inkoranabuhanga nshya", ["New software"], "Amakuru ategurwa (labels), akoreshwa na porogaramu z’ubwenge bw’ubukorano (AI).", 4),
+    ("Igice gito", ["Small part"], "Igice cya mudasobwa. Uburyo bwo kubika (nka dosiye). Bikorwa na mudasobwa.", 4),
+    ("Ihuza", ["Link"], "Uburyo bwo guhuza ibintu bibiri.", 4),
+]
 
-def registry_of(text: str) -> list[dict[str, Any]]:
-    """The entries as the old parser wrote them: one page at a time."""
-    pages = clean_pages(text)
-    found = [e for n, p in enumerate(pages, start=1) for e in page_entries(p, n)]
-    return [_record(f"rcha-it-{i:06d}", e, e.page_definition) for i, e in enumerate(found, start=1)]
+
+def registry() -> list[dict[str, Any]]:
+    return [
+        {"entry_id": f"rcha-it-{i:06d}", "headword_kin": h, "english_terms": e, "definition_kin": d, "source_page": p}
+        for i, (h, e, d, p) in enumerate(OLD, start=1)
+    ]
 
 
 class ParseTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.registry = registry_of(BOOK)
-        self.records, self.changes, self.lost = parse(BOOK, self.registry)
+        self.records, self.short = parse(BOOK, registry())
         self.by_head = {r["headword_kin"]: r for r in self.records}
 
-    def definition(self, head: str) -> str:
-        return str(self.by_head[head]["definition_kin"])
+    def field(self, head: str, name: str = "definition_kin") -> Any:
+        return self.by_head[head][name]
 
     def test_a_page_end_in_a_sentence(self) -> None:
-        self.assertEqual(self.definition("Agasanduku gato"), "Igikoresho kibika amakuru make mu gihe gito.")
+        self.assertEqual(self.field("Agasanduku gato"), "Igikoresho kibika amakuru make mu gihe gito.")
 
     def test_a_page_end_after_a_full_stop(self) -> None:
-        self.assertEqual(self.definition("Imbeba nto"), "Igikoresho kiyobora mudasobwa.")
+        self.assertEqual(self.field("Imbeba nto"), "Igikoresho kiyobora mudasobwa.")
 
     def test_a_letter_and_a_page_number_between_two_parts(self) -> None:
-        self.assertEqual(self.definition("Ihuza"), "Uburyo bwo guhuza ibintu bibiri.")
-        self.assertEqual(self.definition("Itsinda"), "Itsinda ry’imirongo y’amajwi.")
+        self.assertEqual(self.field("Ihuza"), "Uburyo bwo guhuza ibintu bibiri.")
+        self.assertEqual(self.field("Bande"), "Itsinda ry’imirongo y’amajwi.")
 
     def test_an_entry_without_the_full_stop_after_its_pronunciation(self) -> None:
-        self.assertEqual(
-            self.definition("Inkoranabuhanga nshya"),
-            "Amakuru ategurwa (labels), akoreshwa na porogaramu z’ubwenge bw’ubukorano (AI).",
-        )
-        self.assertEqual(
-            self.lost,
-            [{"source_page": 4, "headword": "Urwandiko rushya", "english": "New letter"}],
-        )
+        self.assertEqual(self.field("Urwandiko rushya", "english_terms"), ["New letter"])
+        self.assertEqual(self.field("Urwandiko rushya", "domain"), "Itumanaho koranabuhanga.")
 
-    def test_a_definition_with_brackets(self) -> None:
-        self.assertEqual(
-            self.definition("Igice gito"),
-            "Igice cya mudasobwa. Uburyo bwo kubika (nka dosiye). Bikorwa na mudasobwa.",
-        )
+    def test_the_headword_is_the_main_term_and_keeps_its_id(self) -> None:
+        mouse = self.by_head["Imbeba nto"]
+        self.assertEqual(mouse["entry_id"], "rcha-it-000002")
+        self.assertEqual(mouse["synonym_kin"], "Akabeba (akabêba).")
+        self.assertEqual(mouse["pronunciation_kin"], "imbêba ntô")
 
-    def test_the_back_cover_is_not_in_a_definition(self) -> None:
-        self.assertEqual(self.records[-1]["definition_kin"], "Itsinda ry’imirongo y’amajwi.")
-
-    def test_only_the_definition_changes(self) -> None:
-        self.assertEqual(len(self.records), len(self.registry))
-        for old, new in zip(self.registry, self.records):
-            self.assertEqual({**old, "definition_kin": ""}, {**new, "definition_kin": ""})
-        faults = {c["entry_id"]: c["fault"] for c in self.changes}
+    def test_new_entries_get_the_next_numbers_in_the_order_of_the_book(self) -> None:
         ids = {r["headword_kin"]: r["entry_id"] for r in self.records}
-        self.assertEqual(
-            faults,
-            {
-                ids["Agasanduku gato"]: PAGE_END,
-                ids["Inkoranabuhanga nshya"]: NEXT_ENTRY,
-                ids["Igice gito"]: FALSE_START,
-                ids["Ihuza"]: PAGE_END,
-                ids["Itsinda"]: PAGE_END,
-            },
-        )
+        self.assertEqual(ids["Urwandiko rushya"], "rcha-it-000006")
+        self.assertEqual(ids["Bande"], "rcha-it-000007")
+        self.assertEqual(ids["Bayiti"], "rcha-it-000008")
+        self.assertEqual([r["entry_id"] for r in self.records], sorted(ids.values()))
+
+    def test_a_domain_without_its_label(self) -> None:
+        self.assertEqual(self.field("Bayiti", "french_terms"), ["Octet"])
+        self.assertEqual(self.field("Bayiti", "domain"), "Ikoranabuhanga rya mudasobwa.")
+        self.assertEqual(self.field("Bayiti"), "Ingano.")
+
+    def test_an_entry_without_a_headword_is_on_the_short_list(self) -> None:
+        self.assertEqual(self.short, [{"source_page": 6, "english": "Proxy", "reason": "no headword"}])
+
+    def test_the_changes_name_the_old_and_new_headword(self) -> None:
+        changed, new = changes(self.records, registry())
+        mouse = next(c for c in changed if c["entry_id"] == "rcha-it-000002")
+        self.assertEqual(mouse["headword_kin"], {"old": "Akabeba", "new": "Imbeba nto"})
+        self.assertEqual(len(new), 3)
 
     def test_a_second_run_changes_nothing(self) -> None:
-        records, changes, _ = parse(BOOK, self.records)
+        records, _ = parse(BOOK, self.records)
         self.assertEqual(records, self.records)
-        self.assertEqual(changes, [])
 
 
 class RegistryTest(unittest.TestCase):
     def test_an_entry_of_the_registry_that_is_not_found_stops_the_parse(self) -> None:
-        registry = registry_of(BOOK)
-        registry[1] = {**registry[1], "headword_kin": "Imbeba nini"}
-        with self.assertRaisesRegex(ParseError, "rcha-it-000002 \\(Imbeba nini\\) is not found"):
-            parse(BOOK, registry)
+        old = registry()
+        old[1] = {**old[1], "definition_kin": "Ikindi."}
+        with self.assertRaisesRegex(ParseError, "rcha-it-000002 \\(Akabeba\\) is not found"):
+            parse(BOOK, old)
 
-    def test_another_field_that_differs_stops_the_parse(self) -> None:
-        registry = registry_of(BOOK)
-        registry[0] = {**registry[0], "french_terms": ["Boîte"]}
-        with self.assertRaisesRegex(ParseError, "rcha-it-000001: french_terms differs"):
-            parse(BOOK, registry)
-
-    def test_an_entry_without_an_id_stops_the_parse(self) -> None:
-        with self.assertRaisesRegex(ParseError, "1 entries have no Entry ID: Itsinda"):
-            parse(BOOK, registry_of(BOOK)[:-1])
-
-    def test_an_entry_that_the_book_has_twice_keeps_its_order(self) -> None:
-        twice = BOOK.replace("Bikorwa na mudasobwa.", "Bikorwa na mudasobwa. " + "Ihuza (ihuûza). Eng: Link. " + LABELS + " Ubundi buryo.")
-        registry = registry_of(twice)
-        records, _, _ = parse(twice, registry)
-        links = [r for r in records if r["headword_kin"] == "Ihuza"]
-        self.assertEqual(
-            [r["definition_kin"] for r in links],
-            ["Ubundi buryo.", "Uburyo bwo guhuza ibintu bibiri."],
-        )
+    def test_two_equal_definitions_are_told_apart_by_the_English_terms(self) -> None:
+        twice = BOOK.replace("Bikorwa na mudasobwa.", "Bikorwa na mudasobwa. Ihuza (ihuûza). Eng: Join. " + LABELS + " Ubundi buryo.")
+        twice = twice.replace("guhuza ibintu bibiri.", "guhuza ibintu bibiri. Ihuza (ihuûza). Eng: Joint. " + LABELS + " Ubundi buryo.")
+        old = [*registry(), {"entry_id": "rcha-it-000009", "headword_kin": "Ihuza", "english_terms": ["Joint"], "definition_kin": "Ubundi buryo.", "source_page": 5}]
+        records, _ = parse(twice, old)
+        joint = next(r for r in records if r["english_terms"] == ["Joint"])
+        self.assertEqual(joint["entry_id"], "rcha-it-000009")
 
 
 class VerifyTest(unittest.TestCase):
-    def test_the_new_definitions_agree_with_the_book_and_the_old_ones_do_not(self) -> None:
-        registry = registry_of(BOOK)
-        records, _, _ = parse(BOOK, registry)
-        body = body_of(BOOK, 2)
-        self.assertEqual(verify(body, records, registry), [])
-        cut = {line.split(":")[0] for line in verify(body, registry, registry)}
-        heads = {r["entry_id"]: r["headword_kin"] for r in records}
-        self.assertEqual({heads[i] for i in cut}, {"Agasanduku gato", "Ihuza", "Itsinda"})
+    def test_the_entries_agree_with_the_book(self) -> None:
+        records, short = parse(BOOK, registry())
+        self.assertEqual(verify(body_of(BOOK), records, registry(), short), [])
 
-    def test_another_field_that_differs_from_the_old_file(self) -> None:
-        registry = registry_of(BOOK)
-        records, _, _ = parse(BOOK, registry)
-        old = [{**registry[0], "domain": "Isakazamakuru."}, *registry[1:]]
-        found = verify(body_of(BOOK, 2), records, old)
-        self.assertEqual(found, ["rcha-it-000001: domain differs from the old file"])
+    def test_an_entry_that_is_missing_and_an_id_that_moved(self) -> None:
+        records, short = parse(BOOK, registry())
+        moved = [{**records[0], "definition_kin": records[1]["definition_kin"]}, *records[2:]]
+        found = verify(body_of(BOOK), moved, registry(), short)
+        self.assertIn("the book has 9 entries; the data 7, the short list 1", found)
+        self.assertIn("rcha-it-000001: definition_kin differs from the old file", found)
+        self.assertIn("rcha-it-000002: definition_kin differs from the old file", found)
 
 
 if __name__ == "__main__":

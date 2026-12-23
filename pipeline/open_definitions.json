@@ -15,6 +15,21 @@
       "entry_id": "rcha-it-000630",
       "ends_with": "mu magambo, umuziki,…",
       "book": "the definition ends with a comma and an ellipsis"
+    },
+    {
+      "entry_id": "rcha-it-001457",
+      "ends_with": ".com; .fr; .ac; .rw, …",
+      "book": "the definition ends with a list and an ellipsis"
+    },
+    {
+      "entry_id": "rcha-it-001545",
+      "ends_with": "byo kwa muganga. (Ifoto)",
+      "book": "the book puts the note (Ifoto) after the full stop"
+    },
+    {
+      "entry_id": "rcha-it-001569",
+      "ends_with": "n’ubucuruzi bwo kuri murandasi",
+      "book": "no full stop; the next entry (Ubukungu bushingiye kuri murandasi) follows on the same line"
     }
   ]
 }

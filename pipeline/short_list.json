@@ -1,0 +1,11 @@
+{
+  "about": "The entries of the book that are not in data/dictionary.json, with the reason. book_entries is the number of entries of the book; check_entries.py checks that it is the number of entries in the data plus this list.",
+  "book_entries": 1625,
+  "entries": [
+    {
+      "source_page": 204,
+      "english": "Proxy server",
+      "reason": "no headword"
+    }
+  ]
+}

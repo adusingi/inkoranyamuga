@@ -16,6 +16,7 @@ python3 "$PIPELINE_DIR/parse_entries.py" \
   --registry "$REPO_DIR/data/dictionary.json" \
   --json-output "$REPO_DIR/data/dictionary.json" \
   --csv-output "$BUILD_DIR/dictionary.csv" \
+  --short-list "$PIPELINE_DIR/short_list.json" \
   --report-dir "$BUILD_DIR"
 
 python3 "$PIPELINE_DIR/validate_entries.py" \

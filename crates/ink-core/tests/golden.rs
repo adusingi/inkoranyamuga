@@ -1,5 +1,10 @@
 //! The search results of PostgreSQL (`tests/golden/search.json`, written by
 //! `scripts/golden/run.sh`) against this crate: ids, order, scores, totals.
+//!
+//! The test reads its own copy of the data that PostgreSQL searched
+//! (`tests/golden/dictionary.json`, the 1,356 entries before ticket 18), so
+//! it tests the algorithm against recorded results; new data does not change
+//! it.
 
 #![allow(
     clippy::unwrap_used,
@@ -9,7 +14,7 @@
 use ink_core::{Dictionary, Index, Order, SearchOptions};
 use serde_json::Value;
 
-const DICTIONARY: &str = include_str!("../../../data/dictionary.json");
+const DICTIONARY: &str = include_str!("golden/dictionary.json");
 const GOLDEN: &str = include_str!("golden/search.json");
 
 fn index() -> Index {
