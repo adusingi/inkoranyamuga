@@ -146,7 +146,7 @@ test('a trap that a script fills is refused, and the form is sent again', { skip
   const refusedAt = Date.now();
   assert.equal(await page.inputValue('#message-text'), 'Trap: kept.');
   assert.equal(await page.inputValue('input[name="extra_details"]'), '', 'an empty trap');
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/suggest-refused-mobayilo-1440.png`, fullPage: true });
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/suggest-refused-large-1440.png`, fullPage: true });
   await ripe(refusedAt);
   await page.click('#message-send');
   await thanks(page).waitFor();
@@ -259,6 +259,6 @@ test('a long definition opens with details and keeps the form on the first scree
   await page.locator('details.suggest-definition summary').click();
   assert.ok(await page.locator('details.suggest-definition p').isVisible());
   assert.ok(await page.getByText('Show less').isVisible());
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/suggest-long-mobayilo-390.png`, fullPage: true });
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/suggest-long-large-390.png`, fullPage: true });
   await context.close();
 });

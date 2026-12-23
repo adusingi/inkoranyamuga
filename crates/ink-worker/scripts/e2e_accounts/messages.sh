@@ -25,7 +25,7 @@ check "another method is a 405 with its allow" "405 GET, HEAD, POST" "$(status "
 check "HEAD answers without a body" "200 0" "$(curl -sk -I -o /dev/null -w '%{http_code} %{size_download}' -H 'CF-Connecting-IP: 198.51.100.60' "$ORIGIN$SUGGEST")"
 r=$(request m 198.51.100.60 GET /entry/rcha-it-000001)
 check "the entry page links to it and keeps its cache" "yes public, max-age=300" \
-  "$(body_has '<a href="/entry/rcha-it-000001/suggest" class="button-outline suggest-link">Suggest a correction</a>') $(header cache-control)"
+  "$(body_has '<a href="/entry/rcha-it-000001/suggest" class="suggest-link">Suggest a correction</a>') $(header cache-control)"
 
 # --- 6a. a correction and a message: the exact email, once ----------------------
 CORRECTION=$'The English term has a typo.\nIt is "affiliate" <b>.'

@@ -44,6 +44,9 @@ fn needle(typed: &str) -> Vec<char> {
 /// first, matches never overlap). An empty `typed` gives one part.
 pub fn mark<'a>(text: &'a str, typed: &str) -> Vec<Part<'a>> {
     let find = needle(typed);
+    if find.is_empty() {
+        return vec![Part { text, mark: false }];
+    }
     // Each folded character, with the byte range of its character.
     let flat: Vec<(char, usize, usize)> = text
         .char_indices()
@@ -52,7 +55,7 @@ pub fn mark<'a>(text: &'a str, typed: &str) -> Vec<Part<'a>> {
     let starts = |i: usize| i == 0 || flat[i - 1].1 != flat[i].1;
     let mut found = Vec::new();
     let mut i = 0;
-    while !find.is_empty() && i + find.len() <= flat.len() {
+    while i + find.len() <= flat.len() {
         let end = i + find.len();
         let whole = starts(i) && (end == flat.len() || starts(end));
         if whole && flat[i..end].iter().map(|f| f.0).eq(find.iter().copied()) {
