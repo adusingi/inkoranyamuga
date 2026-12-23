@@ -132,3 +132,17 @@ test('a word to try searches it, with and without JavaScript', async () => {
     await context.close();
   }
 });
+
+test('each click on a word to try sends exactly one search', async () => {
+  const { page, context } = await openPage(browser);
+  const sent = [];
+  page.on('request', (r) => { if (new URL(r.url()).pathname === '/results') sent.push(r.url()); });
+  await page.goto(`${BASE}/`);
+  for (const word of ['computer', 'password', 'software', 'logiciel', 'mudasobwa']) {
+    const before = sent.length;
+    await page.locator('.try-link', { hasText: word }).click();
+    await meta(page).filter({ hasText: forQuery(word) }).waitFor();
+    assert.equal(sent.length - before, 1, `one request for "${word}"`);
+  }
+  await context.close();
+});

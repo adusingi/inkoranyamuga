@@ -66,19 +66,7 @@
       select.value = state.domain;
       select.classList.toggle('has-value', state.domain !== '');
     });
-    tries.forEach((link) => {
-    link.addEventListener('click', (event) => {
-      if (!plain(event)) return;
-      event.preventDefault();
-      input.value = link.dataset.try;
-      state.q = input.value;
-      state.letter = '';
-      state.page = 1;
-      run();
-    });
-  });
-
-  clears.forEach((link) => {
+    clears.forEach((link) => {
       link.hidden = state.domain === '';
     });
     if (letterField) letterField.disabled = true;
