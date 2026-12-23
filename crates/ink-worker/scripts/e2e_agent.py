@@ -192,7 +192,8 @@ def exact_first(origin, k):
     result = json.loads(send(origin, "/mcp", ip, MCP, "POST", json.dumps(call).encode())[1])["result"]
     check("exact first: MCP search_terms gives Ijambo banga first", PASSWORD, result["structuredContent"]["results"][0]["entry_id"])
     ids = [row["entry_id"] for row in json.loads(send(origin, "/api/terms?q=password", ip, bearer(k["active9"]))[1])["data"]]
-    check("exact first: the legacy route keeps place 7", 6, ids.index(PASSWORD))
+    internal = [row["entry_id"] for row in json.loads(send(origin, "/api/internal/terms?q=password", ip)[1])["data"]]
+    check("exact first: the legacy route keeps the similarity order (not first)", (internal, True), (ids, ids.index(PASSWORD) > 0))
 
 
 def jobs(origin):
