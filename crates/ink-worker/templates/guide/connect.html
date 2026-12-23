@@ -18,7 +18,7 @@
   <h3 class="guide-h3">Claude</h3>
   <p>On claude.ai or in the Claude app, open <strong class="strong">Customize</strong>, then <strong class="strong">Connectors</strong>. Choose <strong class="strong">Add</strong>, then <strong class="strong">Add custom connector</strong>. Paste the address, choose <strong class="strong">Continue</strong>, then <strong class="strong">Add</strong>.</p>
   <h3 class="guide-h3">ChatGPT</h3>
-  <p>Open <strong class="strong">Plugins</strong>, choose <strong class="strong">+</strong>, then <strong class="strong">Add custom MCP server</strong>. Give it the name {{ p.name }}, paste the address in <strong class="strong">Server URL</strong>, and choose <strong class="strong">No authentication</strong>. In a chat, type <code class="inline-code">@</code> and choose it.</p>
+  <p>Open <strong class="strong">Plugins</strong>, choose <strong class="strong">+</strong>, then <strong class="strong">Add custom MCP server</strong>. Give it the name {{ p.name }}, paste the address in <strong class="strong">Server URL</strong>, and choose <strong class="strong">No authentication</strong>. Accept the warning, then create it. In a chat, type <code class="inline-code">@</code> and choose it.</p>
   <h3 class="guide-h3">VS Code</h3>
   <p>Run the command <strong class="strong">MCP: Add Server</strong>, choose <strong class="strong">HTTP</strong>, paste the address, and give it the ID {{ p.name }}.</p>
 </section>
@@ -40,7 +40,7 @@
   {% call k::h2("add-a-key", "Add your key") %}{% endcall %}
   <p>Without a key, your agent can make {{ p.anonymous.per_minute }} calls a minute. With <a href="/guide/api-key" class="text-link">a key</a> it can make {{ p.with_key.per_minute }}.</p>
   <ul class="guide-list">
-    <li><strong class="strong">Claude Code</strong>: run <code class="inline-code">claude mcp remove {{ p.name }}</code>, then add it again with the header. The command reads the key from the variable of page 2.</li>
+    <li><strong class="strong">Claude Code</strong>: run <code class="inline-code">claude mcp remove {{ p.name }}</code>, then add it again with the header. The command reads the key from the variable of <a href="/guide/api-key#keep-it-safe" class="text-link">Get an API key</a>.</li>
   </ul>
   {% call k::run_box(p.claude_code_key) %}{% endcall %}
   <ul class="guide-list">

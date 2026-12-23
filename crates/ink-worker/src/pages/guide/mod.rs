@@ -77,7 +77,7 @@ pub const PAGES: [Entry; 5] = [
         page: Guide::Explain,
         href: "/guide/explain-a-concept",
         title: "Explain a concept",
-        lead: "Let an agent teach an IT concept with the official Kinyarwanda term, its definition and the page of the book where it comes from.",
+        lead: "Let an agent teach an IT concept with the official Kinyarwanda term, its definition and the page of the book. It takes five minutes.",
     },
 ];
 

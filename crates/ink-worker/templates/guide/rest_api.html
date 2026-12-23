@@ -3,8 +3,8 @@
 {% block guide %}
 <section class="guide-section">
   {% call k::h2("before", "Before you start") %}{% endcall %}
-  <p>You need Node.js 18 or later, or Python 3. Each program below is one file: save it as <code class="inline-code">search.mjs</code> or <code class="inline-code">search.py</code>, then run <code class="inline-code">node search.mjs</code> or <code class="inline-code">python3 search.py</code>.</p>
-  <p>The programs send your key when the variable from <a href="/guide/api-key#keep-it-safe" class="text-link">the last page</a> is set, and work without it too.</p>
+  <p>You need Node.js 18 or later, or Python 3. Each program below is one file. Save the first one as <code class="inline-code">search.mjs</code> and run <code class="inline-code">node search.mjs</code>, or save it as <code class="inline-code">search.py</code> and run <code class="inline-code">python3 search.py</code>.</p>
+  <p>The programs send your key when the variable from <a href="/guide/api-key#keep-it-safe" class="text-link">Get an API key</a> is set, and work without it too.</p>
 </section>
 
 <section class="guide-section">
@@ -16,7 +16,7 @@
 
 <section class="guide-section">
   {% call k::h2("translate", "Translate a term") %}{% endcall %}
-  <p>Translate gives every entry that has exactly this English or French term.</p>
+  <p>Translate gives every entry that has exactly this English or French term. The program prints the Kinyarwanda term and its domain.</p>
   {% call k::run_box(p.translate) %}{% endcall %}
   <p>When no entry has the term, <code class="inline-code">matches</code> is empty and <code class="inline-code">note</code> says what to do. Do not use a similar word from a search as a translation.</p>
 </section>

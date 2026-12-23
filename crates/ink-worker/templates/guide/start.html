@@ -23,7 +23,7 @@
   {% call k::h2("first-request", "Make the first request") %}{% endcall %}
   <p>A program gets the same data from the API: an address that answers with data instead of a page. Open a terminal and run:</p>
   {% call k::run_box(p.translate) %}{% endcall %}
-  <p>The answer is JSON, with spaces and line breaks added here so that you can read it. <code class="inline-code">matches</code> is a list, because one English word can have more than one entry.</p>
+  <p>The answer is JSON, a text form for data, with spaces and line breaks added here so that you can read it. <code class="inline-code">matches</code> is a list, because one English word can have more than one entry.</p>
   <p>You need no key: you can make {{ p.anonymous.per_minute }} requests a minute and get {{ p.anonymous.max_results }} results at a time. A free key gives {{ p.with_key.per_minute }} requests and {{ p.with_key.max_results }} results.</p>
 </section>
 {% endblock %}
