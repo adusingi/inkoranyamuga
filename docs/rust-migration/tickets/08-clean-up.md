@@ -79,7 +79,7 @@ that was there before: chrono unmaintained); `cargo deny check` ok; `npm run lin
 **Remaining names** (`git grep -il 'workos\|drizzle\|dokploy\|next\.js'`): the tickets,
 reviews, map and index of `docs/rust-migration` (history); `README.md` (the one history
 paragraph); and comments in code that say what the port keeps from the old app:
-`crates/ink-core/Cargo.toml` (description), `crates/ink-core/src/lib.rs`, eight files of
+`crates/ink-core/Cargo.toml` (description), `crates/ink-core/src/lib.rs`, nine files of
 `crates/ink-worker/src`, `crates/ink-worker/tests/routes.rs`, and six CSS files of
 `crates/ink-worker/public/assets/css`. These are product code and assets: a change of a CSS
 comment changes the asset hash. They stay until a ticket that may change them.
