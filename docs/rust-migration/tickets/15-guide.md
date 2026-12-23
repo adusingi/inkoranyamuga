@@ -5,7 +5,7 @@ description: Numbered guide pages in simple English that take a reader from the 
 x-wayfinder-type: task
 x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["13", "14 (pages 5 and 7)"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T17:43:38+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T20:09:09+09:00" }
 ---
 
 # 15 — A clear guide
@@ -56,7 +56,7 @@ do I get a key, how do I connect my agent, how do I check a translation?
 
 ## Done when
 
-- [ ] All seven pages are there, and every command on them runs against the local Worker in a test and gives
+- [x] All seven pages are there, and every command on them runs against the local Worker in a test and gives
       the answer that the page shows
 - [x] The menu, "Next" and "Back" give the pages in the same order (one list in the code)
 - [x] The setup of each named MCP client is checked against its current official documentation (the link is in
@@ -100,7 +100,9 @@ the seven tools of ticket 14.
 - Page 7 (suggest while a person types): `GET /api/v1/suggest?prefix=pass&limit=3` and its answer, which
   fields to show (term, language, headword_kin, entry_id and the address `/entry/{id}`), `suggest.html` (a
   list under a text field: one request 250 ms after the last key, a late answer ignored, arrow keys, Enter,
-  Escape), `server.mjs` (Node.js, keeps the key and sends `/suggest` to the API), and the limits (30 a minute
+  Escape, which also stops a waiting request), `server.mjs` (Node.js, keeps the key and sends `/suggest` to
+  the API; it listens on 127.0.0.1 only, and the page says to add a sign-in or limits before a public
+  address), and the limits (30 a minute
   for each visitor without a key, 120 for all the requests of a key: one key is for one tool or a small team).
   One sentence says that agents have the same tool.
 - **CORS**, checked on the local Worker: the public tools answer with `Access-Control-Allow-Origin: *`; the
@@ -131,7 +133,8 @@ another product, so its current set-up could not be checked.
   Worker and runs every box: commands in bash, the programs in node and python3 without and with a key, the
   key box with a key on its input, the Claude Code boxes of a page in one new home folder (after each `claude
   mcp add`, `claude mcp list` must say connected), and the server of page 7 with the key and the changed web
-  page. Each answer is compared with the page.
+  page; the server must not answer on an address of the computer that is not loopback. Each answer is
+  compared with the page.
 - `src/pages/guide/page_tests.rs`: each JSON answer is the answer of the command above it; the words of page
   2 are on the account pages; one active link; no key on a page. `guide/source.rs`: the recorded answers are
   the answers of the tools. `tests/pages.rs` and `tests/docs_registry.rs` include the seven pages.
@@ -139,7 +142,8 @@ another product, so its current set-up could not be checked.
   without JavaScript, lines under 80 characters, no sideways scroll at 320 to 2560 px at A, A+ and A++.
   `tests/browser/guide-suggest.test.mjs`: `suggest.html` from the page, sent by a server on another origin,
   without a key: two requests for "pas" and "passw" (not one for each key), the late answer ignored, arrow
-  keys, Escape, Enter opens the entry.
+  keys, Escape, Enter opens the entry; Escape within 250 ms sends no request (with the clock of Playwright;
+  this test failed before the correction).
 
 **CPU.** Local times (`wrangler dev`, `scripts/cpu.sh`) are 3 to 7 times lower than on Cloudflare: use
 them only to compare two requests on the same computer. On the preview (`wrangler tail`, commit 430a04f, a new
@@ -165,7 +169,11 @@ In each run, a first guide page now costs less than a first search (about 0.6 to
 which every first request has (a split of `render` did not change it). Measure `cpuTime` on the preview
 again.
 
-**Gate** (ports 8881, 9381, 18281, 11281): every line 0; 266 Rust tests, e2e 74, agent 81, guide 41,
-accounts 145, browser 80.
+**Size.** `build/index_bg.wasm`: 1,659,287 B (595,552 gzip -9) at d87fe2b (part A and ticket 14), 1,782,244 B
+(623,001 gzip -9) now: part B adds 122,957 B (27,449 gzip), with two templates, the two modules and the
+recorded answers.
 
-Part B (pages 5 and 7) starts when ticket 14 is merged.
+**Gate** (ports 8881, 9381, 18281, 11281): every line 0; 291 Rust tests, e2e 74, agent 95, guide 60,
+accounts 145, browser 82; the OKF check is conformant (one note: a README has no date, by the README rule).
+`scripts/e2e-agent.sh` now starts the smoke runs in a new minute: the guide makes more anonymous requests,
+and the local limit of 30 a minute counted them with the smoke runs (one gate run got a 429).
