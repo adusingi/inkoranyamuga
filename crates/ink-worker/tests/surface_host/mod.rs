@@ -71,6 +71,26 @@ pub fn mcp_call(name: &str, arguments: Value) -> Request {
         .with_body(body.to_string())
 }
 
+/// An A2A 1.0 `SendMessage` with `parts`, as the SDK clients send it.
+pub fn a2a_send(parts: Value) -> Request {
+    let message = json!({"messageId": "m-1", "role": "ROLE_USER", "parts": parts});
+    a2a_rpc("SendMessage", json!({ "message": message }))
+}
+
+/// A2A `SendMessage` that calls the tool `skill` with `input`.
+pub fn a2a_call(skill: &str, input: Value) -> Request {
+    a2a_send(json!([{ "data": { "skill": skill, "input": input } }]))
+}
+
+/// Any A2A JSON-RPC request, with the header `A2A-Version: 1.0`.
+pub fn a2a_rpc(method: &str, params: Value) -> Request {
+    let body = json!({"jsonrpc": "2.0", "id": 1, "method": method, "params": params});
+    Request::new("POST", "", "/a2a")
+        .with_header("content-type", "application/json")
+        .with_header("a2a-version", "1.0")
+        .with_body(body.to_string())
+}
+
 pub fn json_of(res: &Response) -> Value {
     serde_json::from_slice(&res.body).unwrap()
 }
