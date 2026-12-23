@@ -751,7 +751,7 @@
       "Protocole d'accès léger aux répertoires. Ikoranabuhanga rya mudasobwa"
     ],
     "domain": "Ikoranabuhanga ry’amashusho.",
-    "definition_kin": "Amabwiriza mashya agenga imitangire ya serivisi ziboneka kuri murandasi. Amaguru ya kamera (amaguru ya kamera)",
+    "definition_kin": "Amabwiriza mashya agenga imitangire ya serivisi ziboneka kuri murandasi.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 16,
     "source_year": 2026,
@@ -908,7 +908,7 @@
       "Données prêtes pour l'IA"
     ],
     "domain": "Ubwenge buhangano.",
-    "definition_kin": "Amakuru yakusanyijwe neza, agasukurwa, agashyirwaho ibisobanuro (labels), kandi agatunganywa mu miterere ikwiriye ku buryo ashobora gukoreshwa byoroshye mu",
+    "definition_kin": "Amakuru yakusanyijwe neza, agasukurwa, agashyirwaho ibisobanuro (labels), kandi agatunganywa mu miterere ikwiriye ku buryo ashobora gukoreshwa byoroshye mu gutoza, kugerageza no gukoresha porogaramu z’ubwenge bw’ubukorano (AI).",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 17,
     "source_year": 2026,
@@ -1463,7 +1463,7 @@
       "Secteur de démarrage"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Icyiciro cya mbere cy’imbikamakuru ruziga, akaba ari ahantu hihariye",
+    "definition_kin": "Icyiciro cya mbere cy’imbikamakuru ruziga, akaba ari ahantu hihariye h’igikoresho mbikamakuru kirimo amabwiriza y’ibanze ya ngombwa mu guhagurutsa urwungano nyoboramikorere rwa mudasobwa, ni urufunguzo rutangiza inzira y’iyaka rya mudasobwa.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 22,
     "source_year": 2026,
@@ -1637,7 +1637,7 @@
       "prendre une photo"
     ],
     "domain": "Ikoranabuhanga ry’amashusho.",
-    "definition_kin": "Igikorwa cyo gufata",
+    "definition_kin": "Igikorwa cyo gufata amafoto hakoreshejwe imfatafoto ari na yo bita kamera, ukayatunganya akanayasohora byaba ari mu buryo bw’impapuro cyangwa bwa dijitari.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 24,
     "source_year": 2026,
@@ -2024,7 +2024,7 @@
       "Top secret"
     ],
     "domain": "Ikoranabuhanga rya murandasi.",
-    "definition_kin": "Amakuru atangazwa kandi bitatangiwe uburenganzira kandi bikaba byateza igihombo cyangwa ingorane ikomeye cyane yo mu rwego rw’umutekano w’igihugu. Ibanga ry’amakuru (ibaanga ry’âmakurû)",
+    "definition_kin": "Amakuru atangazwa kandi bitatangiwe uburenganzira kandi bikaba byateza igihombo cyangwa ingorane ikomeye cyane yo mu rwego rw’umutekano w’igihugu.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 28,
     "source_year": 2026,
@@ -2798,7 +2798,7 @@
       "régression"
     ],
     "domain": "Ubwenge buhangano.",
-    "definition_kin": "Tekiniki yo",
+    "definition_kin": "Tekiniki yo kwigiraho kwa mudasobwa kugenzurwa gukoreshwa mu kugena agaciro gakurikirana hagamijwe kugena umurongo ugororotse cyangwa umurongo uhese nyamukuru hagati y’amakuru, umurongo mbonera ukagira ubwoko bw’ibipimo bitatu ari byo tandukaniro, icyama n’ikosa.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 35,
     "source_year": 2026,
@@ -3037,7 +3037,7 @@
       "Résolution et redimensionnement"
     ],
     "domain": "Urusobe ntangamakuru.",
-    "definition_kin": "Uburyo",
+    "definition_kin": "Uburyo bw’ikoranabuhanga bwo guhindura ubunini bw’ifoto hakurikijwe umubare w’utunyangingo foto (pixels), bikagira ingaruka ku bunini bwa dosiye no ku bwiza bw’imigaragarire y’ifoto.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 37,
     "source_year": 2026,
@@ -3246,7 +3246,7 @@
       "Commerce de détail numérique"
     ],
     "domain": "Ikoranabuhanga ry’imari.",
-    "definition_kin": "Uburyo bukoresha ikoranabuhanga cyangwa murandasi",
+    "definition_kin": "Uburyo bukoresha ikoranabuhanga cyangwa murandasi bikoreshwa na banki cyangwa ikigo mu gutanga serivisi ku bakiriya ku giti cyabo (abakiriya b'ubucuruzi).",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 39,
     "source_year": 2026,
@@ -4062,7 +4062,7 @@
       "Contrôle de la sécurité des cybers"
     ],
     "domain": "Ikoranabuhanga rya murandasi.",
-    "definition_kin": "Ibyemezo by’umutekano n’imvuguruza zabyo bikoreshwa mu kurinda urwungano ntangamakuru, ihuzanzira n’amakuru birindwa ibyabyangiza, twavuga nk’ ibyemezo tekiniki, by’ubuyobozi cyangwa bifatika, bishyirwaho kugira ngo bigabanye ibyago byabaho kandi no kurinda ibanga, ubusugire no kuboneka kw’inzungano. Igerageza rya porogaramu (igerageza ryaa porogaraâmu)",
+    "definition_kin": "Ibyemezo by’umutekano n’imvuguruza zabyo bikoreshwa mu kurinda urwungano ntangamakuru, ihuzanzira n’amakuru birindwa ibyabyangiza, twavuga nk’ ibyemezo tekiniki, by’ubuyobozi cyangwa bifatika, bishyirwaho kugira ngo bigabanye ibyago byabaho kandi no kurinda ibanga, ubusugire no kuboneka kw’inzungano.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 47,
     "source_year": 2026,
@@ -4236,7 +4236,7 @@
       "Appareil"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Igikoresho (cyangwa imiterere myinshi y’inzungano zikomatanyije n’ibisubizo bijyana na zo bireba amahuriro y’amakuru) cyakira amakuru aciye mu nzira koranabuhanga kikayabika,",
+    "definition_kin": "Igikoresho (cyangwa imiterere myinshi y’inzungano zikomatanyije n’ibisubizo bijyana na zo bireba amahuriro y’amakuru) cyakira amakuru aciye mu nzira koranabuhanga kikayabika, kikayakoresha, kikayasesengura, kikayagarura kibisabwe, kikayohereza aho gitegetswe, twavuga nka mudasobwa, telefoni zigezweho, televiziyo koranabuhanga cyangwa inyakirabutumwa koranabuhanga.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 48,
     "source_year": 2026,
@@ -4556,7 +4556,7 @@
       "Débit de transmission de données"
     ],
     "domain": "Ikoranabuhanga rya murandasi.",
-    "definition_kin": "Ubwinshi bw’amakuru yoherezwa",
+    "definition_kin": "Ubwinshi bw’amakuru yoherezwa mu muyoboro nyoherezamakuru cyangwa mu gikoresho mpuza cy’amakuru mu kigero cy’igihe kimwe cyagenwe, akenshi ni myanya nkoranabuhanga runaka mu isogonda.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 52,
     "source_year": 2026,
@@ -4890,7 +4890,7 @@
       "Théorie de l'information"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Hakoreshejwe isesengura ry’amakuru, hashakwa umubare w’imyanya",
+    "definition_kin": "Hakoreshejwe isesengura ry’amakuru, hashakwa umubare w’imyanya koranabuhanga wa ngombwa mu guhagararira amakuru agize ukwiyumvisha amakuru ava ku isoko.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 55,
     "source_year": 2026,
@@ -5274,7 +5274,7 @@
       "Conversion d'image en texte"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Uburyo",
+    "definition_kin": "Uburyo bw’ikoranabuhanga bwo guhindura ishusho mo inyandiko ukoresheje ikoranabuhanga ry’ivumburabimenyetso nyandiko mbonera mu gusoma amashusho cyangwa inyandiko zafotowe, maze zigahindurwa inyandiko sisitemu ishobora gusoma, guhindura, no gushakisha byoroshye.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 59,
     "source_year": 2026,
@@ -5312,7 +5312,7 @@
       "Conversion de format de fichier"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Uburyo bwo guhindura inyongera za fishiye ziva mu bwoko bumwe bwa dosiye zijya mu bundi, urugero nko guhindura dosiye ya BMP cyangwa ishusho idatunganyije ikajya muri PNG, JPEG cyangwa GIF kugira ngo ibashe gukoreshwa neza muri porogaramu runaka. Ihinduramiterere ya sisitemu (ihîinduramîteêrere ya siisiteêmu)",
+    "definition_kin": "Uburyo bwo guhindura inyongera za fishiye ziva mu bwoko bumwe bwa dosiye zijya mu bundi, urugero nko guhindura dosiye ya BMP cyangwa ishusho idatunganyije ikajya muri PNG, JPEG cyangwa GIF kugira ngo ibashe gukoreshwa neza muri porogaramu runaka.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 60,
     "source_year": 2026,
@@ -5492,7 +5492,7 @@
       "Réverbération"
     ],
     "domain": "Ikoranabuhanga ry’amajwi.",
-    "definition_kin": "Ijwi",
+    "definition_kin": "Ijwi rikomatanyirijwe n’andi majwi yagarutse vuba cyane, bigatuma humvikana ijwi rihoraho, rikarangwa no gutinda hagati y’ijwi ry’umwimerere n’iryasubijwe biba ari igihe gito (<0.1 sec), amwe mu majwi arivanga ntushobore kumva buri jwi ryihariye.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 62,
     "source_year": 2026,
@@ -5764,7 +5764,7 @@
       "Carte d’entreprise"
     ],
     "domain": "Ikoranabuhanga ry’imari.",
-    "definition_kin": "|Igikoresho bwite cyo kurihiraho ibicuruzwa gitangwa n’ikigo cy’ubucuruzi, kigahabwa",
+    "definition_kin": "|Igikoresho bwite cyo kurihiraho ibicuruzwa gitangwa n’ikigo cy’ubucuruzi, kigahabwa bamwe mu bakozi bacyo kugira ngo bashobore kuriha ibikenerwa by’umwuga.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 65,
     "source_year": 2026,
@@ -5859,7 +5859,7 @@
       "Carte sur Google"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Ikarita tubona",
+    "definition_kin": "Ikarita tubona twifashishije ibikoresho by'itumanaho, iyo karita ishushanya ibice by'ahantu ikagaragaza amerekezo uturutse aho uyikoresha aherereye ndetse n'aho ashaka kujya.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 66,
     "source_year": 2026,
@@ -5962,7 +5962,7 @@
       "Fournisseur de services internet"
     ],
     "domain": "Ikoranabuhanga rya murandasi.",
-    "definition_kin": "Ahantu hatangirwa serivisi za murandasi n’izindi zijyana na yo, zaba ari iz’abantu ku giti cyabo cyangwa ibigo. Ikigohe cya kamera (ikigôhe cyaa kamera)",
+    "definition_kin": "Ahantu hatangirwa serivisi za murandasi n’izindi zijyana na yo, zaba ari iz’abantu ku giti cyabo cyangwa ibigo.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 68,
     "source_year": 2026,
@@ -6040,7 +6040,7 @@
       "code"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Urukomatane rw’amabwiriza",
+    "definition_kin": "Urukomatane rw’amabwiriza cyangwa urusobe rw’amategeko yanditse mu rurimi rusomwa na mudasomwa (ururimi shingiro).",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 68,
     "source_year": 2026,
@@ -6158,7 +6158,7 @@
       "Technologie 4G"
     ],
     "domain": "Ikoranabuhanga rya murandasi.",
-    "definition_kin": "Icyiciro cy’ihuzanzira rya telefoni, ritanga",
+    "definition_kin": "Icyiciro cy’ihuzanzira rya telefoni, ritanga umuvuduko w’amakuru wihuta cyane, n’itinda rike, ni ikoreshwa ry’imiraba ya radiyo itanga umusaruro kurushaho, ikagira ikurura n’ishyira kuri murandasi ryihuse cyane, n’amajwi ya telefoni yumvikana neza kurushaho.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 69,
     "source_year": 2026,
@@ -6257,7 +6257,7 @@
       "Balise VLAN"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Umutwe ufite bayiti winjizwa mu ihuzanzira nziramugozi (nk’indanga VLAN cyangwa VID) ukagira umumaro wo kwerekana ku buryo buhwitse agace k’urujya n’uruza rw’amakuru mu ihuzanzira buri paki ijyana nako, bityo urujya n’uruza rukagabwamo",
+    "definition_kin": "Umutwe ufite bayiti winjizwa mu ihuzanzira nziramugozi (nk’indanga VLAN cyangwa VID) ukagira umumaro wo kwerekana ku buryo buhwitse agace k’urujya n’uruza rw’amakuru mu ihuzanzira buri paki ijyana nako, bityo urujya n’uruza rukagabwamo ingeri zitandukanye z’isakaza, bikongera ubwirinzi no koroshya icungwa ryabyo.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 70,
     "source_year": 2026,
@@ -7304,7 +7304,7 @@
       "Système de prévention des intrusions"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Igikoresho cy’umutekano w’urusobe gihora gikurikirana urusobe rw’ibikorwa bibi kandi kigafata ingamba zo kukirinda harimo gutanga raporo, guhagarika cyangwa kukireka. Imbonezamirimo nyamakuru (imbonezamirimo nyamâkurû)",
+    "definition_kin": "Igikoresho cy’umutekano w’urusobe gihora gikurikirana urusobe rw’ibikorwa bibi kandi kigafata ingamba zo kukirinda harimo gutanga raporo, guhagarika cyangwa kukireka.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 84,
     "source_year": 2026,
@@ -7323,7 +7323,7 @@
       "Système informatique"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Imiremekere ihanitse ya mudasobwa igizwe n’ibikoresho, inkoranabuhanga, n’ibikorwa byunganira byakorewe",
+    "definition_kin": "Imiremekere ihanitse ya mudasobwa igizwe n’ibikoresho, inkoranabuhanga, n’ibikorwa byunganira byakorewe gukorera hamwe byunganirana kugira ngo hakoreshwe amakuru, bikabamo inyinjizamakuru, inshobozamakuru n’insohoramakuru.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 84,
     "source_year": 2026,
@@ -7561,7 +7561,7 @@
       "Alerte par courrier électronique"
     ],
     "domain": "Itumanaho koranabuhanga.",
-    "definition_kin": "Uburyo bwo",
+    "definition_kin": "Uburyo bwo kumenyesha abakiriya amakuru ajyanye n’amakonti yabo hifashishijwe imeri.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 87,
     "source_year": 2026,
@@ -7741,7 +7741,7 @@
       "nombre à point flottant"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Ubwoko bw’umubare ukoreshwa muri progaramu ya mudasobwa kugira ngo ugaragaze imibare nyayo kandi yuzuye, akaba ari uburyo bwo kwerekana imibare hamwe n’ibice",
+    "definition_kin": "Ubwoko bw’umubare ukoreshwa muri progaramu ya mudasobwa kugira ngo ugaragaze imibare nyayo kandi yuzuye, akaba ari uburyo bwo kwerekana imibare hamwe n’ibice bigabanyijwe, nka 3.14159, kugira ngo bibike kandi bikoreshwe na mudasobwa, bukaba ari uburyo bwo guhagararira no gukora imibare nyayo mu ihangarurimi rwa mudasobwa.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 89,
     "source_year": 2026,
@@ -8186,7 +8186,7 @@
       "Générateur de légendes"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Mudasobwa cyangwa ikindi gikoresho",
+    "definition_kin": "Mudasobwa cyangwa ikindi gikoresho cy’ikoranabuhanga gikoreshwa mu gushyira kabusheni ku ruhererekane rw’amashusho.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 93,
     "source_year": 2026,
@@ -8524,7 +8524,7 @@
       "Capteur"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Igikoresho gifata amakuru y’ibiba cyangwa bihindutse aho kiri kikayoherereza ibindi bikoresho gitoroniki akenshi aba ari inshobozamudasobwa, kigapima imiterere yihariye, kikohereza umuraba uba atari koranabuhanga ugomba guhindurwamo amakuru",
+    "definition_kin": "Igikoresho gifata amakuru y’ibiba cyangwa bihindutse aho kiri kikayoherereza ibindi bikoresho gitoroniki akenshi aba ari inshobozamudasobwa, kigapima imiterere yihariye, kikohereza umuraba uba atari koranabuhanga ugomba guhindurwamo amakuru nyamibare kugira ngo mudasobwa ishobore kuwusoma, bikaba hifashishijwe impinduramakuru koranabuhanga.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 96,
     "source_year": 2026,
@@ -8857,7 +8857,7 @@
       "Chargeur"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Igikoresho cy'ikoranabuhanga gifite akamaro ko kohereza ingufu z'amashanyarazi mu bikoresho nka mudasobwa na telefoni. Indanangizi (indânaangizi)",
+    "definition_kin": "Igikoresho cy'ikoranabuhanga gifite akamaro ko kohereza ingufu z'amashanyarazi mu bikoresho nka mudasobwa na telefoni.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 100,
     "source_year": 2026,
@@ -9051,7 +9051,7 @@
       "identifiant"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Ibintu bitandukanye",
+    "definition_kin": "Ibintu bitandukanye koranabuhanga bikoreshwa mu ihuzanzira bigizwe n’ingaragazabwite nyazina n’ijambo banga bikoreshwa mu gusuzuma ibiranga ugiye kwinjira mu nzungano z’iyemeza, bikamuha uburenganzira bwo kwinjira mu nzungano koranabuhanga, mu ihuzanzira no mu nkoranabuhanga nkoreshwa.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 101,
     "source_year": 2026,
@@ -10051,7 +10051,7 @@
       "Gestionnaire de notifications"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Serivisi ya sisitemu ishinzwe gucunga no kwerekana amamenyesha ava kuri porogaramu. Ingenzuramikorere (igêenzuuramîkorêre)",
+    "definition_kin": "Serivisi ya sisitemu ishinzwe gucunga no kwerekana amamenyesha ava kuri porogaramu.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 112,
     "source_year": 2026,
@@ -10166,7 +10166,7 @@
       "Unité de contrôle centrale"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "igice cy’uburyo bw’itumanaho buhuriweho bukusanya kandi bugatanga amakuru kugira ngo bucunge kandi bugenzure ibintu byinshi. Ingenzuzi y’amashusho (ingeenzuuzi y’âmashusho)",
+    "definition_kin": "igice cy’uburyo bw’itumanaho buhuriweho bukusanya kandi bugatanga amakuru kugira ngo bucunge kandi bugenzure ibintu byinshi.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 113,
     "source_year": 2026,
@@ -10185,7 +10185,7 @@
       "Prêt numérique"
     ],
     "domain": "Ikoranabuhanga ry’imari.",
-    "definition_kin": "Urukomatane rw’imikorere mu isaba, itunganya, iyemeza n’ishyirwa kuri konti ry’inguzanyo ku buryo bw’iyakure kandi bwihuse ndetse",
+    "definition_kin": "Urukomatane rw’imikorere mu isaba, itunganya, iyemeza n’ishyirwa kuri konti ry’inguzanyo ku buryo bw’iyakure kandi bwihuse ndetse bunizewe hatagize urupapuro rukoreshwa cyangwa kujya ku cyicaro cya banki.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 113,
     "source_year": 2026,
@@ -10562,7 +10562,7 @@
       "AnyDesk"
     ],
     "domain": "Ikoranabuhanga rya murandasi.",
-    "definition_kin": "Inkoranabuhanga yo mu biro ikoreshwa ku buryo bw’iyakure kandi ku buryo bwihuta kandi bwizewe ikagira umumaro wo gutuma",
+    "definition_kin": "Inkoranabuhanga yo mu biro ikoreshwa ku buryo bw’iyakure kandi ku buryo bwihuta kandi bwizewe ikagira umumaro wo gutuma abayikoresha bagera muri mudasobwa zabo aho baba bari hose, ikaba ari ubuntu ku muntu uyikoresha ku giti cye, bityo ukaba wafasha umuntu ukamukemurira ikibazo cyangwa se ugakorana n’umuntu ku mishanga mutari kumwe.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 117,
     "source_year": 2026,
@@ -10702,7 +10702,7 @@
       "utilitaire"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Inkoranabuhanga ishyigikira ibikorwa remezo yagenewe gukora akazi k’umwihariko nko kugenzura, kurinda no kunoza imikorere ya sisiteme ya mudasobwa, ikaba ikinyuranyo cy’inkoranabuhanga nkoresha yagenewe gukora imirimo, yongera ibikoresho nkoranabuhanga muri murandasi nk’indindamudasobwa, inshakishamakuru n’insomamakuru y’amashusho. Inkoranabuhanga nzira nyamamaza (inkôranabûhaânga ihêrekejwe n’îiyâmamaza)",
+    "definition_kin": "Inkoranabuhanga ishyigikira ibikorwa remezo yagenewe gukora akazi k’umwihariko nko kugenzura, kurinda no kunoza imikorere ya sisiteme ya mudasobwa, ikaba ikinyuranyo cy’inkoranabuhanga nkoresha yagenewe gukora imirimo, yongera ibikoresho nkoranabuhanga muri murandasi nk’indindamudasobwa, inshakishamakuru n’insomamakuru y’amashusho.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 119,
     "source_year": 2026,
@@ -10957,7 +10957,7 @@
       "application"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Porogaramu ya",
+    "definition_kin": "Porogaramu ya mudasobwa ikora umurimo wihariye ku mukoresha wa nyuma cyangwa mu bihe bimwe na bimwe, ku yindi porogaramu.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 121,
     "source_year": 2026,
@@ -11214,7 +11214,7 @@
       "Ordre de paiement électronique"
     ],
     "domain": "Ikoranabuhanga ry’imari.",
-    "definition_kin": "Ibwiriza ryatanzwe ryo kohereza",
+    "definition_kin": "Ibwiriza ryatanzwe ryo kohereza amafaranga cyangwa ryo kwishyura ryatanzwe mu nyandiko ikoranabuhanga.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 123,
     "source_year": 2026,
@@ -11473,7 +11473,7 @@
       "Logiciel d'analyse de données"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Inkoranabuhanga ikora inzira nyamibare hifashishijwe",
+    "definition_kin": "Inkoranabuhanga ikora inzira nyamibare hifashishijwe amakuru menshi cyane hagamijwe isesengura mbarurishamibare, nyareme na nteganya.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 126,
     "source_year": 2026,
@@ -11592,7 +11592,7 @@
       "Lecteur multimédia"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Inkoranabuhanga cyangwa igikoresho gituma abantu bashobora gusoma amafishiye y’amajwi n’amashusho koranabuhanga bivuye ku",
+    "definition_kin": "Inkoranabuhanga cyangwa igikoresho gituma abantu bashobora gusoma amafishiye y’amajwi n’amashusho koranabuhanga bivuye ku gikoresho mbikamakuru, imbikamakuru ruziga cyangwa ibibonerwaho kuri murandasi.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 127,
     "source_year": 2026,
@@ -11992,7 +11992,7 @@
       "Accès multiple par répartition en code"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Uburyo bwo gukoresha umuyoboro butuma abakoresha benshi bohereza amakuru icyarimwe ku muyoboro umwe w'itumanaho, ukoreshwa cyane muri sisitemu y'itumanaho ridafite insinga na telefoni zigendanwa. Intemberezi inteemberezi).",
+    "definition_kin": "Uburyo bwo gukoresha umuyoboro butuma abakoresha benshi bohereza amakuru icyarimwe ku muyoboro umwe w'itumanaho, ukoreshwa cyane muri sisitemu y'itumanaho ridafite insinga na telefoni zigendanwa.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 133,
     "source_year": 2026,
@@ -12208,7 +12208,7 @@
       "Logiciels de montage audio"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Igikoresho gisohora urumuri rw’imirasire yoroheje mu gukumira udushashi tw’urumuri. Intunganyamajwi (Intûungaanyamâjwi)",
+    "definition_kin": "Igikoresho gisohora urumuri rw’imirasire yoroheje mu gukumira udushashi tw’urumuri.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 135,
     "source_year": 2026,
@@ -12246,7 +12246,7 @@
       "Logiciel de montage vidéo"
     ],
     "domain": "Ikoranabuhanga ry’amashusho.",
-    "definition_kin": "inkoranabuhanga yifashishwa mu gutunganya amashusho mu buryo bwa kinyamwuga haba mu gukora amafirimi,",
+    "definition_kin": "inkoranabuhanga yifashishwa mu gutunganya amashusho mu buryo bwa kinyamwuga haba mu gukora amafirimi, kwifashishwa kuri tereviziyo cyangwa mu bicishwa ku mbuga zikorera kuri murandasi ku buryo abayakeneye bashobora kuyakoresha, igatuma uyatunganya ayanoza cyangwa agakuramo ibyo ashaka, akaba yanayoherereza abandi mu misusire itandukanye. Urugero: inkoranabuhanga ya Adobe Peremire Poro (Adobe Premire Pro).",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 135,
     "source_year": 2026,
@@ -12647,7 +12647,7 @@
       "Enoncé des pratiques de certification"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Amabwiriza ashyirwaho n’utanga",
+    "definition_kin": "Amabwiriza ashyirwaho n’utanga serivisi y’icyemezo koranabuhanga agaragaza uburyo icyo cyemezo gitangwa.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 139,
     "source_year": 2026,
@@ -12968,7 +12968,7 @@
       "Dispositif de pointage"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Igikoresho kigenzura imiyego",
+    "definition_kin": "Igikoresho kigenzura imiyego y’akanyerezo ngaragazahantu ku irebero, twavuga nk’imbeba, ingaragaza rebero, agakoni nyamukino, ibiye ntangamategeko, imvuburanyandiko, kigafasha guhitamo ahantu ku irebero, kikagenzura imiyego y’akanyerezo ngaragazahantu.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 142,
     "source_year": 2026,
@@ -13221,7 +13221,7 @@
       "Pilote USB"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Inkoranabuhanga yihariye ya",
+    "definition_kin": "Inkoranabuhanga yihariye ya mudasobwa ikenerwa mu ikoreshwa rya USB, yaba ari umugozi wayo, fulashi cyangwa urwinjiriro rwayo.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 144,
     "source_year": 2026,
@@ -13436,7 +13436,7 @@
       "Invite de commandes"
     ],
     "domain": "Inkoranabuhanga rya mudasobwa.",
-    "definition_kin": "Uruhurirane rw’amategeko rutuma haboneka amakuru",
+    "definition_kin": "Uruhurirane rw’amategeko rutuma haboneka amakuru asesenguye ku gikoresho, ku nkoranabuhanga no ku miterere rusange y’urwungano.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 146,
     "source_year": 2026,
@@ -13475,7 +13475,7 @@
       "Lettrine"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Aho inyuguti ya mbere y'igika cya mbere yagutse, ikajya mu mirongo myinshi y'inyandiko cyangwa interuro nke za mbere. Inyumvisho (inyûmviisho)",
+    "definition_kin": "Aho inyuguti ya mbere y'igika cya mbere yagutse, ikajya mu mirongo myinshi y'inyandiko cyangwa interuro nke za mbere.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 147,
     "source_year": 2026,
@@ -13648,7 +13648,7 @@
       "Lien de contrôle"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Amategeko abiri cyangwa menshi ya sisitemu ahurije hamwe, bikaba ibiyigize bigufasha",
+    "definition_kin": "Amategeko abiri cyangwa menshi ya sisitemu ahurije hamwe, bikaba ibiyigize bigufasha guhuza igenzura ry’ibishushanyo bitandukanye bikorera ahantu hamwe cyangwa mu rundi rusobe rwihariye.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 148,
     "source_year": 2026,
@@ -13826,7 +13826,7 @@
       "Alias"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Imiterere",
+    "definition_kin": "Imiterere igaraza aho amakuru ari mu mbikamakuru, hakagerwa umuntu anyuze ku mazina bimenyetso muri gahunda.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 150,
     "source_year": 2026,
@@ -14340,7 +14340,7 @@
       "Protection des données"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Ikoreshwa ry’uburyo bw’ubuyobozi, bwa tekiniki, n’ubw’ubugenge bihwitse kugira ngo twirinde itangazwa, ihindurwa, n’iyangizwa",
+    "definition_kin": "Ikoreshwa ry’uburyo bw’ubuyobozi, bwa tekiniki, n’ubw’ubugenge bihwitse kugira ngo twirinde itangazwa, ihindurwa, n’iyangizwa ry’amakuru ryaba rigambiriwe cyangwa bibaye ku bw’impanuka kandi nta burenganzira.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 154,
     "source_year": 2026,
@@ -14475,7 +14475,7 @@
       "Horloge"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Igikoresho mbaragihe cyifashisha ibuye ry’isarabwayi",
+    "definition_kin": "Igikoresho mbaragihe cyifashisha ibuye ry’isarabwayi kugira ngo gihagurutse inshobozamudasobwa kiyiha imiraba nyamujyo ku buryo bw’amashusho.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 155,
     "source_year": 2026,
@@ -15344,7 +15344,7 @@
       "terminal"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Igikoresho koranabuhanga, akenshi kiba ari indebero cyangwa mwandikisho, gifasha mu kwinjiza amakuru no kwakira ibisubizo bivuye mu rwungano koranabuhanga remezo ruri kure (mudasobwa remezo cyangwa mugabuzi), kikaba ari",
+    "definition_kin": "Igikoresho koranabuhanga, akenshi kiba ari indebero cyangwa mwandikisho, gifasha mu kwinjiza amakuru no kwakira ibisubizo bivuye mu rwungano koranabuhanga remezo ruri kure (mudasobwa remezo cyangwa mugabuzi), kikaba ari uruganiriro rw’ukoresha mudasobwa kandi akenshi ntikibagifite ububasha bwo gusesengura amakuru.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 164,
     "source_year": 2026,
@@ -15597,7 +15597,7 @@
       "Société Microsoft"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "isosiyete mpuzamahanga yo muri Amerika itanga serivise zo kubara ibicu, imikino yo kuri videwo, ibyuma bya mudasobwa",
+    "definition_kin": "isosiyete mpuzamahanga yo muri Amerika itanga serivise zo kubara ibicu, imikino yo kuri videwo, ibyuma bya mudasobwa n’udukino twa videwo, moteri zishakisha, n’izindi serivisi zo ku murongo.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 166,
     "source_year": 2026,
@@ -15712,7 +15712,7 @@
       "Navigation"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Igikorwa cyo gufungura ingingo",
+    "definition_kin": "Igikorwa cyo gufungura ingingo z’ibikorwa bya mudasobwa ukazogoga uhereye ku ngingo hagurutsa, ugafungura gahunda nkoranabuhanga cyangwa ukagaragaza amafishiye mu nshakisha ya Windows.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 167,
     "source_year": 2026,
@@ -15909,7 +15909,7 @@
       "Reconnaissance d'objets"
     ],
     "domain": "Ubwenge buhangano.",
-    "definition_kin": "Tekiniki y’ibona rya mudasobwa ituma hatahurwa ibintu mu mashusho asanzwe cyangwa mu mashusho ayega, bishingiye ku gushyira mu matsinda",
+    "definition_kin": "Tekiniki y’ibona rya mudasobwa ituma hatahurwa ibintu mu mashusho asanzwe cyangwa mu mashusho ayega, bishingiye ku gushyira mu matsinda ibintu cyangwa se ibikorwa n’imirimo hashingiwe ku ngero z’iyiga hakoreshejwe ibona rya mudasobwa.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 169,
     "source_year": 2026,
@@ -16023,7 +16023,7 @@
       "Perte de paquets"
     ],
     "domain": "Itumanaho koranabuhanga.",
-    "definition_kin": "Igihe udupaki tumwe na tumwe tw’amakuru twoherejwe mu muyoboro w’itumanaho tutagera aho twagombaga kugera, bikaba bikunze guterwa no kuzura k’umuyoboro, ikibazo",
+    "definition_kin": "Igihe udupaki tumwe na tumwe tw’amakuru twoherejwe mu muyoboro w’itumanaho tutagera aho twagombaga kugera, bikaba bikunze guterwa no kuzura k’umuyoboro, ikibazo cy’itumanaho ridahagije, ibikoresho bifite ikibazo cyangwa amakosa mu kohereza amakuru.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 170,
     "source_year": 2026,
@@ -16330,7 +16330,7 @@
       "Média sur internet"
     ],
     "domain": "Isakazamakuru.",
-    "definition_kin": "Uburyo bw’ikwirakwizamakuru burimo buri nkuru umuntu abona biciye ku rubuga rwa murandasi, harimo imbuga nkoranyambaga, buri cyanditswe gishobora gutangazwa nk’inkuru, bityo ba nyiri ibinyamakuru mu ikoranabuhanga bagombye kugenzura ibyinjira mu mbuga zabo. Itangazamashusho (itaangaazamashusho).",
+    "definition_kin": "Uburyo bw’ikwirakwizamakuru burimo buri nkuru umuntu abona biciye ku rubuga rwa murandasi, harimo imbuga nkoranyambaga, buri cyanditswe gishobora gutangazwa nk’inkuru, bityo ba nyiri ibinyamakuru mu ikoranabuhanga bagombye kugenzura ibyinjira mu mbuga zabo.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 173,
     "source_year": 2026,
@@ -16388,7 +16388,7 @@
       "Commande"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Ibwiriza ryihariye rihabwa",
+    "definition_kin": "Ibwiriza ryihariye rihabwa inkoranabuhanga kugira ngo hakorwe umurimo cyangwa igikorwa runaka.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 173,
     "source_year": 2026,
@@ -16627,7 +16627,7 @@
       "Classification binaire"
     ],
     "domain": "Ubwenge buhangano.",
-    "definition_kin": "Imbonezamibare yifashishwa mu gufasha mudasobwa kwigiraho,",
+    "definition_kin": "Imbonezamibare yifashishwa mu gufasha mudasobwa kwigiraho, igakoreshwa mu nzego nyinshi nko mu buvuzi, mu mari, ndetse no mu nkoranabuhanga zo kuri murandasi, itanga amakuru y’ingenzi nko gutahura ibyerekezo no kugenekereza ibizaba mu bihe biri imbere haherewe ku makuru nyamateka, hibandwa ku gushungura amakuru mu mpushya ebyiri zitandukanye akenshi bavuga ko rumwe ari ukuri n’urundi ko atari ukuri.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 175,
     "source_year": 2026,
@@ -16821,7 +16821,7 @@
       "tramage"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Inyangingo ya",
+    "definition_kin": "Inyangingo ya bayiti idasanzwe cyangwa itsinda rya biti z’inyongera ku mujyo w’amakuru kugira ngo herekanwe intangiro cyangwa impera y’icyiciro mu itumanaho koranabuhanga.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 177,
     "source_year": 2026,
@@ -17116,7 +17116,7 @@
       "prétraitement en traitement d’image"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Igikorwa cyo gufata cyangwa kwakira amashusho avuye ahantu hatandukanye hakoreshejwe",
+    "definition_kin": "Igikorwa cyo gufata cyangwa kwakira amashusho avuye ahantu hatandukanye hakoreshejwe ibikoresho nka kamera cyangwa sikaneri, kugira ngo ayo mashusho abikwe, atunganywe cyangwa asesengurwe na mudasobwa.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 180,
     "source_year": 2026,
@@ -17237,7 +17237,7 @@
       "Prescription électronique"
     ],
     "domain": "Itumanaho koranabuhanga.",
-    "definition_kin": "Uburyo",
+    "definition_kin": "Uburyo umuganga yandikira umurwayi we urupapuro rw’imiti yifashishije ikoranabuhanga akabyohereza kuri farumasi imwegereye.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 181,
     "source_year": 2026,
@@ -18388,7 +18388,7 @@
       "Enregistrement des données à caractère personnel"
     ],
     "domain": "Ikoranabuhanga ndangamuntu.",
-    "definition_kin": "Uburyo bwo kubika ibikorwa byakozwe mu itunganwa ry’amakuru bwite mu gihe runaka hagamijwe kubikurikirana no kubigenzura hifashishijwe uburyo koranabuhanga bwikoresha. Kubika mu(ri) (kubîika mu(rî)).",
+    "definition_kin": "Uburyo bwo kubika ibikorwa byakozwe mu itunganwa ry’amakuru bwite mu gihe runaka hagamijwe kubikurikirana no kubigenzura hifashishijwe uburyo koranabuhanga bwikoresha.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 192,
     "source_year": 2026,
@@ -18597,7 +18597,7 @@
       "Interception"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Kumva, gufata",
+    "definition_kin": "Kumva, gufata amajwi, gukurikirana cyangwa kugenzura ibikubiye mu biganiro, harimo gutanga ibigize amakuru, byaba ku buryo butaziguye, binyujijwe ku kwinjira muri mudasobwa cyangwa gukoresha urusobe rwa mudasobwa cyangwa ku buryo buziguye, hakoreshejwe ibikoresho koranabuhanga byagenewe kumviriza cyangwa gufata amajwi, mu gihe ikiganiro kiri gukorwa.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 193,
     "source_year": 2026,
@@ -19504,7 +19504,7 @@
       "client"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Igikoresho cy’ikoranabuhanga cya mudasobwa kibona",
+    "definition_kin": "Igikoresho cy’ikoranabuhanga cya mudasobwa kibona amakuru gikuye ku yindi mudasobwa yitwa ikigega cy’amakuru mu rwego rw’ibonezanzira hagati y’ikigega n’imashini ihabwa amakuru yo ku ihuzanzira koranabuhanga.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 201,
     "source_year": 2026,
@@ -20564,7 +20564,7 @@
       "PowerPoint"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Inkoranabuhanga yakorewe gutangaza amashusho cyangwa ibishushanyo ku buryo bw’amapaji yihariye bita amafoto ntayega. Porogaramu ya Kitikonegiti (porogaraâmu ya kitîkonegîti)",
+    "definition_kin": "Inkoranabuhanga yakorewe gutangaza amashusho cyangwa ibishushanyo ku buryo bw’amapaji yihariye bita amafoto ntayega.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 212,
     "source_year": 2026,
@@ -20681,7 +20681,7 @@
       "Service de radiodiffusion"
     ],
     "domain": "Isakazamakuru.",
-    "definition_kin": "Uburyo bwo kugeza amakuru kuri rubanda hakoreshejwe amajwi cyangwa amajwi n’amashusho ku gice cy’abantu",
+    "definition_kin": "Uburyo bwo kugeza amakuru kuri rubanda hakoreshejwe amajwi cyangwa amajwi n’amashusho ku gice cy’abantu runaka cyangwa ku bafatabuguzi ba serivisi iyi n’iyi cyangwa ku ngeri runaka za serivisi.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 213,
     "source_year": 2026,
@@ -21209,7 +21209,7 @@
       "mémoire tampon"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Ahantu ho gushyira amakuru y’igihe gito hagakoreshwa mu kugabanya ubucucike bw’amakuru",
+    "definition_kin": "Ahantu ho gushyira amakuru y’igihe gito hagakoreshwa mu kugabanya ubucucike bw’amakuru yoherezwa ku mivuduko itandukanye mu bikoresho cyangwa mu nzungano, bityo bigatuma iyoherezwa rigenda neza kandi nta kirogoya.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 219,
     "source_year": 2026,
@@ -21860,7 +21860,7 @@
       "Bande passante"
     ],
     "domain": "Ikoranabuhanga rya murandasi.",
-    "definition_kin": "Ingano nini y’amakuru ari mu gipimo cya bayiti mu isogonda ashobora koherezwa mu ihuzanzira mu gihe gito kigenwe, ari mu gipimo cya bayiti mu isogonda cyangwa mu gikubo cyayo nka megabayiti mu isogonda cyangwa jigabayiti mu isogonda,",
+    "definition_kin": "Ingano nini y’amakuru ari mu gipimo cya bayiti mu isogonda ashobora koherezwa mu ihuzanzira mu gihe gito kigenwe, ari mu gipimo cya bayiti mu isogonda cyangwa mu gikubo cyayo nka megabayiti mu isogonda cyangwa jigabayiti mu isogonda, twabigereranya n’uruhombo, uko umuyoboro ugira umurambararo munini ni ko hashobora gutambuka amakuru menshi.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 225,
     "source_year": 2026,
@@ -21998,7 +21998,7 @@
       "Message immédiat. NK. Itumanaho koranabuhanga"
     ],
     "domain": "Itumanaho koranabuhanga.",
-    "definition_kin": "Uburyo bwihuse kandi bw’ako kanya bwo kohereza no kwakira ubutumwa bwanditse hagati y'abantu babiri. Ubutumwa koranabuhanga (ubutumwâ kôranabûhaânga)",
+    "definition_kin": "Uburyo bwihuse kandi bw’ako kanya bwo kohereza no kwakira ubutumwa bwanditse hagati y'abantu babiri.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 227,
     "source_year": 2026,
@@ -22095,7 +22095,7 @@
       "Santé numérique"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Ikoranabuhanga ryifashishwa mu gusuzuma, kuvura",
+    "definition_kin": "Ikoranabuhanga ryifashishwa mu gusuzuma, kuvura abarwayi cyangwa se gutanga serivisi z’ubuzima zitandukanye hagamijwe kuzamura ubuzima bwiza bw’abantu.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 227,
     "source_year": 2026,
@@ -22305,7 +22305,7 @@
       "Résolution"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Ibyifashishwa by’ibanze mu gupima ubwiza amashusho, amafoto na videwo koranabuhanga, utunyangingo twansi ???? dusobanura ko ifoto iba igaragara neza",
+    "definition_kin": "Ibyifashishwa by’ibanze mu gupima ubwiza amashusho, amafoto na videwo koranabuhanga, utunyangingo twansi ???? dusobanura ko ifoto iba igaragara neza kurusha igihe ari duke, bityo ikirebwa kigatanga amakuru menshi kurusha iyo utunyangingo foto ari duto.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 229,
     "source_year": 2026,
@@ -22541,7 +22541,7 @@
       "Blocage"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Akabazo ka",
+    "definition_kin": "Akabazo ka mudasobwa gatuma itabasha gukora kandi bikaba bikemuka ari uko izimijwe.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 231,
     "source_year": 2026,
@@ -23930,7 +23930,7 @@
       "Sous réseau"
     ],
     "domain": "Ikoranabuhanga rya murandasi.",
-    "definition_kin": "Igice cy’ihuzanzira ryagutse,",
+    "definition_kin": "Igice cy’ihuzanzira ryagutse, gitanga amakuru ku itumanaho ku buryo buri gice kirangwa n’umubare kandi kigakora mu buryo bwigenga.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 245,
     "source_year": 2026,
@@ -24107,7 +24107,7 @@
       "Musique informatique"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Ikoreshwa ry’ikoranabuhanga mu ikoranabuhanga ry’amakuru mu guhanga, gufata amajwi, gutunganya, kubika, gusakaza no kumva umuziki hifashishijwe mudasobwa, porogaramu n’ibikoresho koranabuhanga. Umuzindaro (umuziindaaro) Loud speaker; multimedia speaker.",
+    "definition_kin": "Ikoreshwa ry’ikoranabuhanga mu ikoranabuhanga ry’amakuru mu guhanga, gufata amajwi, gutunganya, kubika, gusakaza no kumva umuziki hifashishijwe mudasobwa, porogaramu n’ibikoresho koranabuhanga.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 248,
     "source_year": 2026,
@@ -24518,7 +24518,7 @@
       "Limite de l’image"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Umuzenguruko uboneka ku buso bw’ishusho, ukagaragaza ihinduka ry’ingirangingo foto z’ikintu zikagitandukanya n’ikindi. Urubuga 2.0 (urubûga 2.0).",
+    "definition_kin": "Umuzenguruko uboneka ku buso bw’ishusho, ukagaragaza ihinduka ry’ingirangingo foto z’ikintu zikagitandukanya n’ikindi.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 251,
     "source_year": 2026,
@@ -24670,7 +24670,7 @@
       "Facebook"
     ],
     "domain": "Isakazamakuru.",
-    "definition_kin": "Urubuga nkoranyambaga",
+    "definition_kin": "Urubuga nkoranyambaga rwifashisha murandasi, rukomeye cyane ku isi rwatangiye mu wa 2004 rukaba rufasha abantu gukora no kugeza ku bandi inkuru, amafoto, amavidewo ku buryo abaruhuriyeho bose babibona. Urubaho ashobora kugira paji kuri rwo yandikaho ibyo ashaka ko abanda basoma. Abarukoresha bashobora kuruhuriraho mu itsinda ryarwo.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 252,
     "source_year": 2026,
@@ -25114,7 +25114,7 @@
       "Modèle"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Inyandiko iteguye nk'ibaruwa",
+    "definition_kin": "Inyandiko iteguye nk'ibaruwa cyangwa indi nyandiko iyo ariyo yose, yorohereza ushaka kugira amakuru yongeraho cyangwa asimbuzamo mu gihe ari inyandiko ishobora koherezwa kenshi.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 256,
     "source_year": 2026,
@@ -25687,7 +25687,7 @@
       "pavé numérique"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Igikoresho cyo kwinjizamo kigufasha kwinjiza",
+    "definition_kin": "Igikoresho cyo kwinjizamo kigufasha kwinjiza amakuru kuri mudasobwa yawe igendanwa, mudasobwa yo ku meza, telefoni igendanwa cyangwa tabuleti ukanze utubuto.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 262,
     "source_year": 2026,
@@ -26635,7 +26635,7 @@
       "Cheval de Troie"
     ],
     "domain": "Ikoranabuhanga rya mudasobwa.",
-    "definition_kin": "Inkoranabuhanga yangiza ihenda",
+    "definition_kin": "Inkoranabuhanga yangiza ihenda ubwenge abakoresha mudasobwa ikababeshya ko ari gahunda ko ari inkoranabuhanga isanzwe ikabereka ibinyuranye n’ibyo igiye gukora.",
     "source_title": "Inkoranyamuga y'ikoranabuhanga",
     "source_page": 272,
     "source_year": 2026,
