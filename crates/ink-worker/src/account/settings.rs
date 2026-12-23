@@ -4,7 +4,7 @@
 //! | Setting | Kind | Meaning |
 //! | --- | --- | --- |
 //! | `PUBLIC_ORIGIN` | variable | the only origin of the site; `https://` for sign-in |
-//! | `AUTH_MASTER_KEY` | secret | 64 hexadecimal digits; the key of the sign-in digests |
+//! | `AUTH_MASTER_KEY` | secret | 64 hexadecimal digits; the key of the sign-in digests and of the message form (`forms`) |
 //! | `APP_DEPLOYMENT` | variable | only `development` allows Mailpit; missing is production |
 //! | `EMAIL_FROM`, `EMAIL_FROM_NAME` | variables | the sender (`mail-delivery`) |
 //! | `ZEPTOMAIL_SEND_MAIL_TOKEN` | secret | the mail provider in production |
@@ -83,6 +83,21 @@ pub fn challenge_keys(var: &impl Fn(&str) -> Option<String>) -> Result<Challenge
         .and_then(|value| super::unhex::<32>(value.trim()))
         .ok_or(problem)?;
     ChallengeKeys::new(&master).map_err(|_| problem)
+}
+
+/// The keys of the message form (stamp and digests), from the same
+/// `AUTH_MASTER_KEY`: `forms` derives them with its own salt and labels,
+/// so no key equals a sign-in key. No new secret.
+///
+/// # Errors
+///
+/// It is missing or not 64 hexadecimal digits.
+pub fn form_keys(var: &impl Fn(&str) -> Option<String>) -> Result<forms::FormKeys, Problem> {
+    let problem = Problem(MASTER_KEY_VAR);
+    let master = var(MASTER_KEY_VAR)
+        .and_then(|value| super::unhex::<32>(value.trim()))
+        .ok_or(problem)?;
+    forms::FormKeys::new(&master).map_err(|_| problem)
 }
 
 /// The mail provider (`mail-delivery` selection rule, with the deployment
@@ -165,6 +180,11 @@ mod tests {
             assert!(matches!(found, Err(Problem("AUTH_MASTER_KEY"))), "{bad}");
         }
         assert!(challenge_keys(&vars(&[])).is_err());
+        assert!(form_keys(&vars(&[("AUTH_MASTER_KEY", KEY)])).is_ok());
+        for bad in ["", "abc", &KEY[1..]] {
+            let found = form_keys(&vars(&[("AUTH_MASTER_KEY", bad)]));
+            assert!(matches!(found, Err(Problem("AUTH_MASTER_KEY"))), "{bad}");
+        }
     }
 
     #[test]

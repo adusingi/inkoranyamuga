@@ -3,12 +3,9 @@
 
 /// The largest body of the sign-in, code, sign-out and key forms. The
 /// confirm form has the limit of `passwordless-auth`
-/// (`MAX_CONFIRM_FORM_BYTES`, also 4 KiB).
+/// (`MAX_CONFIRM_FORM_BYTES`, also 4 KiB); the message form has the limit
+/// of `forms` (`Form::max_body_bytes`).
 pub const MAX_FORM_BYTES: usize = 4 * 1024;
-
-/// The largest body of the contact form: the message of `mail-delivery`
-/// is at most 16 KiB too (`MAX_MESSAGE_BYTES`).
-pub const MAX_CONTACT_BYTES: usize = 16 * 1024;
 
 /// The pages that sign-in may return to (`next`). Any other value gives
 /// the first one.

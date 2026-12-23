@@ -161,6 +161,7 @@ pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Rc<Index>>) -> 
                 html(
                     &EntryPage {
                         layout,
+                        suggest_href: format!("{}/suggest", super::entry_path(entry.entry_id)),
                         entry,
                         source_pdf: SOURCE_PDF,
                     },

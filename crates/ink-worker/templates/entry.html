@@ -25,6 +25,7 @@
       <div class="fact"><dt>Source</dt><dd class="fact-source"><a href="{{ source_pdf }}" target="_blank" rel="noopener noreferrer" class="text-link">Inkoranyamuga y'ikoranabuhanga</a>, p.{{ page }}{% if let Some(year) = entry.source_year %} ({{ year }}){% endif %}</dd></div>
       {% endif -%}
     </dl>
+    <a href="{{ suggest_href }}" class="button-outline suggest-link">Suggest a correction</a>
   </div>
 </main>
 {% endblock %}

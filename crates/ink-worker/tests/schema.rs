@@ -113,7 +113,10 @@ fn migration_0006_is_the_schema_of_forms_unchanged() {
     let migration = include_str!("../migrations/0006_form_sends.sql");
     assert!(migration.ends_with(forms::sql::SCHEMA));
     let head = &migration[..migration.len() - forms::sql::SCHEMA.len()];
-    assert!(!head.trim().is_empty(), "a comment says where the text comes from");
+    assert!(
+        !head.trim().is_empty(),
+        "a comment says where the text comes from"
+    );
     assert!(head.lines().all(|line| line.starts_with("-- ")), "{head}");
 }
 

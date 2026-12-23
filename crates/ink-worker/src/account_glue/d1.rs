@@ -1,5 +1,6 @@
 //! The D1 adapter for the statements of `passwordless_auth::sql`,
-//! `api_tokens::sql` and `account::contact_limit` (their READMEs, "Use it in a Worker with D1"). Each
+//! `api_tokens::sql` and `forms::sql` (their READMEs, "Use it in a Worker
+//! with D1"), and the prune of `account::contact_sends`. Each
 //! statement is one atomic unit and each batch is one D1 `batch` (one
 //! transaction); nothing else is atomic. Errors never hold a value.
 
@@ -58,18 +59,37 @@ impl Bind for api_tokens::sql::Statement<'_> {
     }
 }
 
-impl Bind for crate::account::contact_limit::Statement<'_> {
+impl Bind for forms::sql::Statement {
     fn sql(&self) -> &'static str {
-        crate::account::contact_limit::Statement::sql(self)
+        forms::sql::Statement::sql(self)
     }
 
     fn values(&self) -> Vec<JsValue> {
-        use crate::account::contact_limit::Param;
-        let value = |v: &Param<'_>| match *v {
-            Param::Integer(n) => number(n),
-            Param::Blob(bytes) => Uint8Array::from(&bytes[..]).into(),
+        use forms::sql::Value;
+        let value = |v: &Value| match v {
+            Value::Integer(n) => number(*n),
+            Value::Text(text) => JsValue::from_str(text),
+            Value::Blob(bytes) => Uint8Array::from(&bytes[..]).into(),
         };
         self.params().iter().map(value).collect()
+    }
+}
+
+/// A statement of this Worker: its SQL and its parameters (integers only).
+pub(crate) struct Plain {
+    /// The SQL text.
+    pub sql: &'static str,
+    /// The parameters in the order of `?1`, `?2`, …
+    pub params: Vec<i64>,
+}
+
+impl Bind for Plain {
+    fn sql(&self) -> &'static str {
+        self.sql
+    }
+
+    fn values(&self) -> Vec<JsValue> {
+        self.params.iter().map(|n| number(*n)).collect()
     }
 }
 

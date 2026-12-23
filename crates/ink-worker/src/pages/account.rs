@@ -1,5 +1,5 @@
 //! The pages of sign-in (`crate::account`), in the frame of the site
-//! (the key page: `keys_view.rs`; the contact page: `contact_view.rs`).
+//! (the key page: `keys_view.rs`; the message pages: `message_view.rs`).
 //! Every answer of an account path gets `no-store` and
 //! `Referrer-Policy: strict-origin` ([`finish`]): a `Referer` is only the
 //! origin, so the address of the confirm page, which holds the link
@@ -196,6 +196,12 @@ pub fn see_other() -> PageReply {
 /// it), and of a storage error.
 pub fn server_error(origin: &str, path: &str) -> PageReply {
     error_page(500, origin, path)
+}
+
+/// The 404 page of today, for a correction page of an id that the
+/// dictionary does not have.
+pub fn not_found(origin: &str, path: &str) -> PageReply {
+    error_page(404, origin, path)
 }
 
 /// The 405 page of an account path, with its own `Allow`.
