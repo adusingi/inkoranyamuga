@@ -2,7 +2,7 @@
 type: Reference
 title: ink-worker web pages
 description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, the Entry ID and its copy button, the correction page of an entry, themes, fonts, security headers) and every place where they differ from the pages of the old app (tag nextjs-final), with the reason.
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T10:40:13+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T13:46:15+09:00" }
 ---
 
 # ink-worker web pages

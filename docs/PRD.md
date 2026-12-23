@@ -2,7 +2,7 @@
 type: Spec
 title: PRD — Inkoranyamuga Online Dictionary
 description: Product requirements for the searchable Kinyarwanda IT terminology dictionary and its REST API.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T09:57:56+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T13:46:15+09:00" }
 ---
 
 # PRD.md — Inkoranyamuga Online Dictionary
