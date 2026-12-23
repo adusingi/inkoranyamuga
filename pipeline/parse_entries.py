@@ -1,220 +1,159 @@
 #!/usr/bin/env python3
+"""Parse the text of the RCHA book into the entries of `data/dictionary.json`.
+
+The page rule (`page_rule.py`) finds the entries and all their fields except
+the definition. The definition comes from the body of the book, the cleaned
+pages as one text (`definitions.py`). Entry IDs are public addresses: each
+entry gets the ID of the same entry in the registry (the committed
+`data/dictionary.json`), and the parser stops with an error when an entry of
+the registry is not found, when a field other than the definition differs,
+or when it finds an entry that has no ID.
+"""
+
 from __future__ import annotations
 
 import argparse
-import csv
+import bisect
 import json
-import re
-from dataclasses import dataclass
+import sys
+from collections import deque
 from pathlib import Path
+from typing import Any
 
-LABELS = ("HI", "Eng", "Fr", "Fra", "NK", "SH")
-HEADER_PATTERNS = (
-    "INKORANYAMUGA Y’IKORANABUHANGA",
-    "INKORANYAMUGA Y'IKORANABUHANGA",
-)
+from book_entries import book_entries
+from book_text import Body, clean_pages, join_pages, last_title_page
+from definitions import fault, read_definition
+from entry_files import FIELDS, write_csv, write_json
+from page_rule import PageEntry, page_entries
 
-ENTRY_START_RE = re.compile(
-    r"(?P<head>[A-ZÀ-ÖØ-Þ][^().\n:]{1,140}?)\s*\((?P<pron>[^)]+)\)\.\s*"
-)
-
-
-@dataclass
-class Entry:
-    entry_id: str
-    headword_kin: str
-    pronunciation_kin: str
-    synonym_kin: str
-    english_terms: list[str]
-    french_terms: list[str]
-    domain: str
-    definition_kin: str
-    source_title: str
-    source_page: int
-    source_year: int
-    review_status: str
-    notes: str
-
-    def as_json(self) -> dict:
-        return {
-            "entry_id": self.entry_id,
-            "headword_kin": self.headword_kin,
-            "pronunciation_kin": self.pronunciation_kin,
-            "synonym_kin": self.synonym_kin,
-            "english_terms": self.english_terms,
-            "french_terms": self.french_terms,
-            "domain": self.domain,
-            "definition_kin": self.definition_kin,
-            "source_title": self.source_title,
-            "source_page": self.source_page,
-            "source_year": self.source_year,
-            "review_status": self.review_status,
-            "notes": self.notes,
-        }
-
-    def as_csv(self) -> dict:
-        return {
-            "entry_id": self.entry_id,
-            "headword_kin": self.headword_kin,
-            "pronunciation_kin": self.pronunciation_kin,
-            "synonym_kin": self.synonym_kin,
-            "english_terms": " | ".join(self.english_terms),
-            "french_terms": " | ".join(self.french_terms),
-            "domain": self.domain,
-            "definition_kin": self.definition_kin,
-            "source_title": self.source_title,
-            "source_page": self.source_page,
-            "source_year": self.source_year,
-            "review_status": self.review_status,
-            "notes": self.notes,
-        }
+Record = dict[str, Any]
+Key = tuple[int, str, str, tuple[str, ...], str]
 
 
-def normalize_space(text: str) -> str:
-    return re.sub(r"\s+", " ", text).strip()
+class ParseError(Exception):
+    """The parse does not give the entries of the registry."""
 
 
-def is_page_number_line(line: str) -> bool:
-    stripped = line.strip()
-    if not stripped:
-        return False
-    if re.fullmatch(r"\d+", stripped):
-        return True
-    if re.fullmatch(r"[ivxlcdmIVXLCDM]+", stripped):
-        return True
-    if re.fullmatch(r"[A-Z]", stripped):
-        return True
-    return False
+def _key(page: int, headword: str, pron: str, english: list[str], domain: str) -> Key:
+    return (page, headword, pron, tuple(english), domain)
 
 
-def clean_page(page_text: str) -> str:
-    page_text = page_text.replace("\u00ad", "")
-    kept_lines: list[str] = []
-    for raw in page_text.splitlines():
-        line = raw.strip()
-        if not line:
-            continue
-        if line in HEADER_PATTERNS:
-            continue
-        if is_page_number_line(line):
-            continue
-        kept_lines.append(line)
-    return normalize_space(" ".join(kept_lines))
+def _registry_key(entry: Record) -> Key:
+    return _key(
+        entry["source_page"],
+        entry["headword_kin"],
+        entry["pronunciation_kin"],
+        entry["english_terms"],
+        entry["domain"],
+    )
 
 
-def split_terms(text: str) -> list[str]:
-    if not text:
-        return []
-    terms = [normalize_space(part.strip(" .")) for part in text.split(";")]
-    return [term for term in terms if term]
+def find_body(pages: list[str], found: list[PageEntry], last_page: int) -> Body:
+    """The pages from the first entry of the page rule to `last_page`, the
+    last page with the title of the book: the introduction and the back cover
+    stay out."""
+    if not found:
+        raise ParseError("the page rule finds no entry")
+    return join_pages(pages, found[0].page, last_page)
 
 
-def extract_label(segment: str, label_pattern: str) -> str:
-    labels_alt = "|".join(LABELS)
-    pattern = rf"(?:{label_pattern})\s*:\s*(.*?)\s*(?=(?:{labels_alt})\s*:|$)"
-    match = re.search(pattern, segment, flags=re.IGNORECASE)
-    return normalize_space(match.group(1)) if match else ""
+def _record(entry_id: str, entry: PageEntry, definition: str) -> Record:
+    return {
+        "entry_id": entry_id,
+        "headword_kin": entry.headword,
+        "pronunciation_kin": entry.pronunciation,
+        "synonym_kin": entry.synonym,
+        "english_terms": entry.english_terms,
+        "french_terms": entry.french_terms,
+        "domain": entry.domain,
+        "definition_kin": definition,
+        "source_title": "Inkoranyamuga y'ikoranabuhanga",
+        "source_page": entry.page,
+        "source_year": 2026,
+        "review_status": "auto_parsed",
+        "notes": "",
+    }
 
 
-def parse_entries(text: str) -> list[Entry]:
-    pages = text.split("\f")
-    records: list[Entry] = []
-    counter = 1
+def parse(text: str, registry: list[Record]) -> tuple[list[Record], list[Record], list[Record]]:
+    """The entries in the order of the registry, the changed definitions, and
+    the entries of the book that the page rule does not find."""
+    pages = clean_pages(text)
+    found = [e for n, page in enumerate(pages, start=1) for e in page_entries(page, n)]
+    body = find_body(pages, found, last_title_page(text))
+    starts_of = book_entries(body.text)
+    starts = [b.start for b in starts_of]
 
-    for page_index, raw_page in enumerate(pages, start=1):
-        cleaned = clean_page(raw_page)
-        if "Eng:" not in cleaned or "NK:" not in cleaned:
-            continue
+    # The book has some entries twice: the n-th entry of the registry with a
+    # key matches the n-th entry of the parse with that key.
+    by_key: dict[Key, deque[PageEntry]] = {}
+    for e in found:
+        key = _key(e.page, e.headword, e.pronunciation, e.english_terms, e.domain)
+        by_key.setdefault(key, deque()).append(e)
 
-        starts = list(ENTRY_START_RE.finditer(cleaned))
-        if not starts:
-            continue
-
-        for idx, match in enumerate(starts):
-            start_pos = match.start()
-            end_pos = starts[idx + 1].start() if idx + 1 < len(starts) else len(cleaned)
-            segment = cleaned[start_pos:end_pos].strip()
-
-            # A valid entry must have at least English term, domain, and definition labels.
-            if not all(label + ":" in segment for label in ("Eng", "NK", "SH")):
-                continue
-
-            headword = normalize_space(match.group("head"))
-            pronunciation = normalize_space(match.group("pron"))
-            synonym = extract_label(segment, "HI")
-            english_terms = split_terms(extract_label(segment, "Eng"))
-            french_terms = split_terms(extract_label(segment, "Fr(?:a)?"))
-            domain = extract_label(segment, "NK")
-            definition = extract_label(segment, "SH")
-
-            if not headword or not english_terms or not domain or not definition:
-                continue
-
-            entry = Entry(
-                entry_id=f"rcha-it-{counter:06d}",
-                headword_kin=headword,
-                pronunciation_kin=pronunciation,
-                synonym_kin=synonym,
-                english_terms=english_terms,
-                french_terms=french_terms,
-                domain=domain,
-                definition_kin=definition,
-                source_title="Inkoranyamuga y'ikoranabuhanga",
-                source_page=page_index,
-                source_year=2026,
-                review_status="auto_parsed",
-                notes="",
+    records: list[Record] = []
+    changes: list[Record] = []
+    covered: set[int] = set()
+    for old in registry:
+        same = by_key.get(_registry_key(old))
+        if not same:
+            raise ParseError(f"{old['entry_id']} ({old['headword_kin']}) is not found")
+        entry = same.popleft()
+        start = body.offset(entry.page, entry.definition_start)
+        definition = read_definition(body, start, starts)
+        # The book entry that holds this definition.
+        covered.add(bisect.bisect_right(starts, start) - 1)
+        record = _record(old["entry_id"], entry, definition.text)
+        for field in FIELDS:
+            if field != "definition_kin" and record[field] != old[field]:
+                raise ParseError(f"{old['entry_id']}: {field} differs from the registry")
+        if definition.text != old["definition_kin"]:
+            changes.append(
+                {
+                    "entry_id": old["entry_id"],
+                    "fault": fault(old["definition_kin"], definition, body),
+                    "old": old["definition_kin"],
+                    "new": definition.text,
+                }
             )
-            records.append(entry)
-            counter += 1
+        records.append(record)
 
-    return records
-
-
-def write_json(path: Path, entries: list[Entry]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    payload = [entry.as_json() for entry in entries]
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-
-
-def write_csv(path: Path, entries: list[Entry]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fieldnames = [
-        "entry_id",
-        "headword_kin",
-        "pronunciation_kin",
-        "synonym_kin",
-        "english_terms",
-        "french_terms",
-        "domain",
-        "definition_kin",
-        "source_title",
-        "source_page",
-        "source_year",
-        "review_status",
-        "notes",
+    extra = [e for same in by_key.values() for e in same]
+    if extra:
+        names = ", ".join(f"{e.headword} (page {e.page})" for e in extra[:5])
+        raise ParseError(f"{len(extra)} entries have no Entry ID: {names}")
+    lost = [
+        {"source_page": body.page_at(b.start), "headword": b.headword, "english": b.english}
+        for i, b in enumerate(starts_of)
+        if i not in covered
     ]
-    with path.open("w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
-        writer.writeheader()
-        for entry in entries:
-            writer.writerow(entry.as_csv())
+    return records, changes, lost
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Parse RCHA IT dictionary PDF text into structured data.")
-    parser.add_argument("--input", required=True, help="Path to pdftotext output file")
+    parser = argparse.ArgumentParser(description="Parse the RCHA IT dictionary text into data/dictionary.json.")
+    parser.add_argument("--input", required=True, help="Path to the pdftotext output")
+    parser.add_argument("--registry", required=True, help="The committed entries that give the Entry IDs")
     parser.add_argument("--json-output", required=True, help="Output JSON path")
     parser.add_argument("--csv-output", required=True, help="Output CSV path")
+    parser.add_argument("--report-dir", required=True, help="Folder for the changed and lost entries")
     args = parser.parse_args()
 
     text = Path(args.input).read_text(encoding="utf-8", errors="replace")
-    entries = parse_entries(text)
-    write_json(Path(args.json_output), entries)
-    write_csv(Path(args.csv_output), entries)
-    print(f"Parsed entries: {len(entries)}")
+    registry = json.loads(Path(args.registry).read_text(encoding="utf-8"))
+    try:
+        records, changes, lost = parse(text, registry)
+    except ParseError as error:
+        sys.exit(f"error: {error}")
+    write_json(Path(args.json_output), records)
+    write_csv(Path(args.csv_output), records)
+    report = Path(args.report_dir)
+    write_json(report / "changed_definitions.json", changes)
+    write_json(report / "lost_entries.json", lost)
+    print(f"Parsed entries: {len(records)}")
+    print(f"Changed definitions: {len(changes)} ({report / 'changed_definitions.json'})")
+    print(f"Book entries that the page rule does not find: {len(lost)} ({report / 'lost_entries.json'})")
     print(f"JSON output: {args.json_output}")
-    print(f"CSV output: {args.csv_output}")
 
 
 if __name__ == "__main__":

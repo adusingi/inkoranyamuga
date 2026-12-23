@@ -18,5 +18,8 @@ npm-debug.log*
 # pipeline output; data/dictionary.json is committed
 /pipeline/build/
 
+# Python
+__pycache__/
+
 # Rust
 /target/

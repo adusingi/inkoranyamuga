@@ -26,6 +26,7 @@ description: Map, tickets and log for the move of Inkoranyamuga to Rust on Cloud
 * [14 — Tools for agents that translate, teach and write](tickets/14-agent-tools.md) - Find the official terms in a text, check a translation, and suggest terms while a person types, on every agent interface.
 * [15 — A clear guide](tickets/15-guide.md) - Seven numbered pages, from the first search to an agent that translates, teaches or suggests terms.
 * [16 — Other agents call the dictionary with A2A](tickets/16-a2a.md) - The kit goes to v0.6.0, and the seven tools answer A2A messages at /a2a.
+* [17 — Complete definitions](tickets/17-cut-definitions.md) - About 80 definitions that stop at a page end, or run into the next entry, become the full text of the book.
 
 ## Reviews
 
