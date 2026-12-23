@@ -2,7 +2,7 @@
 type: Reference
 title: ink-worker web pages
 description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, the Entry ID and its copy button, the correction page of an entry, themes, fonts, security headers) and every place where they differ from the pages of the old app (tag nextjs-final), with the reason.
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T10:40:13+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T13:46:15+09:00" }
 ---
 
 # ink-worker web pages
@@ -84,6 +84,11 @@ subdomains).
 
 ## Search
 
+- **Order**: the entries that have exactly the typed text as headword,
+  synonym, English term or French term come first, then the other results
+  by similarity (`ink_core::Order::ExactFirst`, ticket 11). `/` and
+  `/results` give this order; the JSON routes `/api/internal/terms` and
+  `/api/terms` keep the order of the old app.
 - **With JavaScript** (`public/assets/js/search.js`): a search starts
   250 ms after the last keystroke; a letter, a page, a domain or Enter
   starts it at once. A new search aborts the old request, and only the

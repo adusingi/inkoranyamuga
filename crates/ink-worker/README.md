@@ -166,7 +166,9 @@ request. `tests/schema.rs` keeps the key migration equal to the schema of
 `api-tokens` and each level equal to its binding. `e2e-agent.sh` also
 sends six methods to each agent path (never an HTML page), 300 page
 requests of one client (then the HTML 429 page on `/` and `/results`),
-and 310 static files (not counted): 77 checks, 2 without `PUBLIC_ORIGIN`,
+and 310 static files (not counted), and the order of a search for
+"password" on the page, `/api/v1`, MCP and `/api/terms` (ticket 11): 81
+checks, 2 without `PUBLIC_ORIGIN`,
 1 on the log, then `smoke.sh` in both modes. `npm run test:browser` needs
 Chromium for Playwright once: `npx playwright install chromium`.
 

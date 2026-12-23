@@ -2,7 +2,7 @@
 type: Spec
 title: PRD — Inkoranyamuga Online Dictionary
 description: Product requirements for the searchable Kinyarwanda IT terminology dictionary and its REST API.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T09:57:56+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T13:46:15+09:00" }
 ---
 
 # PRD.md — Inkoranyamuga Online Dictionary
@@ -98,6 +98,7 @@ A publicly accessible trilingual search interface backed by a REST API and agent
 - Single search box on the homepage
 - Searches `headword_kin`, `english_terms`, and `french_terms` simultaneously with trigram similarity (the rules of PostgreSQL `pg_trgm`, in Rust)
 - `headword_kin` weighted highest in ranking
+- An entry that has exactly the typed text as its headword, synonym, English term or French term comes first (case, extra spaces and the form of the apostrophe do not count); the other results follow by score. The old routes `/api/terms` and `/api/internal/terms` keep the order of the old app.
 - Minimum similarity threshold to filter noise
 - Domain dropdown filter (normalized domain names)
 - Paginated results (default 20 per page)

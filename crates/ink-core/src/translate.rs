@@ -14,7 +14,7 @@ use crate::view::EntryView;
 /// The quote characters that one term can have in several forms: the ASCII
 /// apostrophe and the forms that `normalizeQuotes` of `scripts/seed.ts`
 /// replaces. The key writes all of them as `’`.
-const QUOTES: [char; 7] = ['\'', '‘', '’', '‚', '‛', '`', '´'];
+pub(crate) const QUOTES: [char; 7] = ['\'', '‘', '’', '‚', '‛', '`', '´'];
 
 /// The characters of [`term_key`], without allocation.
 fn key_chars(term: &str) -> impl Iterator<Item = char> + '_ {
@@ -31,6 +31,12 @@ fn key_chars(term: &str) -> impl Iterator<Item = char> + '_ {
 /// white space as one space, each quote as `’`.
 pub(crate) fn term_key(term: &str) -> String {
     key_chars(term).collect()
+}
+
+/// True when `term` has the key `key` (a [`term_key`]): the one meaning
+/// of "exact" for `translate` and for [`crate::Order::ExactFirst`].
+pub(crate) fn has_key(term: &str, key: &str) -> bool {
+    key_chars(term).eq(key.chars())
 }
 
 /// The string numbers of the terms of each entry: `(k, entry position)`.
@@ -104,7 +110,7 @@ impl Index {
         let start = order.partition_point(|&k| key_of(k).lt(key.chars()));
         let mut found: Vec<EntryView<'_>> = Vec::new();
         for &k in order.get(start..).unwrap_or_default() {
-            if !key_of(k).eq(key.chars()) {
+            if !has_key(self.string(k), &key) {
                 break;
             }
             let Some(entry) = self.entry(self.entry_of(k)) else {

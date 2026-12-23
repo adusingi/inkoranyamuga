@@ -1,9 +1,11 @@
 //! `search()` of `src/lib/search.ts`: trigram search, letter browse, domain
 //! filter, pages and totals.
 
+use crate::exact::Candidates;
 use crate::index::Index;
 use crate::text::{browse_letter, js_trim};
-use crate::trigram::trigrams;
+use crate::translate::term_key;
+use crate::trigram::{ratio, shared_of, trigrams};
 use crate::view::EntryView;
 
 /// `MIN_SIMILARITY` of `search.ts`. PostgreSQL compares `similarity()`
@@ -17,8 +19,23 @@ pub const DEFAULT_LIMIT: u32 = 20;
 /// The largest page size of `search.ts`; a larger `limit` is reduced to it.
 pub const MAX_LIMIT: u32 = 100;
 
+/// The order of the results of a query. The caller always names it:
+/// [`SearchOptions`] has no default.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Order {
+    /// By score (highest first), then headword: the order of PostgreSQL,
+    /// which the routes of the old app (`/api/terms`) keep.
+    Similarity,
+    /// First the entries that have exactly the query as their headword,
+    /// synonym, English term or French term, then all other entries in the
+    /// order of [`Order::Similarity`]; in both groups by score, then
+    /// headword. "Exactly" has the meaning of [`Index::translate`]. An exact
+    /// entry is a result also when its score is low or 0.
+    ExactFirst,
+}
+
 /// The options of a search; `None` means the default of `search.ts`.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy)]
 pub struct SearchOptions<'a> {
     /// Exact domain name; blank means all domains.
     pub domain: Option<&'a str>,
@@ -28,6 +45,22 @@ pub struct SearchOptions<'a> {
     pub page: Option<i64>,
     /// Results per page, 1 to 100; default 20.
     pub limit: Option<i64>,
+    /// The order of the results of a query; a browse is always in headword
+    /// order.
+    pub order: Order,
+}
+
+impl SearchOptions<'_> {
+    /// The defaults of `search.ts`, in this order.
+    pub const fn new(order: Order) -> Self {
+        Self {
+            domain: None,
+            letter: None,
+            page: None,
+            limit: None,
+            order,
+        }
+    }
 }
 
 /// One result.
@@ -80,7 +113,8 @@ impl Index {
     ///   Both are in headword order.
     /// - Any other query keeps the entries where the headword, the English
     ///   terms or the French terms have a similarity above 0.05, ordered by
-    ///   score (highest first), then headword.
+    ///   score (highest first), then headword. [`Order::ExactFirst`] also
+    ///   keeps the exact entries, and puts them first.
     /// - Equal headwords (and scores) are ordered by [`EntryView::id`]. PostgreSQL
     ///   gives them in no fixed order; this is the one stable choice.
     pub fn search<'a>(&'a self, query: &str, options: &SearchOptions<'_>) -> SearchPage<'a> {
@@ -106,7 +140,7 @@ impl Index {
         let query = js_trim(query);
 
         if !query.is_empty() {
-            let (hits, total) = self.ranked(query, domain, offset, take);
+            let (hits, total) = self.ranked(query, options.order, domain, offset, take);
             return SearchPage {
                 hits,
                 total,
@@ -148,41 +182,59 @@ impl Index {
     fn ranked(
         &self,
         query: &str,
+        order: Order,
         domain: DomainFilter,
         offset: usize,
         take: usize,
     ) -> (Vec<Hit<'_>>, usize) {
         let q = trigrams(query);
-        if q.is_empty() {
-            return (Vec::new(), 0);
-        }
-        let mut scored: Vec<(f64, u32)> = Vec::new();
+        let key = match order {
+            Order::ExactFirst => Some(term_key(query)),
+            Order::Similarity if q.is_empty() => return (Vec::new(), 0),
+            Order::Similarity => None,
+        };
+        // (exact, score, entry): the exact entries sort first.
+        let mut scored: Vec<(bool, f64, u32)> = Vec::new();
         for (i, record) in self.parts.records.iter().enumerate() {
             let i = u32::try_from(i).unwrap_or(u32::MAX);
             if !domain.keeps(record.domain_id) {
                 continue;
             }
             let fields = &record.fields;
-            let h = crate::trigram::similarity_of(self.set(&fields.headword), &q);
-            let e = crate::trigram::similarity_of(self.set(&fields.english), &q);
-            let f = crate::trigram::similarity_of(self.set(&fields.french), &q);
-            if h > MIN_SIMILARITY || e > MIN_SIMILARITY || f > MIN_SIMILARITY {
+            let (hs, es, fs) = (
+                self.set(&fields.headword),
+                self.set(&fields.english),
+                self.set(&fields.french),
+            );
+            let (hn, en, fn_) = (shared_of(hs, &q), shared_of(es, &q), shared_of(fs, &q));
+            let (h, e, f) = (ratio(hs, &q, hn), ratio(es, &q, en), ratio(fs, &q, fn_));
+            let exact = key.as_deref().is_some_and(|key| {
+                // A field with the query as a term has all its trigrams.
+                let candidates = Candidates {
+                    headword: hn == q.len(),
+                    english: en == q.len(),
+                    french: fn_ == q.len(),
+                };
+                self.is_exact(record, key, candidates)
+            });
+            if exact || h > MIN_SIMILARITY || e > MIN_SIMILARITY || f > MIN_SIMILARITY {
                 // `real * 2` is `real * double precision` in PostgreSQL, so
                 // the whole expression is in double precision.
                 let score = (f64::from(h) * 2.0 + f64::from(e) + f64::from(f)) / 4.0;
-                scored.push((score, i));
+                scored.push((exact, score, i));
             }
         }
         scored.sort_unstable_by(|a, b| {
-            b.0.total_cmp(&a.0)
-                .then(self.rank[a.1 as usize].cmp(&self.rank[b.1 as usize]))
+            b.0.cmp(&a.0)
+                .then(b.1.total_cmp(&a.1))
+                .then(self.rank[a.2 as usize].cmp(&self.rank[b.2 as usize]))
         });
         let total = scored.len();
         let hits = scored
             .iter()
             .skip(offset)
             .take(take)
-            .filter_map(|&(score, i)| {
+            .filter_map(|&(_, score, i)| {
                 Some(Hit {
                     entry: self.entry(i)?,
                     score: Some(score),

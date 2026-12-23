@@ -18,7 +18,10 @@ and builds for `wasm32-unknown-unknown`.
 
 ```rust
 let index = ink_core::Index::new(ink_core::Dictionary::from_json(json)?);
-let page = index.search("ordinateur", &ink_core::SearchOptions::default());
+// The caller names the order: Order::Similarity is that of PostgreSQL,
+// Order::ExactFirst puts the entries with exactly the query as a term first.
+let options = ink_core::SearchOptions::new(ink_core::Order::ExactFirst);
+let page = index.search("ordinateur", &options);
 let entries = index.translate("computer"); // Vec<EntryView>
 
 // The form that the seed writes to D1 and the Worker reads back.
@@ -36,6 +39,7 @@ let same = ink_core::Index::from_stored(stored)?;
 | `similarity > 0.05` in `real` (32-bit): a similarity of exactly 1/20 does not pass | `src/search.rs` |
 | Score `(h * 2 + en + fr) / 4` in `double precision` | `src/search.rs` |
 | Order: score, then headword in code point order, then entry id | `src/search.rs`, `src/stored/write.rs` |
+| `Order::ExactFirst` (not in the old app): the entries with the query as headword, synonym, English or French term, by the key of `translate`, first; then the order above | `src/search.rs`, `src/exact.rs` |
 | JavaScript `trim()` for the query, domain and letter | `src/text.rs` |
 | `translate`: case, surrounding space, runs of white space and the quote forms of `normalizeQuotes` (and `'`) are ignored | `src/translate.rs` (`term_key`) |
 

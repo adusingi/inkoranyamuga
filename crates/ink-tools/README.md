@@ -16,7 +16,7 @@ and no Workers runtime. `crates/ink-worker` serves it.
 
 | Tool | REST | What it does |
 | --- | --- | --- |
-| `search_terms` | `GET /api/v1/terms?q&domain&letter&page&limit` | Similarity search over the Kinyarwanda headword and the English and French terms; without `q`, a list in headword order. |
+| `search_terms` | `GET /api/v1/terms?q&domain&letter&page&limit` | Similarity search over the Kinyarwanda headword and the English and French terms. The entries with exactly `q` as a term come first, then the others by score; `score` stays the similarity. Without `q`, a list in headword order. |
 | `get_term` | `GET /api/v1/terms/{id}` | One entry by its `entry_id`. |
 | `list_domains` | `GET /api/v1/domains` | The domains, by name (names in Kinyarwanda). |
 | `translate_term` | `GET /api/v1/translate?term` | Every entry with exactly this English or French term; an empty `matches` with a `note` that names `search_terms` when none has it. |

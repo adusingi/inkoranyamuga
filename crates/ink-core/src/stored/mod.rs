@@ -47,7 +47,7 @@ impl Index {
     /// let index = ink_core::Index::new(ink_core::Dictionary::from_json(json)?);
     /// let again = ink_core::Index::from_stored(index.to_stored())?;
     /// assert!(again.entries().eq(index.entries()));
-    /// assert_eq!(again.search("computr", &Default::default()).total, 1);
+    /// assert_eq!(again.search("computr", &ink_core::SearchOptions::new(ink_core::Order::Similarity)).total, 1);
     /// # Ok::<(), ink_core::LoadError>(())
     /// ```
     pub fn to_stored(&self) -> String {

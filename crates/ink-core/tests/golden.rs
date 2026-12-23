@@ -6,7 +6,7 @@
     reason = "a test fails loudly on an unexpected error; that is the intent"
 )]
 
-use ink_core::{Dictionary, Index, SearchOptions};
+use ink_core::{Dictionary, Index, Order, SearchOptions};
 use serde_json::Value;
 
 const DICTIONARY: &str = include_str!("../../../data/dictionary.json");
@@ -75,7 +75,7 @@ fn all_headwords_are_in_the_database_order() {
         let options = SearchOptions {
             page: Some(page),
             limit: Some(100),
-            ..Default::default()
+            ..SearchOptions::new(Order::Similarity)
         };
         let result = index.search("", &options);
         if result.hits.is_empty() {
@@ -108,6 +108,7 @@ fn every_case_matches(index: &Index) {
             letter: case["letter"].as_str(),
             page: case["page"].as_i64(),
             limit: case["limit"].as_i64(),
+            order: Order::Similarity,
         };
         let result = index.search(case["q"].as_str().unwrap(), &options);
         let got_ids: Vec<u64> = result.hits.iter().map(|h| u64::from(h.entry.id)).collect();

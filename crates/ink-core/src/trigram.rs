@@ -104,9 +104,20 @@ pub(crate) fn trigrams(text: &str) -> Vec<Trigram> {
 
 /// `cnt_sml` of two sorted, unique trigram sets.
 pub(crate) fn similarity_of(a: &[Trigram], b: &[Trigram]) -> f32 {
+    ratio(a, b, shared_of(a, b))
+}
+
+/// `cnt_sml` of two sets that have `shared` trigrams in common.
+pub(crate) fn ratio(a: &[Trigram], b: &[Trigram], shared: usize) -> f32 {
     if a.is_empty() || b.is_empty() {
         return 0.0;
     }
+    // The counts are at most a few thousand, so f32 holds them exactly.
+    shared as f32 / (a.len() + b.len() - shared) as f32
+}
+
+/// The number of trigrams that two sorted, unique sets have in common.
+pub(crate) fn shared_of(a: &[Trigram], b: &[Trigram]) -> usize {
     let (mut i, mut j, mut shared) = (0, 0, 0usize);
     while i < a.len() && j < b.len() {
         match a[i].cmp(&b[j]) {
@@ -119,8 +130,7 @@ pub(crate) fn similarity_of(a: &[Trigram], b: &[Trigram]) -> f32 {
             }
         }
     }
-    // The counts are at most a few thousand, so f32 holds them exactly.
-    shared as f32 / (a.len() + b.len() - shared) as f32
+    shared
 }
 
 /// `similarity(a, b)` of pg_trgm: a value from 0 to 1.
