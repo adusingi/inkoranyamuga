@@ -120,6 +120,20 @@
     if (button) copy(button, button.dataset.copyText, button.dataset.copyDone || '✓');
   });
 
+  // ── Side menu ─────────────────────────────────────────────────────────
+  // A side menu that is taller than the window starts at its top: move it
+  // (never the page) until the link of this page shows. Boxes are in
+  // pixels of the screen, `scrollTop` is not: divide by the text size.
+  document.querySelectorAll('.sidebar-inner').forEach((menu) => {
+    const link = menu.querySelector('[aria-current="page"]');
+    if (!link || !menu.offsetHeight) return;
+    const box = menu.getBoundingClientRect();
+    const item = link.getBoundingClientRect();
+    if (item.top >= box.top && item.bottom <= box.bottom) return;
+    const scale = box.height / menu.offsetHeight;
+    menu.scrollTop += (item.top + item.bottom - box.top - box.bottom) / 2 / scale;
+  });
+
   // ── Back to the results ───────────────────────────────────────────────
   // An entry page that a reader opened from the results goes back to them,
   // with the search (search.js keeps it in the address).

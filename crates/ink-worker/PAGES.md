@@ -2,7 +2,7 @@
 type: Reference
 title: ink-worker web pages
 description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, the guide and its tested commands, the Entry ID and its copy button, the correction page of an entry, the look, fonts, security headers) and every place where they differ from the pages of the old app (tag nextjs-final), with the reason.
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T20:43:43+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T21:17:47+09:00" }
 ---
 
 # ink-worker web pages
@@ -128,6 +128,11 @@ of the list, a module of boxes and a template.
   its real answer, and links to page 4 for the set-up of a client and to
   pages 5 and 7. The reference pages of find_terms, check_translation and
   suggest_terms link to the guide page that uses them.
+
+The side menu of the API pages can be taller than the window: `ui.js`
+moves the menu, never the page, until the link of the open page shows. A
+long address in a table breaks into lines, so that a phone shows all of
+it. `tests/browser/docs.test.mjs` checks both at A, A+ and A++.
 
 ## Security headers
 
