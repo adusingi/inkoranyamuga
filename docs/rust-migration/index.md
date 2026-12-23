@@ -19,6 +19,8 @@ description: Map, tickets and log for the move of Inkoranyamuga to Rust on Cloud
 * [07 — Cutover](tickets/07-cutover.md) - Make the production Worker, move the domain to it with a route, check it, and monitor the CPU time for seven days.
 * [08 — Remove the old stack](tickets/08-clean-up.md) - Remove Next.js, PostgreSQL, Drizzle, WorkOS and Docker after the old site is gone, and update the documents.
 * [09 — A cheaper first request](tickets/09-first-load.md) - Read the stored dictionary in place, so that the first request of a new isolate stays well below the 10 ms CPU limit of the free plan.
+* [10 — A correction in a few seconds](tickets/10-easy-suggestion.md) - A visitor suggests a correction from the page of an entry with one text field, and the contact form asks only for what is necessary.
+* [11 — The exact term comes first](tickets/11-exact-first.md) - A search puts the entries that have exactly the typed term before all similar entries; the legacy routes keep their order.
 
 ## Reviews
 
