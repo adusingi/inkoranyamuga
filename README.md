@@ -1,18 +1,18 @@
 ---
 type: Readme
 title: Inkoranyamuga
-description: Unofficial, searchable web edition and REST API of RCHA's Kinyarwanda IT terminology dictionary.
+description: Unofficial, searchable web edition, REST API and agent tools for RCHA's Kinyarwanda IT terminology dictionary, as a Rust Worker on Cloudflare.
 ---
 
 # Inkoranyamuga
 
 Maintained by adusingi. AI tools wrote much of the code.
 
-Inkoranyamuga is a search website and a REST API for the Kinyarwanda IT
-terminology dictionary *Inkoranyamuga y'ikoranabuhanga* (2026). The
-[Rwanda Cultural Heritage Academy (RCHA)](https://www.rwandaheritage.gov.rw/)
-published this dictionary as a PDF. This project makes its 1,356 terms easy to
-search in Kinyarwanda, English and French.
+Inkoranyamuga is a search website, a REST API and a set of agent tools for
+the Kinyarwanda IT terminology dictionary *Inkoranyamuga y'ikoranabuhanga*
+(2026). The [Rwanda Cultural Heritage Academy (RCHA)](https://www.rwandaheritage.gov.rw/)
+published this dictionary as a PDF. This project makes its 1,356 terms easy
+to search in Kinyarwanda, English and French.
 
 Live site: <https://inkoranyamuga.mobayilo.com>
 
@@ -20,54 +20,144 @@ Live site: <https://inkoranyamuga.mobayilo.com>
 > by, RCHA. For the official text, read the
 > [RCHA publication](https://www.rwandaheritage.gov.rw/fileadmin/user_upload/RCHA/Publications/Published_Books/Inkoranyamuga_y_ikoranabuhanga.pdf).
 
-## Features
+## What it does
 
-- Fuzzy search across Kinyarwanda headwords and English and French terms
-  (PostgreSQL `pg_trgm`)
-- A–Z browsing and filters by domain
-- A shareable page for each entry (`/entry/rcha-it-000001`)
-- A REST API with API keys and documentation at `/api-docs`
-- A contact form for corrections, and several colour themes
+- Similarity search over the Kinyarwanda headwords and the English and
+  French terms, A–Z browsing and a filter by domain.
+- A page for each entry, for example `/entry/rcha-it-000001`.
+- A REST API, an MCP server, a UTCP manual, an A2A agent card and
+  `llms.txt`, all made from one definition of four tools.
+- Free API keys: sign in with your email address (a 6-digit code or a
+  link), then make a key on `/get-api-key`.
+- "Suggest a correction" on each entry page, a contact form, and several
+  colour themes.
 
-## Stack
+It is one Cloudflare Worker in Rust. The dictionary is in Cloudflare D1.
 
-Next.js 16 (App Router) · React 19 · Tailwind CSS 4 · Drizzle ORM ·
-PostgreSQL 16 with `pg_trgm` · WorkOS AuthKit (API key sign-in) ·
-ZeptoMail (email) · Docker and Dokploy (deployment).
+## Use the API
 
-## Quick start
-
-Requirements: Node.js 22.13+, pnpm 11 and Docker.
+The documentation is at <https://inkoranyamuga.mobayilo.com/api-docs>.
+Without a key you get 30 requests a minute and at most 20 results; with a
+key, 120 requests and 100 results.
 
 ```bash
-pnpm install
-cp .env.example .env.local
+curl 'https://inkoranyamuga.mobayilo.com/api/v1/terms?q=computer&limit=5'
+curl 'https://inkoranyamuga.mobayilo.com/api/v1/terms/rcha-it-000001'
+curl 'https://inkoranyamuga.mobayilo.com/api/v1/translate?term=database'
+curl 'https://inkoranyamuga.mobayilo.com/api/v1/domains'
 
-docker compose up -d db   # PostgreSQL on localhost:5436
-pnpm db:migrate
-pnpm db:seed
-pnpm dev                  # http://localhost:3100
+# With a key
+curl -H 'Authorization: Bearer ink_live_…' 'https://inkoranyamuga.mobayilo.com/api/v1/terms?q=network'
 ```
 
-For more commands, deployment and troubleshooting, read
-[docs/RUNBOOK.md](docs/RUNBOOK.md).
+The OpenAPI description is at `/api/v1/openapi.json`. The older routes
+`/api/terms`, `/api/terms/{id}` and `/api/domains` stay for existing
+clients; they need a key.
+
+## Use it from an agent
+
+| Interface | Address |
+| --- | --- |
+| MCP (Streamable HTTP) | `https://inkoranyamuga.mobayilo.com/mcp` |
+| UTCP manual | `https://inkoranyamuga.mobayilo.com/utcp` |
+| A2A agent card | `https://inkoranyamuga.mobayilo.com/.well-known/agent-card.json` |
+| Text for language models | `https://inkoranyamuga.mobayilo.com/llms.txt` |
+
+The tools are `search_terms`, `get_term`, `list_domains` and
+`translate_term` ([crates/ink-tools](crates/ink-tools/README.md)).
+
+## Run it locally
+
+You need:
+
+- Rust through [rustup](https://rustup.rs). The file `rust-toolchain.toml`
+  selects the version and the Wasm targets; rustup installs them at the
+  first `cargo` command.
+- `worker-build`: `cargo install worker-build@0.9.0 --locked`
+- Node.js 22 or later, with npm.
+
+No Cloudflare account is needed: Wrangler runs the Worker and a local D1
+on your computer.
+
+```bash
+git clone https://github.com/adusingi/inkoranyamuga
+cd inkoranyamuga/crates/ink-worker
+npm ci                   # Wrangler, ESLint and Playwright, pinned
+npm run migrate:local    # the tables in a local D1
+npm run seed:local       # the dictionary into it (cargo xtask seed)
+npm run dev              # builds the Worker and serves https://localhost:8791
+```
+
+Open <https://localhost:8791>. The certificate is self-signed, so the
+browser shows a warning first. The search, the pages and the API work at
+once. Sign-in and the contact form need mail settings in
+`crates/ink-worker/.dev.vars` and a local [Mailpit](https://mailpit.axllent.org);
+see [docs/RUNBOOK-ACCOUNTS.md](docs/RUNBOOK-ACCOUNTS.md).
+
+## Test
+
+From the root of the repository:
+
+```bash
+cargo fmt --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+```
+
+From `crates/ink-worker` (they need `curl`, `python3` and `openssl`):
+
+```bash
+npm run lint                  # ESLint of the JavaScript
+npm run test:config           # every environment has every binding
+npm run test:scripts          # the deploy and measurement scripts
+bash scripts/e2e.sh           # the Worker under wrangler dev, on a fresh local D1
+bash scripts/e2e-agent.sh     # then: keys, limits and the agent surface
+```
+
+`bash scripts/accounts-browser.sh` tests sign-in, keys and contact with a
+real Mailpit, then runs the browser tests. It needs Mailpit and, once,
+`npx playwright install chromium`. CI runs all of these
+(`.github/workflows/ci.yml`).
+
+## Repository
+
+| Folder | What it holds |
+| --- | --- |
+| `crates/ink-core` | The dictionary and its trigram search, without a platform |
+| `crates/ink-tools` | The four agent tools |
+| `crates/ink-worker` | The Cloudflare Worker: routes, pages, accounts, D1 migrations, scripts |
+| `xtask` | `cargo xtask seed`: the D1 seed SQL of the dictionary |
+| `data` | `dictionary.json`, the entries |
+| `pipeline` | The scripts that parsed the entries from the PDF |
+| `docs` | The runbooks, the plan and the history of the work |
+
+Deploy and operation: [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
 ## Dictionary data
 
-`data/dictionary.json` holds the entries. They come from the PDF that RCHA
-published (see the link above). The scripts in [pipeline/](pipeline/README.md)
-parsed them from that PDF; you need the scripts only to build the file again.
+`data/dictionary.json` holds the entries. RCHA published them in the PDF
+above. The scripts in [pipeline/](pipeline/README.md) parsed them from that
+PDF; you need the scripts only to build the file again. The entries were
+parsed by a program and nobody checked each one by hand.
+
+To report an error, open the entry and click "Suggest a correction".
 
 ## Contributing
 
-Issues and pull requests are welcome. Work on a feature branch from
-`development`. Before you open a pull request, run `pnpm lint` and
-`pnpm build`.
+Issues and pull requests are welcome. Start a branch from `development`,
+and run the tests above before you open a pull request.
 
-To report an error in a dictionary entry, use the
-[contact form](https://inkoranyamuga.mobayilo.com/contact).
+## History
+
+Until 2026-12-23 the site was a Next.js app with PostgreSQL, Drizzle,
+WorkOS and Docker on Dokploy. The Rust Worker replaced it with the same
+search results and API answers. The last code of that app is in git
+under the tag `nextjs-final`; comments in the Rust code that name
+TypeScript files (`src/lib/…`, `scripts/seed.ts`) mean the files at that
+tag. The steps of the move are in [docs/rust-migration](docs/rust-migration/index.md).
 
 ## Licence
 
-The code is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE).
-The licence does not cover the dictionary content, which RCHA published.
+The code is licensed under the [Apache License 2.0](LICENSE). See
+[NOTICE](NOTICE). The licence does not cover the dictionary content, which
+RCHA published.

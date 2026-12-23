@@ -2,6 +2,8 @@
 
 ## 2026-12-23
 
+- Ticket 08 resolved: the Next.js app, Drizzle, WorkOS, Docker and the key import are removed, and the README, the runbooks and the plan describe the Rust Worker only. The Wasm of the site did not change by one byte, so no deploy was necessary. CTO review: all checks run again.
+- The old site is gone. The last Next.js version has the tag `nextjs-final`, and `main` has the Rust code. A browser test that failed when a new minute started is corrected. Ticket 10 (a correction in a few seconds) is in work. CPU numbers from the switch to 09:48: 842 requests, none stopped.
 - Each entry page shows its Entry ID with a copy button, and the contact form says where to find it (request of the owner). CTO review: all checks run again; tested on the preview, then live. CPU numbers from the switch to 01:53: 710 requests, none stopped.
 - Ticket 07, steps 4 and 5: `inkoranyamuga.mobayilo.com` runs on the Rust Worker since 00:09 (Asia/Tokyo). All smoke checks pass, and the owner confirmed one sign-in, one key and one contact message. First CPU numbers: 540 requests, none stopped. Open: the old site goes away, then `main` is pushed; CPU numbers until 2026-12-30.
 

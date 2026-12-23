@@ -8,11 +8,15 @@
     "dev": "wrangler dev --local-protocol https --port 8791 --var PUBLIC_ORIGIN:https://localhost:8791",
     "e2e": "bash scripts/e2e.sh",
     "e2e:accounts": "bash scripts/e2e-accounts.sh",
+    "lint": "eslint --max-warnings 0 .",
     "test:browser": "node --test tests/browser/*.test.mjs",
     "test:config": "node --test tests/config/*.test.mjs",
     "test:scripts": "node --test tests/scripts/*.test.mjs && python3 -I scripts/compare_test.py && bash scripts/preflight_test.sh"
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
     "playwright": "1.66.1",
     "wrangler": "4.176.2"
   }

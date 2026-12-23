@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: ink-worker accounts
-description: Sign-in by email (6-digit code or link), the API key page, the two message forms (contact and the correction of an entry) and the key import of the Worker, with the order of the checks, the minute and daily limits, the settings, what is logged, and every place where it differs from the Next.js app or from the kit README.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T10:38:52+09:00" }
+description: Sign-in by email (6-digit code or link), the API key page and the two message forms (contact and the correction of an entry) of the Worker, with the order of the checks, the minute and daily limits, the settings, what is logged, and every place where it differs from the old app (tag nextjs-final) or from the kit README.
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T10:40:13+09:00" }
 ---
 
 # ink-worker accounts
@@ -10,9 +10,8 @@ generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T10:38:52+09:00" 
 Ticket 05 (`docs/rust-migration/tickets/05-accounts.md`). The rules come
 from the kit crates `passwordless-auth`, `passwordless-email`,
 `mail-delivery`, `api-tokens`, `rate-limit` and `forms` (tag `v0.4.0`;
-`forms` since ticket 10); this Worker only wires them. Local set-up, settings, the import and the logs:
-`docs/RUNBOOK-ACCOUNTS.md`; the import on Cloudflare, step by step:
-`docs/RUNBOOK-CUTOVER.md`, Part C.
+`forms` since ticket 10); this Worker only wires them. Local set-up,
+settings and the logs: `docs/RUNBOOK-ACCOUNTS.md`.
 
 ## Routes
 
@@ -149,7 +148,7 @@ this fault; the starter's e2e uses curl, so it does not see it.
 ## Keys
 
 - The list shows name, hint (`ink_live_` and 4 characters), created, last
-  used and revoked. Imported keys appear for their owner's address.
+  used and revoked.
 - `create` uses `CreateMode::Replace { newest_seen }` (kit 0.3.0). The
   page says before the click that the current key stops working. The new
   key is only in the answer of that POST; it is never emailed and never
@@ -274,8 +273,7 @@ holds for `wrangler tail` and a Logpush job with the URL or the referrer
 (`docs/RUNBOOK-ACCOUNTS.md`). The e2e script searches the Worker log for
 each of these. No `Debug` of a new type shows an address, a cookie, a
 body or a query: `Typed`, `PageRequest`, `PageReply` and `Page` print
-lengths, names and kinds; the import's `Import` and `Revokes`
-print counts only.
+lengths, names and kinds.
 
 ## Clean-up
 
@@ -295,7 +293,7 @@ table).
 | `tests/legacy.rs`, `tests/surface_keys.rs`, `tests/touch.rs` | A key is marked used only after a 2xx answer. |
 | `tests/mail_limits.rs`, `tests/schema.rs` | The minute limits (31 /64s of one /48, a shared budget, no count after a client refusal, the counter keys of before 0.3.0); bindings, logs off; `0004` is `MIGRATION_0_3` and `0003` + `0004` give `sql::SCHEMA`. |
 | `tests/schema.rs` | `0006` is `forms::sql::SCHEMA` after its comment. |
-| `scripts/e2e-accounts.sh` | 161 checks with a real Mailpit (needs `scripts/e2e.sh` first); also a send with an unknown outcome (the mail URL is Mailpit's SMTP port), two creates of one page at the same time (one key, the other answer "keys changed"), one /48, sign out everywhere, the answer rules, and the import's check file and `--revokes` on the local D1. `e2e_accounts/messages.sh`: every layer of `forms` on both message pages, and the exact email in Mailpit once. `e2e_accounts/daily.sh`: the daily limits per client, network and site on `form_sends`, the cron, a refused send that counts, and the wrong order (no `0004`, no `0006`: 503 and nothing sent). |
+| `scripts/e2e-accounts.sh` | 145 checks with a real Mailpit (needs `scripts/e2e.sh` first); also a send with an unknown outcome (the mail URL is Mailpit's SMTP port), two creates of one page at the same time (one key, the other answer "keys changed"), one /48, sign out everywhere, the answer rules, and a key row written straight into D1 with an old creation time. `e2e_accounts/messages.sh`: every layer of `forms` on both message pages, and the exact email in Mailpit once. `e2e_accounts/daily.sh`: the daily limits per client, network and site on `form_sends`, the cron, a refused send that counts, and the wrong order (no `0004`, no `0006`: 503 and nothing sent). |
 | `tests/browser/account.test.mjs` | Keyboard, focus, the confirm button with and without JavaScript, no `Referer` with the link token, phone links, overflow and CSP at 390, 768 and 1440 px in two themes. |
 | `tests/browser/account-keys.test.mjs`, `account-referrer.test.mjs` | The copy button with and without JavaScript; sign out everywhere with two browsers and an open code; the 429 page of a link address. |
 | `tests/browser/suggest.test.mjs` | The correction: two clicks and one text, keyboard only, without JavaScript, a refusal keeps the text, a filled trap then a second send, 320, 390 and 1440 px in two themes, contrast. |

@@ -24,96 +24,6 @@ env:
   MAILPIT_SHA256: f4c0d62fcb32faa9747037990dc7667a255224055c9ed482511448fd85e94e20
 
 jobs:
-  # ── Detect which areas of the repo changed ────────────────────────────────
-  #
-  # Skip the expensive build when only docs or unrelated files changed.
-  changes:
-    name: Detect changes
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      app: ${{ steps.paths.outputs.app }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Determine changed areas
-        id: paths
-        env:
-          GH_EVENT:    ${{ github.event_name }}
-          BASE_SHA:    ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA:    ${{ github.event.pull_request.head.sha }}
-          PUSH_BEFORE: ${{ github.event.before }}
-          PUSH_AFTER:  ${{ github.sha }}
-        run: |
-          set -euo pipefail
-
-          if [ "$GH_EVENT" = "pull_request" ]; then
-            DIFF=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA")
-          elif [ "$PUSH_BEFORE" = "0000000000000000000000000000000000000000" ]; then
-            # First push to a new branch — run all jobs.
-            echo "app=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          else
-            DIFF=$(git diff --name-only "$PUSH_BEFORE" "$PUSH_AFTER")
-          fi
-
-          echo "--- changed files ---"
-          echo "$DIFF"
-          echo "---------------------"
-
-          app=false
-
-          # App code: src/, config files, deps — anything that affects the build.
-          if echo "$DIFF" | grep -qE \
-            '^(src/|package\.json|pnpm-lock\.yaml|next\.config\.ts|tsconfig\.json|drizzle\.config\.ts|drizzle/)'; then
-            app=true
-          fi
-
-          echo "app=$app" >> "$GITHUB_OUTPUT"
-
-  # ── Next.js: typecheck, lint, build (until ticket 08 removes it) ──────────
-  check:
-    name: Typecheck, lint, build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
-        with:
-          version: "11"
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "22"
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Typecheck
-        run: pnpm tsc --noEmit
-
-      - name: Lint
-        run: pnpm lint
-
-      - name: Build
-        # Skip the expensive Next.js build for Dependabot PRs — typecheck is sufficient.
-        if: github.actor != 'dependabot[bot]'
-        run: pnpm build
-        env:
-          NEXT_PUBLIC_SITE_URL: https://inkoranyamuga.mobayilo.com
-          # postgres only opens the connection on first query — build succeeds without a live DB
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/inkoranyamuga
-
   # ── Rust workspace (crates/) ──────────────────────────────────────────────
   rust:
     name: Rust (fmt, clippy, tests)
@@ -170,7 +80,7 @@ jobs:
       - run: cargo audit
       - run: cargo deny check
 
-  # ── Worker: configuration, deploy dry-run, Wasm size, script tests ───────
+  # ── Worker: lint, configuration, deploy dry-run, Wasm size, script tests ─
   worker-build:
     name: Worker (environments, dry-run, size, scripts)
     runs-on: ubuntu-24.04
@@ -200,6 +110,8 @@ jobs:
           cache: npm
           cache-dependency-path: crates/ink-worker/package-lock.json
       - run: npm ci
+      - name: ESLint of the browser scripts, Node.js scripts and tests
+        run: npm run lint
       - name: Every environment has every binding, limit and variable
         run: npm run test:config
       - name: Script tests (cpu-remote parser, compare.py against fake sites, preflight against a fake wrangler)

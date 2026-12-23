@@ -2,12 +2,12 @@
 type: Spec
 title: PRD — Inkoranyamuga Online Dictionary
 description: Product requirements for the searchable Kinyarwanda IT terminology dictionary and its REST API.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-21T12:42:54+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T09:57:56+09:00" }
 ---
 
 # PRD.md — Inkoranyamuga Online Dictionary
 *Product Requirements Document*
-*Last updated: 2026-06-05*
+*Last updated: 2026-12-23 (only the statements that were no longer true)*
 
 ---
 
@@ -38,7 +38,7 @@ Rwanda's official IT terminology dictionary exists only as a PDF. There is no wa
 
 ## 4. Solution
 
-A publicly accessible trilingual search interface backed by a REST API. Users type in any language and get the authoritative Kinyarwanda term, pronunciation, and definition. Developers call the API at build time to embed correct terminology. A contact form lets community members submit corrections to RCHA.
+A publicly accessible trilingual search interface backed by a REST API and agent tools (MCP, UTCP, A2A card, `llms.txt`). Users type in any language and get the authoritative Kinyarwanda term, pronunciation, and definition. Developers call the API at build time to embed correct terminology. A contact form lets community members send corrections to the maintainers of this site.
 
 ---
 
@@ -96,7 +96,7 @@ A publicly accessible trilingual search interface backed by a REST API. Users ty
 
 ### Search
 - Single search box on the homepage
-- Searches `headword_kin`, `english_terms`, and `french_terms` simultaneously using `pg_trgm`
+- Searches `headword_kin`, `english_terms`, and `french_terms` simultaneously with trigram similarity (the rules of PostgreSQL `pg_trgm`, in Rust)
 - `headword_kin` weighted highest in ranking
 - Minimum similarity threshold to filter noise
 - Domain dropdown filter (normalized domain names)
@@ -108,15 +108,17 @@ A publicly accessible trilingual search interface backed by a REST API. Users ty
 - Kinyarwanda-first layout (see `PLANNING.md`)
 
 ### REST API
-- `GET /api/terms` — search with `q`, `domain`, `page`, `limit`
-- `GET /api/terms/[id]` — single entry by `entry_id`
-- `GET /api/domains` — list of normalized domain objects
-- JSON responses, no auth required
+- `GET /api/v1/terms` — search with `q`, `domain`, `letter`, `page`, `limit`
+- `GET /api/v1/terms/{id}` — single entry by `entry_id`
+- `GET /api/v1/domains` — list of domains
+- `GET /api/v1/translate?term=` — entries with exactly this English or French term
+- JSON responses. No key needed: 30 requests a minute and at most 20 results; with a free key, 120 and 100
+- The older routes `/api/terms`, `/api/terms/[id]` and `/api/domains` stay and need a key
 
 ### Contact Form
-- Fields: entry ID (optional), suggestion, submitter name, submitter email, message
-- Server Action sends formatted email
-- No DB persistence in V1
+- Fields: purpose, entry ID (optional), suggested term, submitter name, submitter email, message
+- The Worker sends a formatted email through ZeptoMail
+- The message is not stored; only keyed digests for the daily limits
 
 ---
 
@@ -126,7 +128,7 @@ A publicly accessible trilingual search interface backed by a REST API. Users ty
 |---|---|
 | Search response time | < 300ms for typical query |
 | Mobile usability | Fully functional at 375px width |
-| No auth required | All search and API endpoints are public |
+| No sign-in for search | Search, pages and the API work without an account; a free key (sign-in by email) raises the limits |
 | Accessibility | Semantic HTML, keyboard-navigable |
 | Design | Notion.so aesthetic — white, typographic, no logos |
 
@@ -137,7 +139,6 @@ A publicly accessible trilingual search interface backed by a REST API. Users ty
 | Feature | Future phase |
 |---|---|
 | Admin review queue for submissions | V2 |
-| User accounts / authentication | V2 |
 | Kinyarwanda UI language | V2 |
 | Edit workflow / versioning | V2 |
 | Download / export of full dictionary | V2 |
@@ -149,6 +150,6 @@ A publicly accessible trilingual search interface backed by a REST API. Users ty
 
 - 1,356 entries, all with non-empty `definition_kin`
 - 33 entries have a `synonym_kin`
-- 40 raw domain strings in source data → normalized to ~15 logical domains at seed time
+- 40 raw domain strings in source data → normalized to 19 domains at seed time
 - All entries are `review_status: auto_parsed` — not manually verified; noted on `/about`
 - Source: *Inkoranyamuga y'ikoranabuhanga*, RCHA, 2026

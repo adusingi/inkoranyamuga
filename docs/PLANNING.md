@@ -1,211 +1,95 @@
 ---
 type: Plan
 title: PLANNING — Inkoranyamuga Online Dictionary
-description: Architecture, stack and strategic decisions for Inkoranyamuga.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T09:58:55+09:00" }
+description: Architecture, stack and the main decisions of Inkoranyamuga on the Rust Worker.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T09:57:56+09:00" }
 ---
 
-# PLANNING.md — Inkoranyamuga Online Dictionary
-*Architecture, Stack, and Strategic Decisions*
-*Last updated: 2026-06-05*
+# PLANNING — Inkoranyamuga Online Dictionary
 
----
+## Project
 
-## Project Overview
+Inkoranyamuga is a searchable web edition, a REST API and a set of agent
+tools for *Inkoranyamuga y'ikoranabuhanga* (2026), the Kinyarwanda IT
+terminology dictionary that the Rwanda Cultural Heritage Academy (RCHA)
+published as a PDF. It is an independent project, not affiliated with,
+or endorsed by, RCHA.
 
-**Inkoranyamuga** is an online, searchable version of the Rwanda Cultural Heritage Academy's *Inkoranyamuga y'ikoranabuhanga* (2026) — the official Kinyarwanda IT terminology dictionary. It provides a public search interface and a REST API so developers can look up canonical Kinyarwanda terms programmatically.
+- **Data:** 1,356 entries parsed from the PDF (`data/dictionary.json`).
+- **Built by:** Mobayilo Academy (credited in the footer and on the about page).
 
-**Data source:** 1,356 entries parsed from the RCHA-published PDF  
-**Built by:** Mobayilo AI Coding Academy (credited in footer only — no branding on the site)  
-**Affiliation:** Independent project — not affiliated with, or endorsed by, RCHA  
-**Design language:** Notion.so / Tally.so — white, typographic, minimal, zero logos
-
----
-
-## Architecture Overview
+## Architecture
 
 ```
-Browser
-   ↓ HTTPS
-Next.js 15 App (App Router)
-   ├── Route Handlers  →  /api/terms, /api/terms/[id], /api/domains
-   ├── Pages           →  /, /entry/[id], /about, /contact
-   └── Server Actions  →  contact form email submission
-        ↓
-     Drizzle ORM
-        ↓
-  PostgreSQL 16 + pg_trgm
-  (entries + domains tables)
+Browser, API client or agent
+   ↓ HTTPS, inkoranyamuga.mobayilo.com (proxied DNS record)
+Cloudflare: Worker route inkoranyamuga.mobayilo.com/*
+   ├── Static assets (public/: CSS, scripts, fonts), served before the Worker
+   └── Worker "inkoranyamuga" (Rust, Wasm)
+         ├── Pages (askama)        /, /results, /entry/{id}, /about, /api-docs, /contact, /get-api-key
+         ├── Agent surface         /api/v1/…, /mcp, /utcp, /.well-known/agent-card.json, /llms.txt
+         ├── Older API routes      /api/terms, /api/terms/{id}, /api/domains (key needed)
+         ├── Accounts              sign-in by email, API keys, contact form
+         ├── Rate-limit bindings   seven counters (per minute, per location)
+         └── Cron 17 3 * * *       deletes old sign-in and contact rows
+   ↓
+D1 "inkoranyamuga": domains, entries, the stored index in pieces,
+api_tokens, the sign-in tables, contact_sends
+   ↓ (mail only)
+ZeptoMail HTTP API
 ```
 
-Single-service deployment — one Next.js container, one PostgreSQL container.
+The first request of an isolate reads the stored index from D1 in one
+statement and keeps it in memory. Search runs in Rust over all terms in
+memory.
 
----
+## Stack
 
-## Technology Stack
+| Layer | Choice |
+| --- | --- |
+| Language | Rust (edition 2024), compiled to Wasm with `worker-build` |
+| Runtime | Cloudflare Workers (Free plan), `wrangler` for local runs and deploys |
+| Data | Cloudflare D1 |
+| Pages | askama templates, plain CSS, a small script; no framework |
+| Search | `crates/ink-core`: trigrams as `pg_trgm`, the same results as the old PostgreSQL search |
+| Agent tools | `crates/ink-tools` on the kit crate `agent-surface` |
+| Sign-in, keys, mail, limits | The kit crates `passwordless-auth`, `passwordless-email`, `api-tokens`, `mail-delivery`, `rate-limit` |
+| Email | ZeptoMail HTTP API, sender `noreply@mobayilo.com`; Mailpit for local runs |
+| CI | GitHub Actions: fmt, clippy (native and wasm32), tests, audit, deny, ESLint, dry-run deploys, Wasm size, end-to-end and browser tests |
 
-| Layer | Choice | Reason |
-|---|---|---|
-| Framework | Next.js 15 (App Router) | API routes + SSR in one process |
-| Language | TypeScript (strict) | Type safety across data layer and UI |
-| Styling | Tailwind CSS + shadcn/ui | Utility-first, consistent with Notion aesthetic |
-| ORM | Drizzle | SQL-like queries, lightweight, natural fit for `pg_trgm` |
-| Database | PostgreSQL 16 + `pg_trgm` | Fuzzy trilingual search across diacritics |
-| Email | ZeptoMail HTTP API | Contact form submission → maintainers' inbox (`CONTACT_EMAIL`) |
-| Deployment | Docker Compose + Dokploy | VPS-native, container portability |
-| Hosting | DigitalOcean droplet running Dokploy, behind the Cloudflare proxy | The first plan was a Hetzner Johannesburg VPS; production runs on DigitalOcean |
+## Decisions
 
----
+The decisions of the move to Rust are in
+[the map](rust-migration/map.md) (D1 to D8, N1 to N8). The ones that
+shape the daily work:
 
-## Project Structure
+- **Shared code first.** Sign-in, email, keys, rate limits and the agent
+  surface come from `mobayilo-backend-kit` by git tag. A gap is fixed in
+  the kit, not here.
+- **Sign-in by email** with a 6-digit code or a link. No password and no
+  third-party sign-in.
+- **Access.** Without a key: 30 requests a minute and at most 20 results.
+  With a free key: 120 and 100. The pages: 300 a minute for one client.
+  The counters are approximate and per Cloudflare location; the daily
+  mail limits are exact, in D1.
+- **One definition of the tools.** REST, OpenAPI, MCP, UTCP, the agent
+  card and `llms.txt` come from one registry.
+- **The older API routes keep their answers** for existing clients.
+- **A new key replaces the active key** of the account, and it is shown
+  once, never emailed.
 
-```
-inkoranyamuga/
-├── src/
-│   ├── app/
-│   │   ├── (site)/
-│   │   │   ├── page.tsx              # Search homepage
-│   │   │   ├── entry/[id]/page.tsx   # Entry detail
-│   │   │   ├── about/page.tsx        # Attribution
-│   │   │   └── contact/page.tsx      # Submission form
-│   │   └── api/
-│   │       ├── terms/route.ts        # GET /api/terms?q=&domain=&page=&limit=
-│   │       ├── terms/[id]/route.ts   # GET /api/terms/[id]
-│   │       └── domains/route.ts      # GET /api/domains
-│   ├── components/
-│   │   ├── search-box.tsx
-│   │   ├── entry-card.tsx
-│   │   ├── entry-detail.tsx
-│   │   └── domain-filter.tsx
-│   ├── lib/
-│   │   ├── db/
-│   │   │   ├── schema.ts             # Drizzle schema
-│   │   │   └── index.ts              # DB client
-│   │   └── search.ts                 # Search module (pg_trgm query logic)
-│   └── actions/
-│       └── contact.ts                # Server Action: send email
-├── scripts/
-│   └── seed.ts                       # One-time seed from dictionary.json
-├── data/
-│   └── dictionary.json               # Built locally by pipeline/run.sh — not in git (RCHA content)
-├── infra/
-│   ├── docker-compose.yml            # Dev
-│   └── docker-compose.prod.yml       # Production
-└── docs/
-```
+## Roadmap
 
----
+| Phase | Scope | State |
+| --- | --- | --- |
+| V1 | Search, entry pages, REST API, contact form, about page | Done |
+| V1.5 | Rust Worker on Cloudflare, agent surface, sign-in by email | Done (2026-12-23) |
+| V2 | Community submission queue, review, editor accounts | Future |
 
-## Key Architectural Decisions
+## Code and data
 
-### Why Drizzle over Prisma?
-The dictionary is primarily read-only after seeding. `pg_trgm` similarity queries require near-raw SQL — Drizzle's SQL-like query builder makes these natural. Prisma's abstraction layer creates friction for custom similarity expressions.
-
-### Why PostgreSQL + `pg_trgm` over SQLite?
-Future versions will allow community submissions, requiring writes. `pg_trgm` provides trigram-based fuzzy search across Kinyarwanda diacritics (â, î, û, ê) that SQLite FTS5 cannot match without custom extensions.
-
-### Why a single Next.js container?
-The app is simple enough that separating frontend from API adds operational complexity for no benefit. Next.js Route Handlers serve the REST API; Server Actions handle the contact form. One container = one deployment unit.
-
-### Hosting
-Production runs as a Dokploy app on a DigitalOcean droplet. Cloudflare proxies `inkoranyamuga.mobayilo.com` (DNS record proxied, origin on the droplet). The first plan was a Hetzner Johannesburg VPS, for the lowest latency to Kigali; it was not used. A move to Cloudflare Workers is planned (see TASKS.md).
-
-### Search module boundary
-All `pg_trgm` query logic lives in `lib/search.ts` behind a single interface:
-```ts
-search(query: string, options?: SearchOptions): Promise<SearchResult>
-```
-No component or route handler constructs SQL directly — only the search module does.
-
----
-
-## Database Schema
-
-```sql
--- Normalized domain labels (cleaned from raw 40-variant strings in source data)
-CREATE TABLE domains (
-  id   serial PRIMARY KEY,
-  name text UNIQUE NOT NULL
-);
-
--- Dictionary entries
-CREATE TABLE entries (
-  id             serial PRIMARY KEY,
-  entry_id       text UNIQUE NOT NULL,   -- "rcha-it-000001"
-  headword_kin   text NOT NULL,
-  pronunciation  text,
-  synonym_kin    text,
-  english_terms  text[] NOT NULL,
-  french_terms   text[] NOT NULL,
-  domain_id      integer REFERENCES domains(id),
-  definition_kin text NOT NULL,
-  source_page    integer,
-  source_year    integer
-);
-
--- pg_trgm GIN indexes for fuzzy search
-CREATE EXTENSION IF NOT EXISTS pg_trgm;
-CREATE INDEX idx_entries_headword_trgm   ON entries USING GIN (headword_kin gin_trgm_ops);
-CREATE INDEX idx_entries_english_trgm    ON entries USING GIN (array_to_string(english_terms, ' ') gin_trgm_ops);
-CREATE INDEX idx_entries_french_trgm     ON entries USING GIN (array_to_string(french_terms, ' ') gin_trgm_ops);
-```
-
----
-
-## REST API Contract
-
-All responses: `Content-Type: application/json`
-
-### `GET /api/terms`
-Query params: `q` (string), `domain` (string), `page` (int, default 1), `limit` (int, default 20, max 100)
-```json
-{
-  "data": [{ "entry_id": "rcha-it-000001", "headword_kin": "...", ... }],
-  "total": 42,
-  "page": 1,
-  "limit": 20
-}
-```
-
-### `GET /api/terms/[id]`
-Path param: `entry_id` string (e.g. `rcha-it-000001`)
-Returns single entry object or `404`.
-
-### `GET /api/domains`
-```json
-{ "data": [{ "id": 1, "name": "Computer Science" }] }
-```
-
----
-
-## Entry Page Layout (Kinyarwanda-first)
-
-```
-Ububiko bw'amakuru
-u·bu·bi·ko bw'a·ma·ku·ru
-──────────────────────────────────────────
-Ububiko bw'amakuru ni... [Kinyarwanda definition]
-
-English   Database · Data store
-French    Base de données · Entrepôt de données
-Domain    Computer Science
-Source    Inkoranyamuga y'ikoranabuhanga, p.12 (2026)
-```
-
----
-
-## Phase Roadmap
-
-| Phase | Scope | Status |
-|---|---|---|
-| **V1** | Search, entry pages, REST API, contact form, about page | Current |
-| **V2** | Community submission queue, admin review, RCHA-authenticated editors | Future |
-| **V3** | Enriched API (webhooks, versioning), mobile app | Future |
-
----
-
-## Code and Data
-
-The code is public under Apache-2.0. The dictionary entries come from the PDF that Rwanda Cultural Heritage Academy (RCHA) published at [rwandaheritage.gov.rw](https://www.rwandaheritage.gov.rw/). The repository contains the parsed entries as `data/dictionary.json`, not the PDF. The Apache License does not cover the dictionary content. `pipeline/` rebuilds `data/dictionary.json` from the PDF.
-
-This project is independent. It is not affiliated with, or endorsed by, RCHA.
+The code is public under Apache-2.0. The dictionary entries come from the
+PDF that RCHA published at [rwandaheritage.gov.rw](https://www.rwandaheritage.gov.rw/).
+The repository holds the parsed entries as `data/dictionary.json`, not
+the PDF. The Apache License does not cover the dictionary content.
+`pipeline/` builds `data/dictionary.json` again from the PDF.
