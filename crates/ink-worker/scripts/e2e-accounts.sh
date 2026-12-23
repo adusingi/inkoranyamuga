@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of sign-in, API keys, a key of the old site and the contact
+# End-to-end test of sign-in, API keys, a key row written into D1 and the contact
 # form under `wrangler dev --local-protocol https` (local mode, no
 # Cloudflare login), with a real local Mailpit over its HTTP API.
 #

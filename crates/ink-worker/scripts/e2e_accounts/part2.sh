@@ -1,17 +1,17 @@
-# Second part of scripts/e2e-accounts.sh (sourced): a key of the old site, the
+# Second part of scripts/e2e-accounts.sh (sourced): a key row written into D1, the
 # contact form, the sign-in limit, the daily limits (daily.sh), a Worker
 # without a mail provider and one whose sends have an unknown outcome, the
 # cron, and a search of the Worker logs for secrets and personal data.
 
-# --- 5. a key of the old site -------------------------------------------------
-# The cutover of 2026-12 copied the active keys of the old site into
-# api_tokens with this statement (the import of the tag nextjs-final). Such
-# a row must keep working: same table, same digest, an old creation time.
+# --- 5. a key row written straight into D1 ------------------------------------
+# The statement of `api_tokens::sql::import` (kit), with a creation time in
+# the past: the stored form of a key (table, SHA-256 digest, hint, time in
+# Unix seconds) must keep working, whoever wrote the row.
 imported=$(python3 -I -c 'import base64, os; print("ink_live_" + base64.urlsafe_b64encode(os.urandom(24)).decode())')
 hash=$(printf '%s' "$imported" | openssl dgst -sha256 -r | cut -d' ' -f1)
-d1 execute DB --command "INSERT INTO api_tokens (app, principal, digest, hint, name, created_at) VALUES ('inkoranyamuga', 'owner.import@example.org', X'$hash', '${imported:0:13}', 'Old key, laptop', 1772366400) ON CONFLICT(digest) DO NOTHING RETURNING id;" > "$WORK/import.log" 2>&1
-check "the row of the old site is stored" 1 "$(sql "SELECT count(*) FROM api_tokens WHERE principal = 'owner.import@example.org'")"
-check "the key of the old site works on /api/terms" 200 "$(api "$imported" '/api/terms?q=computer')"
+d1 execute DB --command "INSERT INTO api_tokens (app, principal, digest, hint, name, created_at) VALUES ('inkoranyamuga', 'owner.import@example.org', X'$hash', '${imported:0:13}', 'Old key, laptop', 1772366400) ON CONFLICT(digest) DO NOTHING RETURNING id;" > "$WORK/key-row.log" 2>&1
+check "the key row is stored" 1 "$(sql "SELECT count(*) FROM api_tokens WHERE principal = 'owner.import@example.org'")"
+check "its key works on /api/terms" 200 "$(api "$imported" '/api/terms?q=computer')"
 sign_in owner 198.51.100.5 owner.import@example.org
 r=$(request owner 198.51.100.5 GET /get-api-key)
 check "its owner sees it after sign-in" "yes yes" "$(body_has "${imported:0:13}…") $(body_has 'Old key, laptop')"
