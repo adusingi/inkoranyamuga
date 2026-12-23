@@ -3,6 +3,7 @@
 // Worker over https (README, "Tests"); skipped over http.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { setTimeout as delay } from 'node:timers/promises';
 import { BASE, clientAddress, launch, openPage } from './helpers.mjs';
 
 const https = BASE.startsWith('https://');
@@ -14,7 +15,11 @@ test('the 429 page of a link address sends no Referer with a query string', { sk
   const { page, context } = await openPage(browser);
   const client = clientAddress();
   await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': client });
-  // Use up the site limit of this client (300 a minute).
+  // Use up the site limit of this client (300 a minute). The local counter
+  // starts again at each full minute, and the requests take up to 20 s on
+  // GitHub, so start in the first half of a minute.
+  const second = new Date().getSeconds();
+  if (second >= 30) await delay((61 - second) * 1000);
   for (let n = 0; n < 300; n += 1) {
     await context.request.get(`${BASE}/about`, { headers: { 'CF-Connecting-IP': client } });
   }
