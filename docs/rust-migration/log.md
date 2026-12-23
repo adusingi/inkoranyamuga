@@ -2,6 +2,7 @@
 
 ## 2026-12-23
 
+- Ticket 14 is merged, not live yet: three new tools on every agent interface, `find_terms`, `check_translation` and `suggest_terms`. CTO review: joined with the guide, all checks run again. The CPU of a first request is measured on the preview before the release.
 - Ticket 15, part A is merged, not live yet: a guide in numbered pages (`/guide`): Start, Get an API key, Use the REST API, Connect your agent, Explain a concept. A test runs every command of the guide. Two more pages follow after ticket 14. CTO review: all checks run again.
 - Ticket 13 is live: on a screen wider than 1440 px, the header and the columns stay together in the middle.
 - Ticket 12 resolved and live: a new look in the green of the hills of Rwanda (`#2e6b3a`) and white, with the font Atkinson Hyperlegible Next, a large search bar, text size A+ as the default, and the entry next to the results on a wide screen. The ten themes are gone. CTO review: one fault in the click handlers of the words to try corrected, with a test; all checks run again.
