@@ -5,7 +5,7 @@ description: One look in blue and white for the whole site, a larger text font, 
 x-wayfinder-type: task
 x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["11"]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T13:54:39+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T14:04:44+09:00" }
 ---
 
 # 12 — A new look: blue and white, with the entry on the right
@@ -31,7 +31,21 @@ an entry.
 - **Font: Atkinson Hyperlegible Next** (SIL Open Font License 1.1), served by this site, never from a
   link to another host.
 
+### Added by the owner on the same day: less design
+
+- "1,356 terms" is only bold text: no background.
+- The title of a result has no underline when the pointer is on it.
+- The column on the right has the same background as the selected result.
+- "Suggest a correction" is a smaller button: blue background, white text.
+- The domain of an entry is plain text: no background and no border.
+- "Get API Key" in the header is white with blue text.
+
 ## Decisions of the CTO
+
+- **A fill or a border is only for what a reader can click or type in**, or for the selected result and
+  its column. Thus the language labels in the header are plain text too. The domain is always on its
+  own line in a result. A keyboard focus stays clearly visible everywhere.
+- On a narrow screen the entry page is white; the coloured column is for a wide screen only.
 
 - **One look.** The ten themes, their button, their dialog and the "/" key go: they do not agree with
   two colours. A stored theme in the browser does nothing.
