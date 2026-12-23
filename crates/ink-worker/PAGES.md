@@ -1,13 +1,13 @@
 ---
 type: Reference
 title: ink-worker web pages
-description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, the Entry ID and its copy button, themes, fonts, security headers) and every place where they differ from the Next.js pages, with the reason.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T00:28:24+09:00" }
+description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, the Entry ID and its copy button, themes, fonts, security headers) and every place where they differ from the pages of the old app (tag nextjs-final), with the reason.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T09:57:56+09:00" }
 ---
 
 # ink-worker web pages
 
-The Worker draws the pages of the Next.js app with the same look:
+The Worker draws the pages of the old app (tag `nextjs-final`) with the same look:
 
 | Path | Page | Cache |
 | --- | --- | --- |
@@ -152,7 +152,7 @@ and text-size buttons are hidden.
 
 ## Fonts
 
-`public/assets/fonts/` has the two files that the Next.js build served:
+`public/assets/fonts/` has the two files that the build of the old app served:
 the Google Fonts "latin" subsets of Cormorant Garamond (v4.001) and
 Inconsolata (v3.001), variable woff2, each with its SIL Open Font License
 1.1 (from the `google/fonts` repository; no Reserved Font Name). Both have
@@ -160,7 +160,7 @@ Inconsolata (v3.001), variable woff2, each with its SIL Open Font License
 (checked with fontTools). Fallback faces with metric overrides keep the
 layout while the fonts load.
 
-## Differences from the Next.js pages
+## Differences from the pages of the old app
 
 Compared in Chromium at 390, 768 and 1440 px, in mobayilo and catppuccin
 latte, with the same data. Same layout on every page; these are the

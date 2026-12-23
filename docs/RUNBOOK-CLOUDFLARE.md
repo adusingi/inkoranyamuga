@@ -1,34 +1,22 @@
 ---
 type: Runbook
 title: RUNBOOK — the Worker on Cloudflare (preview and production)
-description: The set-up and the steps in order to put the Rust Worker on Cloudflare as a workers.dev preview, each with the machine, the command, the check and the way back; CPU time, the comparison, the smoke test, a new D1 migration on a deployed Worker, and the way back of the whole Worker.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T23:25:11+09:00" }
+description: The environments of the Rust Worker, and the steps in order to make the workers.dev preview and production from nothing, each with the command, the check and the way back; CPU time, the comparison of two deployments, the smoke test, a new D1 migration on a deployed Worker, and the way back of a whole environment.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T09:57:56+09:00" }
 ---
 
 # RUNBOOK — the Worker on Cloudflare
 
 Do the steps in order. Do not skip a check: when a check fails, stop and
-take the way back of that step. The cutover (the route on the domain) is
-ticket 07 (`docs/rust-migration/tickets/07-cutover.md`); this runbook
-prepares it. Production without a route and the import of the old keys
-(Parts B and C) are in `docs/RUNBOOK-CUTOVER.md`. Settings, secrets and
-logs of the account part: `docs/RUNBOOK-ACCOUNTS.md`.
+take the way back of that step. The daily deploy and the roll back of
+production are in `docs/RUNBOOK.md`. Settings, secrets and logs of the
+account part: `docs/RUNBOOK-ACCOUNTS.md`.
 
 ## Before you start
 
-**Two machines.** Each command says where it runs:
-
-- **[computer]**: the computer with this repository (Rust of
-  `rust-toolchain.toml`, `worker-build`, Node.js 22, `npm install` done in
-  `crates/ink-worker`). Commands run in `crates/ink-worker` unless the
-  step says otherwise.
-- **[server]**: the server of the old site (Docker with the PostgreSQL
-  container). You never run a command there by hand in this runbook: the
-  commands of [server] run through `ssh` from the computer, so no file
-  is left on the server.
-
-**Login.** [computer] `npx wrangler login`, then `npx wrangler whoami`:
-it must name the account of the `mobayilo.com` zone.
+Every command runs in `crates/ink-worker` (after `npm ci`) unless the
+step says otherwise. Log in with `npx wrangler login`; then
+`npx wrangler whoami` must name the account of the `mobayilo.com` zone.
 
 **Names.**
 
@@ -36,21 +24,18 @@ it must name the account of the `mobayilo.com` zone.
 | --- | --- | --- |
 | Worker | `inkoranyamuga-preview` | `inkoranyamuga` |
 | D1 | `inkoranyamuga-preview` | `inkoranyamuga` |
-| Address | `https://inkoranyamuga-preview.<account>.workers.dev` | none until ticket 07, then `https://inkoranyamuga.mobayilo.com` |
+| Address | `https://inkoranyamuga-preview.<account>.workers.dev` | `https://inkoranyamuga.mobayilo.com` (route) |
 | Rate-limit namespaces | 2131 to 2137 | 2031 to 2037 |
 | `X-Robots-Tag: noindex, nofollow` | every answer of the Worker | never |
 
 `<account>` is the workers.dev subdomain of the account (dashboard:
-Workers & Pages, "Your subdomain"). It is not written in the
-repository.
-
-**Every command with `--env`.** A command without `--env` uses the local
-Worker `inkoranyamuga-local`: it has no workers.dev address and no real
-D1 id, so a deploy without `--env` fails or reaches nothing.
+Workers & Pages); it is not in the repository. **Give `--env` to every
+command:** without it, Wrangler uses the local Worker
+`inkoranyamuga-local`, which has no address and no real D1 id.
 
 ## Part A — Preview on workers.dev
 
-### A1. Make the D1 database [computer]
+### A1. Make the D1 database
 
 ```bash
 npx wrangler d1 create inkoranyamuga-preview
@@ -65,7 +50,7 @@ Copy the `database_id` that it prints into `wrangler.jsonc`,
 - **Way back:** `npx wrangler d1 delete inkoranyamuga-preview`, and put the
   placeholder back.
 
-### A2. Apply the migrations [computer]
+### A2. Apply the migrations
 
 ```bash
 npx wrangler d1 migrations apply DB --env preview --remote
@@ -74,28 +59,21 @@ npx wrangler d1 migrations apply DB --env preview --remote
 - **Check:** `npx wrangler d1 migrations list DB --env preview --remote`
   says that no migration is left to apply.
 - **Way back:** there are no down migrations. Delete the database (A1, way
-  back) and start again at A1.
+  back) and start again at A1. A D1 in use: "A new migration", below.
 
-On a D1 that a deployed Worker already uses, a new migration has its own
-order: "A new migration", below.
-
-### A3. Seed the dictionary [computer]
+### A3. Seed the dictionary
 
 ```bash
 (cd ../.. && cargo xtask seed)
 npx wrangler d1 execute DB --env preview --remote --file ../../target/seed/dictionary.sql
 ```
 
-The seed changes only rows that differ, so a second run is safe. Wrangler
-says that a failed file leaves the database as it was before.
-
 - **Check:** A5 (preflight) names the dictionary row as current.
-- **Way back:** run the seed again; it is idempotent.
+- **Way back:** run the seed again; it changes only rows that differ.
 
-### A4. The address of the preview [computer]
+### A4. The address of the preview
 
-In the shell that you use for the next steps (not in a file of the
-repository):
+In the shell of the next steps (not in a file of the repository):
 
 ```bash
 export PUBLIC_ORIGIN=https://inkoranyamuga-preview.<account>.workers.dev
@@ -104,19 +82,18 @@ export PUBLIC_ORIGIN=https://inkoranyamuga-preview.<account>.workers.dev
 - **Check:** `echo "$PUBLIC_ORIGIN"` shows `https://`, the Worker name and
   the subdomain, without a final `/`.
 
-### A5. Preflight before the first deploy [computer]
+### A5. Preflight before the first deploy
 
 ```bash
 bash scripts/preflight.sh preview --before-first-deploy
 ```
 
-It only reads (configuration, `SELECT`s in D1). It names each missing
-part and the command that fixes it.
+It only reads. It names each missing part and the command that fixes it.
 
 - **Check:** the last line is `Ready to deploy preview.`
 - **Way back:** nothing changed.
 
-### A6. Deploy [computer]
+### A6. Deploy
 
 ```bash
 npx wrangler deploy --env preview --var "PUBLIC_ORIGIN:$PUBLIC_ORIGIN"
@@ -130,7 +107,7 @@ the pages and the agent surface answer 500, and A8 fails.
 - **Way back:** `npx wrangler rollback --env preview` (the version before),
   or `npx wrangler delete --env preview` (the whole preview Worker).
 
-### A7. Secrets [computer]
+### A7. Secrets
 
 ```bash
 openssl rand -hex 32 | npx wrangler secret put AUTH_MASTER_KEY --env preview
@@ -145,7 +122,7 @@ Each `secret put` makes and deploys a new version of the Worker.
   passes. If A8 shows 500 on the pages, deploy again (A6).
 - **Way back:** `npx wrangler secret delete <NAME> --env preview`.
 
-### A8. Smoke test [computer]
+### A8. Smoke test
 
 ```bash
 bash scripts/smoke.sh "$PUBLIC_ORIGIN" --noindex
@@ -160,14 +137,13 @@ and `X-Robots-Tag: noindex, nofollow` on each answer of the Worker.
 - **Check:** the last line is `All … checks passed: … requests in … s.`
 - **Way back:** A6, way back.
 
-**Static files and `noindex`.** The files of `public/` (style sheets,
-scripts, fonts, the icon) are served before the Worker runs, so they do
-not carry `X-Robots-Tag`. They are not pages, and every page that links
-to them is `noindex, nofollow`.
+The static files of `public/` are served before the Worker runs, so they
+do not carry `X-Robots-Tag`; every page that links to them is `noindex`.
 
-### A9. Real email test, with the owner [computer and the owner's inbox]
+### A9. Real email test, with the owner
 
-No cutover without this (ticket 06). In a browser, on the preview:
+Do this before production uses a change of sign-in, keys or mail. In a
+browser, on the preview:
 
 1. `/get-api-key`: sign in with the owner's address; the email arrives;
    the 6-digit code signs in.
@@ -179,25 +155,20 @@ No cutover without this (ticket 06). In a browser, on the preview:
 4. `/contact`: send a message; it arrives in `CONTACT_EMAIL`; "Reply"
    goes to the address that the form gave.
 
-- **Check:** the owner confirms each of the four in writing (ticket 06,
-  "Done when").
+- **Check:** the owner confirms each of the four in writing.
 - **Way back:** revoke the test key on `/get-api-key`.
 
-### A10. CPU time on Cloudflare [computer]
+### A10. CPU time on Cloudflare
 
-`wrangler tail` streams the events of the Worker; each event has
-`cpuTime`, `wallTime` and `outcome`. `scripts/cpu-remote.mjs` sends at
-most 25 requests with a probe header, reads only their events (the tail
-is filtered on that header), and keeps the path name and the numbers,
-never a URL query or a header. No measured path carries a sign-in token.
+`scripts/cpu-remote.mjs` sends at most 25 requests with a probe header,
+reads only their events from `wrangler tail` (`cpuTime`, `wallTime`,
+`outcome`), and keeps the path name and the numbers, never a URL query or
+a header.
 
-A new isolate: **a deploy starts a new version, and the first request
-after it most likely starts a new isolate of that version.** This is not
-proven: Cloudflare can start an isolate before the request (for example
-during the TLS handshake), and a request can reach a machine that already
-has one. The script calls the first request "new isolate" only when its
-wall time is above that of every warm request of the run, because only a
-new isolate reads the dictionary from D1; otherwise it says "maybe warm".
+A deploy starts a new version, and the first request after it most
+likely starts a new isolate (not proven). The script calls the first
+request "new isolate" only when its wall time is above that of every warm
+request of the run; otherwise it says "maybe warm".
 
 For each name (`search`, `page`, `terms`, `translate`, `mcp`, `doc`), two
 times:
@@ -212,45 +183,80 @@ median and the maximum CPU time of first and warm requests and the count
 of `exceededCpu`. The records are in `.wrangler/cpu-remote/` (ignored by
 git).
 
-- **Check:** the target is below 10 ms for every first request (ticket 06,
-  "Done when"); otherwise the owner decides.
+- **Check:** the target is below 10 ms for every first request; otherwise
+  the owner decides.
 - **Way back:** nothing changed, except the deploys.
 
-### A11. Comparison with the old site [computer]
+### A11. Comparison of two deployments
 
-Two keys: one of the old site (the owner's key) and one made on the
-preview (A9). Type them without an echo, so that they are not in the
+`scripts/compare.py` sends the same requests to two sites and compares
+the answers; for example production and the preview before a release.
+Give a key of each site without an echo, so that they are not in the
 shell history:
 
 ```bash
-read -rs COMPARE_OLD_KEY && export COMPARE_OLD_KEY
-read -rs COMPARE_NEW_KEY && export COMPARE_NEW_KEY
+read -rs COMPARE_OLD_KEY && export COMPARE_OLD_KEY   # the key of the first site
+read -rs COMPARE_NEW_KEY && export COMPARE_NEW_KEY   # the key of the second site
 python3 -I scripts/compare.py --plan https://inkoranyamuga.mobayilo.com "$PUBLIC_ORIGIN"
 python3 -I scripts/compare.py https://inkoranyamuga.mobayilo.com "$PUBLIC_ORIGIN"
 ```
 
 About 460 requests to each site, one every 2.5 seconds, about 20 minutes.
-After an interruption (Ctrl-C, network), run the same command again: it
-goes on where it stopped. It stops at the first 401 of a request with a
-key and after three server errors in a row; it waits on a 429. The keys
-are never printed. `--with-429` adds, at the end, up to 60 requests
-without a pause to `/api/domains` on one kept connection for each site,
-and compares the bodies of the first 429 of each site; use it once. The
-count before the 429 and `Retry-After` are an accepted difference (A3). A
-site without a 429 in 60 requests is a real difference, and the output
-says so. One connection, because the limits of Cloudflare are
-approximate: requests on new connections can pass the limit (`ACCOUNTS.md`,
-"Mail limits").
+After an interruption, run the same command again: it goes on where it
+stopped. It stops at the first 401 of a request with a key and after
+three server errors in a row; it waits on a 429. The keys are never
+printed. `--with-429` also compares the first 429 of each site.
 
 - **Check:** the report `.wrangler/compare/report.md` lists no real
-  difference, or the owner accepts each one (ticket 06, "Done when"). The
-  report hides the account subdomain.
+  difference, or the owner accepts each one. The report hides the account
+  subdomain.
 - **Way back:** nothing changed. Then `unset COMPARE_OLD_KEY COMPARE_NEW_KEY`.
+
+## Part B — Production from nothing
+
+Only when the production D1 or Worker is gone. Production has no
+workers.dev address and no preview URLs; its route is in `wrangler.jsonc`.
+
+### B1. D1, migrations and seed
+
+```bash
+npx wrangler d1 create inkoranyamuga
+npx wrangler d1 migrations apply DB --env production --remote
+(cd ../.. && cargo xtask seed)
+npx wrangler d1 execute DB --env production --remote --file ../../target/seed/dictionary.sql
+bash scripts/preflight.sh production --before-first-deploy
+```
+
+Put the new `database_id` in `env.production.d1_databases[0].database_id`
+before the second command, and commit it. The Workers Free plan permits
+10 D1 databases in an account.
+
+- **Check:** `npm run test:config` passes; preflight ends with
+  `Ready to deploy production.`
+- **Way back:** `npx wrangler d1 delete inkoranyamuga`.
+
+### B2. Deploy and secrets
+
+```bash
+npx wrangler deploy --env production
+openssl rand -hex 32 | npx wrangler secret put AUTH_MASTER_KEY --env production
+npx wrangler secret put ZEPTOMAIL_SEND_MAIL_TOKEN --env production   # the owner types the token
+npx wrangler secret put CONTACT_EMAIL --env production               # the owner types the inbox
+bash scripts/preflight.sh production
+bash scripts/smoke.sh https://inkoranyamuga.mobayilo.com
+```
+
+What a new `AUTH_MASTER_KEY` changes: `docs/RUNBOOK-ACCOUNTS.md`.
+
+- **Check:** preflight ends with `Ready to deploy production.`; the smoke
+  test passes; the owner does one sign-in, makes one key and sends one
+  contact message (A9, on the domain).
+- **Way back:** `npx wrangler rollback --env production`.
 
 ## A new migration (preview and production)
 
 A new file in `migrations/` (for example `0004_passwordless_auth_0_3.sql`
-and `0005_contact_sends.sql` of ticket 07, step 3) goes to a D1 that a
+and `0005_contact_sends.sql`) goes to a D1 that a
 deployed Worker already uses. **Migrate first, then deploy**, for each
 environment (`<env>` is `preview` or `production`):
 
@@ -269,24 +275,20 @@ different schema. Add a new file.
 - **Check:** `migrations list` says that no migration is left to apply,
   and preflight names each new file as applied before the deploy. After
   the deploy, one sign-in email and one contact message arrive (A9).
-- **The wrong order, and what it looks like:** the new Worker on a D1
-  without `0004` answers every `POST /sign-in` with 503 "Email
-  unavailable" and sends nothing; without `0005` every valid `POST
-  /contact` answers 503 "Email is unavailable" and sends nothing
-  (`docs/RUNBOOK-ACCOUNTS.md`, "Daily limits"). Fix: apply the
-  migrations at once; no new deploy is needed.
+- **The wrong order:** a Worker on a D1 without its migration answers
+  503 on sign-in or contact (`docs/RUNBOOK-ACCOUNTS.md`, "Daily limits").
+  Fix: apply the migrations at once; no new deploy is needed.
 - **Way back:** there are no down migrations. The Worker of before keeps
   working on the migrated D1 (`0004` only adds a column that it does not
   read, `0005` only a table), so `npx wrangler rollback --env <env>` is
   safe after the migration.
 
-## Way back of the whole Worker
+## Way back of a whole environment
 
 | State | Way back |
 | --- | --- |
 | Preview deployed | `npx wrangler delete --env preview`; `npx wrangler d1 delete inkoranyamuga-preview` |
-| Production deployed, no route | `npx wrangler delete --env production`; the old site serves the domain as before |
-| Route live (ticket 07) | Delete the route: traffic returns to the old site. Keys made in the Worker after the switch do not exist on the old site. |
+| Production | `npx wrangler rollback --env production` (`docs/RUNBOOK.md`, "Roll back"). Never delete the production Worker or its D1: the keys and the sign-in data are only there, and there is no backup. |
 
 ## Logs
 

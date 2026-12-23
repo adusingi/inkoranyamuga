@@ -1,7 +1,7 @@
 ---
 type: Readme
 title: ink-core
-description: Dictionary types and trigram search of Inkoranyamuga, with the same results as the PostgreSQL pg_trgm search of the Next.js app.
+description: Dictionary types and trigram search of Inkoranyamuga, with the same results as the PostgreSQL pg_trgm search of the old app (tag nextjs-final).
 ---
 
 # ink-core
@@ -9,8 +9,11 @@ description: Dictionary types and trigram search of Inkoranyamuga, with the same
 Maintained by adusingi. AI tools wrote much of the code.
 
 Loads `data/dictionary.json` and searches it in memory. The results are the
-results of `src/lib/search.ts` on PostgreSQL 16 (`postgres:16-alpine`):
-the same ids, order, scores and totals. The crate has no platform dependency
+results of `src/lib/search.ts` of the old app on PostgreSQL 16
+(`postgres:16-alpine`): the same ids, order, scores and totals. The
+TypeScript files that this crate names (`src/lib/search.ts`,
+`scripts/seed.ts`, `scripts/golden/`) are in git under the tag
+`nextjs-final`. The crate has no platform dependency
 and builds for `wasm32-unknown-unknown`.
 
 ```rust
@@ -37,15 +40,16 @@ let same = ink_core::Index::from_stored(stored)?;
 | `translate`: case, surrounding space, runs of white space and the quote forms of `normalizeQuotes` (and `'`) are ignored | `src/translate.rs` (`term_key`) |
 
 PostgreSQL returns equal headwords (and equal scores) in no fixed order. The
-crate orders them by entry id; the golden file uses the same SQL with `e.id`
-as the last sort key, and the golden script checks that `search.ts` itself
-differs only in the order of such rows.
+crate orders them by entry id; the golden file used the same SQL with `e.id`
+as the last sort key, and the golden script checked that `search.ts` itself
+differed only in the order of such rows.
 
 ## Golden results
 
-`scripts/golden/run.sh` starts a throwaway `postgres:16-alpine` (port
-55436), creates the tables with `scripts/db-init.sql`, seeds them with
-`scripts/seed.ts`, and writes:
+Two files hold the results of the old search. They were made with the
+code of the tag `nextjs-final`: `scripts/golden/run.sh` started a
+throwaway `postgres:16-alpine`, created the tables with
+`scripts/db-init.sql`, seeded them with `scripts/seed.ts`, and wrote:
 
 - `tests/golden/search.json`: 603 cases (queries in three languages, typing
   errors, one and two letters, accents, apostrophes, punctuation, white space,
@@ -53,7 +57,10 @@ differs only in the order of such rows.
   headword order of all 1,356 rows.
 - `src/pg_ctype_tables.rs`: the character rules of the server.
 
-`cargo test` reads these files; it does not need Docker.
+These files are the reference; do not write them again with the Rust
+code. To make them again, check out the tag `nextjs-final` and run its
+script (it needs Docker and pnpm). `cargo test` reads them; it needs
+neither.
 
 ## Stored form
 

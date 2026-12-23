@@ -1,7 +1,7 @@
 ---
 type: Readme
 title: ink-worker
-description: The Cloudflare Worker of Inkoranyamuga in Rust; it loads the dictionary from D1 once per isolate, answers the dictionary routes of the Next.js app with the same JSON behind the same key rules, draws the web pages, serves the agent surface (REST /api/v1, MCP, UTCP, A2A card, llms.txt) with rate limits and API keys, and the account pages (sign-in by email, API keys, contact); with its tests and its CPU and size measurements.
+description: The Cloudflare Worker of Inkoranyamuga in Rust; it loads the dictionary from D1 once per isolate, answers the dictionary routes of the old app (tag nextjs-final) with the same JSON behind the same key rules, draws the web pages, serves the agent surface (REST /api/v1, MCP, UTCP, A2A card, llms.txt) with rate limits and API keys, and the account pages (sign-in by email, API keys, contact); with its tests and its CPU and size measurements.
 ---
 
 # ink-worker
@@ -14,14 +14,14 @@ answers:
 
 | Route | Answer |
 | --- | --- |
-| `GET /api/internal/terms`, `/api/internal/domains` | The JSON of the Next.js routes, field order and number format included. |
+| `GET /api/internal/terms`, `/api/internal/domains` | The JSON of the routes of the old app (tag `nextjs-final`), field order and number format included. |
 | `GET /api/terms`, `/api/terms/{id}`, `/api/domains` | The same JSON behind the key gate of `requireApiKey`: its header rules and its 401 and 429 bodies, 30 requests a minute for each key. |
 | `/api/v1/…`, `/api/v1/openapi.json`, `/mcp`, `/utcp`, `/.well-known/agent-card.json`, `/llms.txt` | The agent surface of `crates/ink-tools` (kit crate `agent-surface`): 30 requests a minute and 20 results without a key, 120 and 100 with one. Every method of these paths goes there. |
 | `GET /`, `/results`, `/entry/{id}`, `/about`, `/contact`, `/get-api-key`, `/api-docs/…`, `/sitemap.xml`, `/robots.txt` | The web pages, drawn with askama, 300 requests a minute for each client (then the HTML 429 page; static files do not count); see [PAGES.md](PAGES.md). |
 | `/get-api-key`, `/sign-in…`, `/sign-out`, `POST /contact` | Sign-in by email (code or link), the API key page and the contact form; see [ACCOUNTS.md](ACCOUNTS.md). |
 | Other paths under `/api`; methods other than GET and HEAD | 404 or 405, `{"error": …}`. Other paths outside `/api` get the 404 page. |
 
-One change to today: a `page` or `limit` that is not a number gives the
+One change to the old app: a `page` or `limit` that is not a number gives the
 default (today: error 500). A failed load gives the generic 500 body of the
 route (`{"error":"Search failed"}` and so on); the log names the step, never
 SQL or data.
@@ -49,12 +49,12 @@ SQL or data.
 | `tests/surface_limits.rs`, `tests/surface_keys.rs`, `tests/surface_tools.rs`, `tests/legacy.rs` | The agent surface and the legacy gate behind the limits and keys (shared host in `tests/surface_host/`, fakes in `tests/fakes/`). |
 | `tests/routing.rs`, `tests/page_limit.rs` | Every path of the registry reaches the surface for every method; the site limit of the pages and their 429 page. |
 | `tests/docs_registry.rs`, `tests/limit_texts.rs` | The API pages name only paths and parameters of the registry; the limit texts for agents equal the levels and `Limits`. |
-| `tests/recorded/production.json` | 35 answers of the live site (`scripts/recorded/record.py`). |
+| `tests/recorded/production.json` | 35 answers of the old site, recorded before the cutover by `scripts/recorded/record.py` of the tag `nextjs-final`. |
 | `scripts/e2e.sh`, `scripts/cpu.sh` | End-to-end test and CPU measurement under `wrangler dev`. |
 | `scripts/e2e-agent.sh`, `scripts/e2e_agent.py` | Keys, limits and the agent surface under `wrangler dev`. |
 | `scripts/conformance.sh`, `scripts/conformance/` | The official MCP TypeScript client and python-utcp call the four tools. |
 | `scripts/cpu-profile.mjs`, `scripts/profile-top.mjs` | CPU time of each request from the V8 profiler; the time of each function in a kept profile. |
-| `scripts/preflight.sh`, `scripts/smoke.sh`, `scripts/compare.py`, `scripts/cpu-remote.mjs`, `scripts/deploy/` | Before and after a deploy to the `preview` or `production` environment ([RUNBOOK-CLOUDFLARE](../../docs/RUNBOOK-CLOUDFLARE.md), [RUNBOOK-CUTOVER](../../docs/RUNBOOK-CUTOVER.md)); tested by `npm run test:config` and `npm run test:scripts`. |
+| `scripts/preflight.sh`, `scripts/smoke.sh`, `scripts/compare.py`, `scripts/cpu-remote.mjs`, `scripts/deploy/` | Before and after a deploy to the `preview` or `production` environment ([RUNBOOK](../../docs/RUNBOOK.md), [RUNBOOK-CLOUDFLARE](../../docs/RUNBOOK-CLOUDFLARE.md)); tested by `npm run test:config` and `npm run test:scripts`. |
 
 ## Keys, limits and the origin
 
@@ -93,7 +93,7 @@ header). Differences that remain, by design:
   is the binding: a fixed minute per location. The 429 now also has a
   `Retry-After: 60` header (the body is unchanged).
 - A failed key lookup is `{"error":"Internal error"}` with 500 (today the
-  error page of Next.js).
+  error page of the old app).
 - "Last used" is written at most once an hour (`api_tokens::sql::touch`,
   after an answer with a 2xx status); the request count is not kept (today: both on each
   request).
@@ -151,7 +151,8 @@ cargo test -p ink-worker          # native: routes, recorded answers, cache, pie
 bash scripts/e2e.sh               # from crates/ink-worker; wrangler dev on port 8791 (E2E_PORT, E2E_INSPECTOR_PORT)
 bash scripts/e2e-agent.sh         # then: keys, limits and the agent surface
 bash scripts/conformance.sh       # then: the official MCP client and python-utcp (needs uv)
-bash scripts/e2e-accounts.sh      # then: sign-in, keys, import, contact (https on 8793, Mailpit on 18026)
+bash scripts/e2e-accounts.sh      # then: sign-in, keys, contact (https on 8793, Mailpit on 18026)
+npm run lint                      # ESLint of public/assets/js, scripts and tests (eslint.config.mjs)
 npm run test:config && npm run test:scripts   # environments; compare, preflight, cpu-remote with fakes
 npm run test:browser              # needs a seeded wrangler dev on BASE_URL (default http://127.0.0.1:8792)
 ```
