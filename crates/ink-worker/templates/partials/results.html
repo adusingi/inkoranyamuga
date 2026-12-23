@@ -2,9 +2,9 @@
 <div class="cards">
 {% for c in results.cards -%}
 <div class="card">
-<a href="/entry/{{ c.entry.entry_id }}" class="card-title">{{ c.entry.headword }}</a>
-<div class="card-meta">{% if !c.english.is_empty() %}<span class="card-english">{{ c.english }}</span>{% endif %}{% if let Some(d) = c.domain %}<span class="chip">{{ d }}</span>{% endif %}</div>
-<div class="card-rule"></div>
+<a href="/entry/{{ c.entry_id }}" class="card-title" data-entry-link>{% for p in c.headword %}{% if p.mark %}<mark>{{ p.text }}</mark>{% else %}{{ p.text }}{% endif %}{% endfor %}</a>
+{% if !c.english.is_empty() %}<p class="card-english">{% for t in c.english.items %}{% if !loop.first %} · {% endif %}{% for p in t %}{% if p.mark %}<mark>{{ p.text }}</mark>{% else %}{{ p.text }}{% endif %}{% endfor %}{% endfor %}{% if c.english.more %} …{% endif %}</p>{% endif %}
+<div class="card-meta">{% if !c.french.is_empty() %}<span lang="fr">{% for t in c.french.items %}{% if !loop.first %} · {% endif %}{% for p in t %}{% if p.mark %}<mark>{{ p.text }}</mark>{% else %}{{ p.text }}{% endif %}{% endfor %}{% endfor %}{% if c.french.more %} …{% endif %}</span>{% endif %}{% if let Some(d) = c.domain %}<span class="chip card-domain">{{ d }}</span>{% endif %}</div>
 </div>
 {% endfor -%}
 </div>
@@ -14,8 +14,8 @@
 {% endif -%}
 {% if let Some(p) = results.pager -%}
 <nav class="pager" aria-label="Pages">
-{% if let Some(href) = p.prev %}<a class="pager-link" href="{{ href }}" rel="prev" data-page-link>← prev</a>{% else %}<span class="pager-link is-disabled" aria-disabled="true">← prev</span>{% endif %}
+{% if let Some(href) = p.prev %}<a class="pager-link" href="{{ href }}" rel="prev" data-page-link>← Previous</a>{% else %}<span class="pager-link is-disabled" aria-disabled="true">← Previous</span>{% endif %}
 <span class="pager-label">{{ p.label }}</span>
-{% if let Some(href) = p.next %}<a class="pager-link" href="{{ href }}" rel="next" data-page-link>next →</a>{% else %}<span class="pager-link is-disabled" aria-disabled="true">next →</span>{% endif %}
+{% if let Some(href) = p.next %}<a class="pager-link" href="{{ href }}" rel="next" data-page-link>Next →</a>{% else %}<span class="pager-link is-disabled" aria-disabled="true">Next →</span>{% endif %}
 </nav>
 {% endif -%}

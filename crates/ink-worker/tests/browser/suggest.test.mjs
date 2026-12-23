@@ -2,7 +2,7 @@
 // page two clicks and one text, by keyboard only, without JavaScript; the
 // fastest path in seconds; a refused form that keeps the text and moves
 // the focus; a trap that a script fills, then a send again; the layout at
-// 320, 390 and 1440 px in a dark and a light theme, with the field and the
+// 320, 390 and 1440 px at the text sizes A+ (the default) and A++, with the field and the
 // Send button visible on a phone without a scroll; and the contrast of
 // every text of the page. Needs the Worker over https with Mailpit
 // (scripts/accounts-browser.sh); skipped over http.
@@ -161,8 +161,7 @@ async function contrasts(page, selectors) {
       const c = [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
       return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
     };
-    // The page itself has a faint gradient over --background (base.css):
-    // without a colour of its own, an element stands on --background.
+    // Without a colour of its own, an element stands on --background.
     const probe = document.createElement('i');
     probe.style.color = 'var(--background)';
     document.body.append(probe);
@@ -182,52 +181,67 @@ async function contrasts(page, selectors) {
   }, selectors);
 }
 
+/** The height of the area that clicks `link`, in CSS px of the page: it
+ * can be larger than the link (::before of .suggest-link). */
+async function target(link) {
+  return link.evaluate((a) => {
+    const box = a.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const hits = (y) => a.contains(document.elementFromPoint(x, y));
+    let top = box.top;
+    while (hits(top - 0.25)) top -= 0.25;
+    let bottom = box.bottom;
+    while (hits(bottom + 0.25)) bottom += 0.25;
+    return Math.round((bottom - top) / parseFloat(getComputedStyle(document.documentElement).zoom));
+  });
+}
+
 const TEXTS = ['.suggest-title', '.suggest-headword', '.suggest-id', '.suggest-facts dt', '.suggest-facts dd',
   '.suggest-definition', '.field-label', '.required-tag', '.field-hint', '.form-note', '.button-send', '.back-link'];
 
-for (const theme of ['mobayilo', 'catppuccin-latte']) {
+for (const size of ['large', 'larger']) {
   for (const width of [320, 390, 1440]) {
-    test(`at ${width} px in ${theme}: no overflow, a visible link and form, contrast`, { skip: !https }, async () => {
+    test(`at ${width} px at text size ${size}: no overflow, a visible link and form, contrast`, { skip: !https }, async () => {
       const { page, context, errors } = await client({ viewport: { width, height: width === 1440 ? 900 : 844 } });
-      await page.addInitScript((t) => localStorage.setItem('inkoranyamuga-theme', t), theme);
+      await page.addInitScript((t) => localStorage.setItem('font-size-level', t), size);
       const wide = () => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
       await page.goto(`${BASE}${ENTRY}`);
       assert.equal(await wide(), false, 'the entry page fits');
       const link = page.getByRole('link', { name: 'Suggest a correction' });
       const box = await link.boundingBox();
       const facts = await page.locator('.entry-facts').boundingBox();
-      assert.ok(box.height >= 44, `the link is ${box.height} px high`);
+      assert.ok(await target(link) >= 44, `the target of the link is ${await target(link)} px high`);
       assert.ok(box.y >= facts.y + facts.height && box.y - (facts.y + facts.height) <= 40, 'directly below the facts');
       for (const [s, ratio] of await contrasts(page, ['.suggest-link'])) assert.ok(ratio >= 4.5, `${s}: ${ratio.toFixed(2)}`);
-      if (SHOTS) await page.screenshot({ path: `${SHOTS}/entry-${theme}-${width}.png`, fullPage: true });
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/entry-${size}-${width}.png`, fullPage: true });
       await page.goto(`${BASE}${SUGGEST}`);
       const loadedAt = Date.now();
       assert.equal(await wide(), false, 'the correction page fits');
       const send = await page.locator('#message-send').boundingBox();
       const field = await page.locator('#message-text').boundingBox();
-      if (width === 390) {
+      if (width === 390 && size === 'large') {
         assert.ok(send.y + send.height <= 844, `the Send button ends at ${send.y + send.height} px`);
         assert.ok(field.y + field.height <= 844, 'the field is visible');
       }
       assert.ok(send.height >= 44, 'a 44 px button');
-      for (const [s, ratio] of await contrasts(page, TEXTS)) assert.ok(ratio >= 4.5, `${theme} ${s}: ${ratio.toFixed(2)}`);
+      for (const [s, ratio] of await contrasts(page, TEXTS)) assert.ok(ratio >= 4.5, `${size} ${s}: ${ratio.toFixed(2)}`);
       assert.deepEqual(await page.evaluate(() => window.__csp), [], 'CSP');
-      if (SHOTS) await page.screenshot({ path: `${SHOTS}/suggest-${theme}-${width}.png`, fullPage: false });
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/suggest-${size}-${width}.png`, fullPage: false });
       if (width !== 320) {
-        await page.fill('#message-text', `Layout ${theme} ${width}`);
+        await page.fill('#message-text', `Layout ${size} ${width}`);
         await page.fill('#message-email', 'a@b');
         await ripe(loadedAt);
         await page.click('#message-send');
         await page.locator('#message-email-error').waitFor();
         for (const [s, ratio] of await contrasts(page, ['.notice-bad', '.field-error'])) assert.ok(ratio >= 4.5, `${s}: ${ratio.toFixed(2)}`);
-        if (SHOTS) await page.screenshot({ path: `${SHOTS}/suggest-refused-${theme}-${width}.png`, fullPage: false });
+        if (SHOTS) await page.screenshot({ path: `${SHOTS}/suggest-refused-${size}-${width}.png`, fullPage: false });
         const again = Date.now();
         await page.fill('#message-email', '');
         await ripe(again);
         await page.click('#message-send');
         await thanks(page).waitFor();
         assert.equal(await wide(), false, 'the thank-you page fits');
-        if (SHOTS) await page.screenshot({ path: `${SHOTS}/suggest-thanks-${theme}-${width}.png`, fullPage: false });
+        if (SHOTS) await page.screenshot({ path: `${SHOTS}/suggest-thanks-${size}-${width}.png`, fullPage: false });
       }
       assert.deepEqual(errors.filter((e) => !/status of 4\d\d/.test(e)), []);
       await context.close();

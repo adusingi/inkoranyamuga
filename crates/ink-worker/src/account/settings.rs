@@ -27,8 +27,8 @@ pub const CONTACT_VAR: &str = "CONTACT_EMAIL";
 pub const BRAND: &str = "Inkoranyamuga";
 /// The accent of the sign-in email (`passwordless-email`): the button is
 /// white text on it, the link is it on white, so it needs 4.5:1 on white
-/// (WCAG AA). The green of the site family.
-pub const EMAIL_ACCENT: &str = "15803d";
+/// (WCAG AA). The main colour of the site (`tokens.css`, `--accent`).
+pub const EMAIL_ACCENT: &str = "2e6b3a";
 
 /// A setting that is missing or not valid: the name, for the log.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

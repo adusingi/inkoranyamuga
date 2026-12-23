@@ -1,6 +1,7 @@
-// The theme switcher, the text-size buttons, the copy buttons and the
-// code tabs. Loaded with `defer` on every page. The content security
-// policy allows scripts from this site only, so nothing here is inline.
+// The text-size buttons, the copy buttons, the code tabs and the "Back"
+// link of an entry page. Loaded with `defer` on every page. The content
+// security policy allows scripts from this site only, so nothing here is
+// inline.
 (() => {
   'use strict';
   const root = document.documentElement;
@@ -12,82 +13,6 @@
       // Storage blocked: the choice lasts for this page only.
     }
   };
-
-  // ── Theme switcher ────────────────────────────────────────────────────
-  const dialog = document.getElementById('theme-panel');
-  if (dialog) {
-    const key = dialog.dataset.storageKey;
-    const options = [...dialog.querySelectorAll('[data-theme-option]')];
-    let current = root.dataset.theme;
-    let highlighted = 0;
-
-    const preview = (id) => { root.dataset.theme = id; };
-    const mark = () => {
-      options.forEach((option, i) => {
-        option.setAttribute('aria-selected', String(option.dataset.themeOption === current));
-        option.dataset.highlighted = String(i === highlighted);
-      });
-    };
-    const highlight = (i, focus) => {
-      highlighted = (i + options.length) % options.length;
-      mark();
-      preview(options[highlighted].dataset.themeOption);
-      if (focus) options[highlighted].focus();
-    };
-    const open = () => {
-      current = root.dataset.theme;
-      highlighted = Math.max(0, options.findIndex((o) => o.dataset.themeOption === current));
-      mark();
-      dialog.showModal();
-      options[highlighted].focus();
-    };
-    const close = () => {
-      if (dialog.open) dialog.close();
-    };
-    const apply = (i) => {
-      current = options[i].dataset.themeOption;
-      store(key, current);
-      close();
-    };
-
-    document.querySelectorAll('[data-theme-open]').forEach((button) => {
-      button.addEventListener('click', () => (dialog.open ? close() : open()));
-    });
-    // Escape, the close button, a click outside and a choice all end here.
-    dialog.addEventListener('close', () => {
-      preview(current);
-      mark();
-    });
-    dialog.addEventListener('click', (event) => {
-      if (event.target === dialog) close();
-    });
-    dialog.querySelector('[data-theme-close]').addEventListener('click', close);
-    dialog.querySelector('.theme-panel').addEventListener('mouseleave', () => preview(current));
-    options.forEach((option, i) => {
-      option.addEventListener('mouseenter', () => highlight(i, false));
-      option.addEventListener('click', () => apply(i));
-    });
-    dialog.addEventListener('keydown', (event) => {
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault();
-        highlight(highlighted + (event.key === 'ArrowDown' ? 1 : -1), true);
-      } else if (event.key === 'Enter' && event.target.dataset.themeOption) {
-        event.preventDefault();
-        apply(highlighted);
-      }
-    });
-    // "/" opens the switcher, as the hint on its button says; not while
-    // the user types in a field.
-    document.addEventListener('keydown', (event) => {
-      const target = event.target;
-      const typing = target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
-      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || typing || dialog.open) {
-        return;
-      }
-      event.preventDefault();
-      open();
-    });
-  }
 
   // ── Text size ─────────────────────────────────────────────────────────
   const sizes = [...document.querySelectorAll('[data-font-size-level]')];
@@ -188,7 +113,22 @@
     }
   });
 
-  document.querySelectorAll('[data-copy-text]').forEach((button) => {
-    button.addEventListener('click', () => copy(button, button.dataset.copyText, button.dataset.copyDone || '✓'));
+  // One listener for every copy button, also those that come later (the
+  // entry column of the search page, pane.js).
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-copy-text]');
+    if (button) copy(button, button.dataset.copyText, button.dataset.copyDone || '✓');
   });
+
+  // ── Back to the results ───────────────────────────────────────────────
+  // An entry page that a reader opened from the results goes back to them,
+  // with the search (search.js keeps it in the address).
+  const back = document.querySelector('[data-back-results]');
+  if (back && document.referrer) {
+    const from = new URL(document.referrer);
+    if (from.origin === window.location.origin && from.pathname === '/' && from.search) {
+      back.href = `/${from.search}`;
+      back.querySelector('[data-back-label]').textContent = 'Back to the results';
+    }
+  }
 })();

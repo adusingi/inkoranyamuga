@@ -1,7 +1,7 @@
 // The pages of sign-in, keys and contact in Chromium: sign-in and a key by
 // keyboard only, the confirm button, the focus after an error, no
-// overflow and no CSP violation at 390, 768 and 1440 px in the default
-// and a light theme, and the way to the forms on a phone. Needs the
+// overflow and no CSP violation at 390, 768 and 1440 px at the text sizes
+// A+ (the default) and A++, and the way to the forms on a phone. Needs the
 // Worker over https with Mailpit (README, "Tests"); skipped over http.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -133,37 +133,37 @@ test('a phone reaches the key page and the contact form by links', async () => {
 });
 
 /** Fails when the page is wider than the window; saves a screenshot. */
-async function look(page, name, width, theme) {
+async function look(page, name, width, size) {
   await page.waitForLoadState('load');
   const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-  assert.equal(wide, false, `${name} at ${width} px in ${theme} overflows`);
+  assert.equal(wide, false, `${name} at ${width} px at ${size} overflows`);
   assert.deepEqual(await page.evaluate(() => window.__csp), [], `${name}: CSP`);
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-${theme}-${width}.png`, fullPage: true });
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-${size}-${width}.png`, fullPage: true });
 }
 
-test('no overflow and no CSP violation at three widths in two themes', { skip: !https }, async () => {
+test('no overflow and no CSP violation at three widths and two text sizes', { skip: !https }, async () => {
   const signed = await signedIn({ viewport: { width: 1440, height: 900 } });
   const cookies = (await signed.context.cookies()).filter((c) => c.name === '__Host-session');
   await signed.context.close();
-  for (const theme of ['mobayilo', 'catppuccin-latte']) {
+  for (const size of ['large', 'larger']) {
     for (const width of [390, 768, 1440]) {
       const { page, context, errors } = await openPage(browser, { viewport: { width, height: 900 } });
       await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': clientAddress() });
-      await page.addInitScript((t) => localStorage.setItem('inkoranyamuga-theme', t), theme);
+      await page.addInitScript((t) => localStorage.setItem('font-size-level', t), size);
       for (const [name, path] of [['sign-in', '/get-api-key'], ['link-gone', '/sign-in/link?id=x&token=y'], ['contact', '/contact']]) {
         await page.goto(`${BASE}${path}`);
-        await look(page, name, width, theme);
+        await look(page, name, width, size);
       }
       const link = await linkFor(await askEmail(page, 'shot'));
-      await look(page, 'sign-in-code', width, theme);
+      await look(page, 'sign-in-code', width, size);
       await page.goto(link);
-      await look(page, 'confirm', width, theme);
+      await look(page, 'confirm', width, size);
       await context.addCookies(cookies);
       await page.goto(`${BASE}/get-api-key`);
       await page.fill('#key-name', `key at ${width}`);
       await page.locator('form[action="/get-api-key"] button.button-block').click();
       await page.waitForSelector('#new-key');
-      await look(page, 'keys', width, theme);
+      await look(page, 'keys', width, size);
       assert.deepEqual(errors.filter((e) => !/status of 4\d\d/.test(e)), []);
       await context.close();
     }

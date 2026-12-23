@@ -1,5 +1,20 @@
 {% extends "base.html" %}
 {% block main %}
+<section class="search-band band" aria-label="Search">
+  <div class="search-band-inner">
+    <h1 class="visually-hidden">Inkoranyamuga: Kinyarwanda IT dictionary</h1>
+    <form id="search-form" action="/" method="get" role="search" class="search-form" data-search-form>
+      <div class="search-bar on-page">
+        <span class="search-icon" aria-hidden="true"><svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg></span>
+        <input type="search" name="q" value="{{ home.state.q }}" class="search-input" placeholder="Search in Kinyarwanda, English, or French…" aria-label="Search in Kinyarwanda, English, or French" autocomplete="off" spellcheck="false" autofocus data-search-input>
+        <span class="spinner-wrap" data-spinner hidden><span class="spinner"></span></span>
+        <button type="submit" class="search-go">Search</button>
+      </div>
+      {% if let Some(letter) = home.state.active_letter() %}<input type="hidden" name="letter" value="{{ letter }}" data-letter-field>{% endif %}
+    </form>
+    <p class="try"><span>Try:</span>{% for t in home.try_links %} <a class="try-link" href="{{ t.href }}" data-try="{{ t.word }}">{{ t.word }}</a>{% endfor %}</p>
+  </div>
+</section>
 <div class="with-sidebar">
   <aside class="sidebar sidebar-search">
     <div class="sidebar-inner">
@@ -22,12 +37,12 @@
         <form action="/" method="get" class="sidebar-domain">
           <label class="sidebar-label" for="domain-side">Domain</label>
           {% if !home.state.q.is_empty() %}<input type="hidden" name="q" value="{{ home.state.q }}">{% endif %}
-          <select id="domain-side" name="domain" class="domain-select{% if !home.state.domain.is_empty() %} has-value{% endif %}" data-domain-select>
+          <div class="select-wrap"><select id="domain-side" name="domain" class="select domain-select{% if !home.state.domain.is_empty() %} has-value{% endif %}" data-domain-select>
             <option value="">All domains</option>
             {% for d in home.domains -%}
             <option value="{{ d.name }}"{% if d.selected %} selected{% endif %}>{{ d.name }}</option>
             {% endfor -%}
-          </select>
+          </select></div>
           <button type="submit" class="nojs-submit">Apply</button>
           <a class="clear-filter" href="{{ clear_domain }}" data-clear-domain{% if home.state.domain.is_empty() %} hidden{% endif %}>Clear filter</a>
         </form>
@@ -41,43 +56,34 @@
   </aside>
 
   <main class="content content-search">
-    <div class="hero">
-      <h1 class="hero-title">Inkoranyamuga</h1>
-      <div class="hero-row">
-        <p class="hero-text">Unofficial, searchable edition of the Kinyarwanda IT terminology dictionary published by the Rwanda Cultural Heritage Academy (RCHA).</p>
-        {% include "partials/font_size.html" %}
-      </div>
+    <nav class="mobile-letters" aria-label="Browse by letter">
+      {% for l in home.letters -%}
+      <a class="pill{% if l.active %} is-active{% endif %}" href="{{ l.href }}" data-letter="{{ l.value }}"{% if l.active %} aria-current="true"{% endif %}>{% if l.value.is_empty() %}All{% else %}{{ l.label }}{% endif %}</a>
+      {% endfor -%}
+    </nav>
+    <div class="mobile-domain">
+      <div class="select-wrap"><select name="domain" form="search-form" class="select domain-select{% if !home.state.domain.is_empty() %} has-value{% endif %}" aria-label="Domain" data-domain-select>
+        <option value="">All domains</option>
+        {% for d in home.domains -%}
+        <option value="{{ d.name }}"{% if d.selected %} selected{% endif %}>{{ d.name }}</option>
+        {% endfor -%}
+      </select></div>
+      <button type="submit" form="search-form" class="nojs-submit">Apply</button>
+      <a class="clear-mobile" href="{{ clear_domain }}" data-clear-domain{% if home.state.domain.is_empty() %} hidden{% endif %}>Clear filter</a>
     </div>
 
-    <form id="search-form" action="/" method="get" role="search" class="search-form" data-search-form>
-      <div class="search-field">
-        <span class="search-icon" aria-hidden="true"><svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg></span>
-        <input type="search" name="q" value="{{ home.state.q }}" class="search-input" placeholder="Search in Kinyarwanda, English, or French…" aria-label="Search in Kinyarwanda, English, or French" autocomplete="off" spellcheck="false" autofocus data-search-input>
-        <span class="spinner-wrap" data-spinner hidden><span class="spinner"></span></span>
-      </div>
-      {% if let Some(letter) = home.state.active_letter() %}<input type="hidden" name="letter" value="{{ letter }}" data-letter-field>{% endif %}
-      <div class="mobile-letters" role="group" aria-label="Browse by letter">
-        {% for l in home.letters -%}
-        <a class="pill{% if l.active %} is-active{% endif %}" href="{{ l.href }}" data-letter="{{ l.value }}"{% if l.active %} aria-current="true"{% endif %}>{% if l.value.is_empty() %}ALL{% else %}{{ l.label }}{% endif %}</a>
-        {% endfor -%}
-      </div>
-      <div class="mobile-domain">
-        <select name="domain" class="domain-select-mobile{% if !home.state.domain.is_empty() %} has-value{% endif %}" aria-label="Domain" data-domain-select>
-          <option value="">All domains</option>
-          {% for d in home.domains -%}
-          <option value="{{ d.name }}"{% if d.selected %} selected{% endif %}>{{ d.name }}</option>
-          {% endfor -%}
-        </select>
-        <a class="clear-mobile" href="{{ clear_domain }}" data-clear-domain{% if home.state.domain.is_empty() %} hidden{% endif %}>clear</a>
-      </div>
-      <button type="submit" class="nojs-submit nojs-search">Search</button>
-    </form>
-
-    <p class="results-meta" id="results-meta" role="status">{{ home.results.meta }}</p>
+    <div class="results-top">
+      <p class="results-meta" id="results-meta" role="status">{{ home.results.meta }}</p>
+      {% include "partials/font_size.html" %}
+    </div>
     {% let results = home.results %}
     <div id="results" data-results>
       {% include "partials/results.html" %}
     </div>
   </main>
+  <aside class="entry-pane" id="entry-pane" aria-label="Entry" data-entry-pane hidden>
+    <button type="button" class="pane-close" data-pane-close><svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path stroke-linecap="round" stroke-width="2.5" d="M6 6l12 12M18 6L6 18"/></svg>Close</button>
+    <div data-pane-body></div>
+  </aside>
 </div>
 {% endblock %}

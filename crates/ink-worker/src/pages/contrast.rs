@@ -1,22 +1,37 @@
-//! Test only: every theme of `themes.css` meets WCAG AA. Text colours reach
-//! 4.5:1 on the grounds where the pages show them; the focus border of
-//! fields (`--line-strong`) reaches 3:1 (WCAG 1.4.11).
+//! Test only: both colour sets of `tokens.css` meet WCAG AA. Text colours
+//! reach 4.5:1 on the grounds where the pages show them; the border of a
+//! field (`--line-field`) and the focus border (`--accent`) reach 3:1
+//! (WCAG 1.4.11).
 
-use super::themes::THEMES;
 use std::collections::HashMap;
 
-const CSS: &str = include_str!("../../public/assets/css/themes.css");
+const CSS: &str = include_str!("../../public/assets/css/tokens.css");
 
-/// Text token, the grounds it is read on.
-const TEXT: &[(&str, &[&str])] = &[
-    ("foreground", &["background", "panel", "panel-soft"]),
-    ("muted", &["background", "panel", "panel-soft"]),
-    ("muted-soft", &["background", "panel", "panel-soft"]),
+/// The white page: text token, the grounds it is read on. `wash` is the
+/// selected result and the entry column; `accent` is a filled button.
+const PAGE_TEXT: &[(&str, &[&str])] = &[
+    ("foreground", &["background", "panel", "wash"]),
+    ("muted", &["background", "panel", "wash"]),
+    ("muted-soft", &["background", "panel", "wash"]),
+    ("accent", &["background", "panel", "wash"]),
+    ("bad", &["background", "panel", "wash"]),
+    ("background", &["accent", "accent-hover"]),
+];
+
+/// The band (header, search band): the same, and the white button
+/// with text in the main colour ("Get API Key"; `muted` is its hover).
+const BAND_TEXT: &[(&str, &[&str])] = &[
+    ("foreground", &["background", "panel"]),
+    ("muted", &["background", "panel"]),
+    ("muted-soft", &["background", "panel"]),
     ("accent", &["background", "panel"]),
-    ("accent-strong", &["background", "panel", "wash"]),
-    ("chip-foreground", &["chip-background"]),
-    ("ok", &["background", "panel", "panel-soft"]),
-    ("bad", &["background", "panel", "panel-soft"]),
+    ("background", &["foreground", "muted"]),
+];
+
+/// Borders that must reach 3:1 on the white page.
+const PAGE_BORDERS: &[(&str, &[&str])] = &[
+    ("line-field", &["background", "panel", "wash"]),
+    ("accent", &["background", "panel", "wash"]),
 ];
 
 pub(crate) type Rgb = [f64; 3];
@@ -57,17 +72,16 @@ pub(crate) fn ratio(a: Rgb, b: Rgb) -> f64 {
     (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
 }
 
-/// The custom properties that apply to one theme: `:root` first, then
-/// every rule whose selector names the theme, in file order.
-fn properties(id: &str) -> HashMap<&'static str, &'static str> {
-    let name = format!("html[data-theme=\"{id}\"]");
+/// The custom properties of the rules whose selector list has `name`, in
+/// file order; the band starts from the page, as in the browser.
+fn properties(names: &[&str]) -> HashMap<&'static str, &'static str> {
     let mut out = HashMap::new();
     for rule in CSS.split('}') {
         let Some((selector, body)) = rule.split_once('{') else {
             continue;
         };
         let selector = selector.rsplit("*/").next().unwrap_or(selector);
-        if !(selector.trim() == ":root" || selector.split(',').any(|s| s.trim() == name)) {
+        if !selector.split(',').any(|s| names.contains(&s.trim())) {
             continue;
         }
         for line in body.split(';') {
@@ -83,37 +97,50 @@ fn properties(id: &str) -> HashMap<&'static str, &'static str> {
     out
 }
 
-#[test]
-fn every_theme_meets_wcag_aa() {
-    let mut failures = Vec::new();
-    for theme in THEMES {
-        let p = properties(theme.id);
-        let get = |k: &str| {
-            p.get(k)
-                .and_then(|v| colour(v, None))
-                .unwrap_or_else(|| panic!("{}: --{k}", theme.id))
-        };
-        let wash = colour(p["accent-wash"], Some(get("background")))
-            .unwrap_or_else(|| panic!("{}: --accent-wash", theme.id));
-        let ground = |g: &str| if g == "wash" { wash } else { get(g) };
-        let mut check = |fg: &str, bg: &str, min: f64| {
-            let r = ratio(get(fg), ground(bg));
+/// The failures of one set against its pairs and their minimum.
+fn failures(set: &str, names: &[&str], pairs: &[(&str, &[&str])], min: f64) -> Vec<String> {
+    let p = properties(names);
+    let get = |k: &str| {
+        p.get(k)
+            .and_then(|v| colour(v, None))
+            .unwrap_or_else(|| panic!("{set}: --{k} is missing or not #rrggbb"))
+    };
+    let mut out = Vec::new();
+    for (fg, grounds) in pairs {
+        for bg in *grounds {
+            let r = ratio(get(fg), get(bg));
             if r < min {
-                failures.push(format!(
-                    "{}: --{fg} on --{bg} is {r:.2}:1, needs {min}:1",
-                    theme.id
+                out.push(format!(
+                    "{set}: --{fg} on --{bg} is {r:.2}:1, needs {min}:1"
                 ));
             }
-        };
-        for (text, grounds) in TEXT {
-            for g in *grounds {
-                check(text, g, 4.5);
-            }
         }
-        check("line-strong", "background", 3.0);
-        check("line-strong", "panel", 3.0);
     }
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    out
+}
+
+#[test]
+fn both_colour_sets_meet_wcag_aa() {
+    let mut all = failures("page", &[":root"], PAGE_TEXT, 4.5);
+    all.extend(failures("page", &[":root"], PAGE_BORDERS, 3.0));
+    all.extend(failures("band", &[":root", ".band"], BAND_TEXT, 4.5));
+    assert!(all.is_empty(), "{}", all.join("\n"));
+}
+
+#[test]
+fn the_search_field_in_the_band_takes_the_page_colours_again() {
+    assert!(CSS.contains(":root, .on-page {"));
+    let band = properties(&[".band"]);
+    for token in [
+        "background",
+        "panel",
+        "foreground",
+        "muted",
+        "muted-soft",
+        "accent",
+    ] {
+        assert!(band.contains_key(token), "the band has no --{token}");
+    }
 }
 
 #[test]

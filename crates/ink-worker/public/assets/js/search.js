@@ -15,6 +15,9 @@
 //   the old results go, the live region says why (429: wait a moment) and
 //   a Try again button repeats it. An aborted or older search says
 //   nothing; the next answer removes the message.
+// - A word below the search bar ("Try:") searches it, as if it was typed.
+// - Each search sends the event "ink:search" on the form, so that the
+//   entry column (pane.js) closes.
 (() => {
   'use strict';
   const form = document.querySelector('[data-search-form]');
@@ -27,6 +30,7 @@
   const letters = [...document.querySelectorAll('[data-letter]')];
   const clears = [...document.querySelectorAll('[data-clear-domain]')];
   const letterField = form.querySelector('[data-letter-field]');
+  const tries = [...document.querySelectorAll('[data-try]')];
 
   const address = new URLSearchParams(window.location.search);
   const page = Number.parseInt(address.get('page') || '1', 10);
@@ -62,7 +66,19 @@
       select.value = state.domain;
       select.classList.toggle('has-value', state.domain !== '');
     });
-    clears.forEach((link) => {
+    tries.forEach((link) => {
+    link.addEventListener('click', (event) => {
+      if (!plain(event)) return;
+      event.preventDefault();
+      input.value = link.dataset.try;
+      state.q = input.value;
+      state.letter = '';
+      state.page = 1;
+      run();
+    });
+  });
+
+  clears.forEach((link) => {
       link.hidden = state.domain === '';
     });
     if (letterField) letterField.disabled = true;
@@ -104,6 +120,7 @@
   const run = () => {
     window.clearTimeout(timer);
     sync();
+    form.dispatchEvent(new CustomEvent('ink:search'));
     const search = query(state);
     window.history.replaceState(window.history.state, '', `/${search}`);
     const id = ++newest;
@@ -164,6 +181,18 @@
       state.q = '';
       state.page = 1;
       input.value = '';
+      run();
+    });
+  });
+
+  tries.forEach((link) => {
+    link.addEventListener('click', (event) => {
+      if (!plain(event)) return;
+      event.preventDefault();
+      input.value = link.dataset.try;
+      state.q = input.value;
+      state.letter = '';
+      state.page = 1;
       run();
     });
   });

@@ -9,27 +9,28 @@
   margin-inline: auto;
 }
 
-@media (min-width: 40rem) {
+@container docs (min-width: 40rem) {
   .endpoint { padding-inline: 40px; }
 }
 
-@media (min-width: 80rem) {
+/* Code beside the text when the API column has room for both. */
+@container docs (min-width: 60rem) {
   .endpoint { grid-template-columns: minmax(0, 1fr) 440px; }
 
   .endpoint-aside {
     position: sticky;
-    top: 80px;
+    top: calc(var(--header) + 24px);
     align-self: start;
-    max-height: calc(100vh - 90px);
+    max-height: calc(100vh / var(--zoom) - var(--header) - 34px);
     overflow-y: auto;
   }
 }
 
 .endpoint-body { min-width: 0; }
-.endpoint-title { margin-bottom: 12px; font-size: clamp(1.8rem, 4vw, 2.4rem); }
+.endpoint-title { margin-bottom: 12px; font-size: clamp(1.8rem, 4cqi, 2.4rem); }
 .endpoint-path { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
-.endpoint-path code { font-size: 12px; color: var(--muted); }
-.endpoint-intro { font-size: 13px; line-height: 1.625; margin-bottom: 32px; color: var(--muted); }
+.endpoint-path code { font-size: 14px; color: var(--muted); }
+.endpoint-intro { font-size: 15px; line-height: 1.625; margin-bottom: 32px; color: var(--muted); }
 :where(.endpoint-intro > :not(:last-child)) { margin-block-end: 12px; }
 :where(.endpoint-aside > :not(:last-child)) { margin-block-end: 16px; }
 
@@ -49,27 +50,24 @@
 :where(.params > :not(:last-child)) { margin-block-end: 16px; }
 .param { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 
-@media (min-width: 40rem) {
+@container docs (min-width: 40rem) {
   .param { grid-template-columns: 200px 1fr; gap: 24px; }
 }
 
-.param-name { font-size: 12.5px; font-weight: 600; color: var(--accent-strong); }
+.param-name { font-size: 14px; font-weight: 600; color: var(--accent); }
 .param-meta { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
-.param-kind { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted-soft); }
+.param-kind { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted-soft); }
 
 .param-required {
-  font-size: 9px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  font-weight: 600;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--bad) 15%, transparent);
+  font-weight: 700;
   color: var(--bad);
 }
 
-.param-default { font-size: 10px; color: var(--muted-soft); }
-.param-text { font-size: 12.5px; line-height: 1.625; color: var(--muted); }
+.param-default { font-size: 12px; color: var(--muted-soft); }
+.param-text { font-size: 14px; line-height: 1.625; color: var(--muted); }
 
 .url-box { border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: var(--background); }
 
@@ -79,10 +77,10 @@
   align-items: center;
   gap: 12px;
   border-bottom: 1px solid var(--line);
-  background: var(--panel-soft);
+  background: var(--panel);
 }
 
-.url-text { font-size: 12px; flex: 1; overflow-x: auto; white-space: nowrap; color: var(--foreground); }
+.url-text { font-size: 13px; flex: 1; overflow-x: auto; white-space: nowrap; color: var(--foreground); }
 
 .try-it {
   display: block;
@@ -93,8 +91,8 @@
   text-transform: uppercase;
   letter-spacing: 0.12em;
   font-weight: 600;
-  background: var(--accent-wash);
-  color: var(--accent-strong);
+  background: var(--wash);
+  color: var(--accent);
 }
 
 /* ── Code boxes ─────────────────────────────────────────────────────── */
@@ -102,7 +100,7 @@
 .code-box {
   border-radius: 8px;
   overflow: hidden;
-  font-size: 12px;
+  font-size: 13px;
   background: var(--background);
   border: 1px solid var(--line);
 }
@@ -113,7 +111,7 @@
   justify-content: space-between;
   padding-inline: 16px;
   border-bottom: 1px solid var(--line);
-  background: var(--panel-soft);
+  background: var(--panel);
 }
 
 .code-box-panel .code-bar, .code-box-response .code-bar { padding-inline: 12px; }
@@ -132,7 +130,7 @@
   border-bottom: 2px solid transparent;
   color: var(--muted-soft);
   cursor: pointer;
-  font-family: var(--font-mono);
+  font-family: var(--font-text);
   transition: color 0.15s var(--ease), border-color 0.15s var(--ease);
 }
 
@@ -148,7 +146,7 @@
   padding: 4px 8px;
   color: var(--muted-soft);
   cursor: pointer;
-  font-family: var(--font-mono);
+  font-family: var(--font-text);
 }
 
 .code-copy[data-copied] { color: var(--accent); }

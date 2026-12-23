@@ -38,13 +38,17 @@ for (const width of [320, 390, 1440]) {
     const label = await first.locator('dt').boundingBox();
     const middle = (b) => b.y + b.height / 2;
     const bottom = (b) => b.y + b.height;
-    // Different sizes on one baseline: the boxes end within 2 px.
-    assert.ok(Math.abs(bottom(text) - bottom(label)) <= 2, 'the label stands on the line of the id');
+    // Different sizes on one baseline: the boxes end within 2 CSS px (the
+    // boxes are in pixels of the screen; the page has a zoom, A+ by default).
+    const zoom = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).zoom));
+    assert.ok(Math.abs(bottom(text) - bottom(label)) / zoom <= 2, 'the label stands on the line of the id');
     if (box.y < bottom(text)) {
       assert.ok(Math.abs(middle(box) - middle(text)) <= 1, 'the button is centred on the id');
       assert.ok(box.x >= text.x + text.width, 'the button follows the id');
     } else {
-      assert.ok(width < 390, 'the button wraps only on a narrow phone');
+      // The rule of PAGES.md, at the text size of the page (A+ by default).
+      const inner = await page.evaluate(() => innerWidth / parseFloat(getComputedStyle(document.documentElement).zoom));
+      assert.ok(inner < 376, `the button wraps only on a narrow page (${inner} px)`);
     }
     const facts = await page.locator('.entry-facts').boundingBox();
     assert.ok(box.x + box.width <= facts.x + facts.width + 0.5, 'the button stays in the card');
@@ -70,10 +74,13 @@ test('the button copies exactly the id by keyboard, shows "Copied" and says it',
   assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Copy Entry ID');
   const ring = await button(page).evaluate((b) => {
     const { outlineStyle, outlineWidth } = getComputedStyle(b);
-    return { outlineStyle, outlineWidth };
+    // Under the zoom of the text size, Chromium snaps the ring to whole
+    // pixels of the screen and reports it in CSS px: count screen pixels.
+    const zoom = parseFloat(getComputedStyle(document.documentElement).zoom);
+    return { outlineStyle, pixels: Math.round(parseFloat(outlineWidth) * zoom) };
   });
   assert.notEqual(ring.outlineStyle, 'none', 'a visible focus ring');
-  assert.ok(parseFloat(ring.outlineWidth) >= 2, 'the ring is 2 px');
+  assert.ok(ring.pixels >= 2, `the ring is ${ring.pixels} px`);
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelector('[data-copy-label]').textContent === 'Copied');
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), ID);

@@ -1,10 +1,32 @@
-//! The data of the search page and of its result fragment: letters,
-//! domains, the result line, the cards and the pages.
+//! The data of the search page and of its result fragment: the words to
+//! try, letters, domains, the result line, the cards and the pages.
 
+use super::cards::{Card, card};
 use super::facts::DEFAULT_LIMIT;
 use super::query::SearchQuery;
-use super::view::{self, Ask, EntryView, ResultsView};
+use super::view::{self, Ask, ResultsView};
 use ink_core::Index;
+
+/// The words below the search bar ("Try:"). Each has an exact entry
+/// (`every_word_to_try_has_an_exact_entry`).
+pub const TRY: [&str; 7] = [
+    "computer",
+    "password",
+    "software",
+    "mot de passe",
+    "logiciel",
+    "mudasobwa",
+    "blockchain",
+];
+
+/// One word to try: the word and the address of its search.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TryLink {
+    /// The word.
+    pub word: &'static str,
+    /// `/?q=…`.
+    pub href: String,
+}
 
 /// One letter button (or "All").
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -26,18 +48,6 @@ pub struct DomainOption<'a> {
     pub name: &'a str,
     /// Whether it is the chosen domain.
     pub selected: bool,
-}
-
-/// One result card.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Card<'a> {
-    /// The entry.
-    pub entry: EntryView<'a>,
-    /// At most three English terms, joined with ` · `, and ` …` after
-    /// them when there are more.
-    pub english: String,
-    /// The domain name, cut to 28 characters and `…` above 30.
-    pub domain: Option<String>,
 }
 
 /// The pages under the results.
@@ -69,6 +79,8 @@ pub struct Results<'a> {
 pub struct Home<'a> {
     /// The state of the address.
     pub state: SearchQuery,
+    /// The words below the search bar.
+    pub try_links: Vec<TryLink>,
     /// "All", then A–Z (the order of the mobile row).
     pub letters: Vec<LetterLink>,
     /// The domains in name order.
@@ -88,32 +100,6 @@ pub fn thousands(n: usize) -> String {
         out.push(d);
     }
     out
-}
-
-fn card<'a>(entry: EntryView<'a>) -> Card<'a> {
-    let mut english = entry
-        .english
-        .iter()
-        .take(3)
-        .copied()
-        .collect::<Vec<_>>()
-        .join(" · ");
-    if entry.english.len() > 3 {
-        english.push_str(" …");
-    }
-    let domain = entry.domain.map(|name| {
-        if name.chars().count() > 30 {
-            let cut: String = name.chars().take(28).collect();
-            cut + "…"
-        } else {
-            name.to_owned()
-        }
-    });
-    Card {
-        entry,
-        english,
-        domain,
-    }
 }
 
 /// The results of a state.
@@ -168,7 +154,7 @@ pub fn results<'a>(index: &'a Index, state: &SearchQuery) -> Results<'a> {
     });
     Results {
         meta,
-        cards: entries.into_iter().map(card).collect(),
+        cards: entries.iter().map(|e| card(e, &state.q)).collect(),
         empty,
         pager,
     }
@@ -186,6 +172,18 @@ pub fn home<'a>(index: &'a Index, state: SearchQuery) -> Home<'a> {
             active: l == active,
         })
         .collect();
+    let try_links = TRY
+        .iter()
+        .map(|&word| TryLink {
+            word,
+            href: SearchQuery {
+                q: word.to_owned(),
+                page: 1,
+                ..SearchQuery::default()
+            }
+            .href("/"),
+        })
+        .collect();
     let domains = view::domain_names(index)
         .into_iter()
         .map(|name| DomainOption {
@@ -196,6 +194,7 @@ pub fn home<'a>(index: &'a Index, state: SearchQuery) -> Home<'a> {
     let results = results(index, &state);
     Home {
         state,
+        try_links,
         letters,
         domains,
         results,
@@ -262,25 +261,25 @@ mod tests {
     }
 
     #[test]
-    fn cards_cut_long_lists_and_names() {
+    fn every_word_to_try_has_an_exact_entry() {
         let index = test_index();
-        let all = results(index, &SearchQuery::parse(""));
-        for c in &all.cards {
-            assert!(c.english.split(" · ").count() <= 3);
-            if let Some(d) = &c.domain {
-                assert!(d.chars().count() <= 30);
-            }
+        let page = home(index, SearchQuery::parse(""));
+        assert_eq!(page.try_links[3].href, "/?q=mot+de+passe");
+        for word in TRY {
+            let first = results(index, &SearchQuery::parse(&format!("q={word}")));
+            let card = first
+                .cards
+                .first()
+                .unwrap_or_else(|| panic!("{word}: no result"));
+            let terms = std::iter::once(&card.headword)
+                .chain(&card.english.items)
+                .chain(&card.french.items);
+            let exact = terms.into_iter().any(|parts| {
+                let text: String = parts.iter().map(|p| p.text).collect();
+                text.to_lowercase() == word && parts.iter().all(|p| p.mark)
+            });
+            assert!(exact, "{word}: the first result has no exact term");
         }
-        let long = card(EntryView {
-            english: vec!["a", "b", "c", "d"],
-            domain: Some("Ikoranabuhanga rya mudasobwa n’itumanaho"),
-            ..view::find(index, "rcha-it-000988").unwrap_or_else(|| panic!("entry"))
-        });
-        assert_eq!(long.english, "a · b · c …");
-        assert_eq!(
-            long.domain.as_deref(),
-            Some("Ikoranabuhanga rya mudasobwa…")
-        );
     }
 
     #[test]
