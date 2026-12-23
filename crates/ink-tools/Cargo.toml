@@ -1,6 +1,6 @@
 [package]
 name = "ink-tools"
-description = "The four agent tools of Inkoranyamuga (search_terms, get_term, list_domains, translate_term) in one registry of agent-surface."
+description = "The seven agent tools of Inkoranyamuga (search_terms, get_term, list_domains, translate_term, find_terms, check_translation, suggest_terms) in one registry of agent-surface."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

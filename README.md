@@ -26,7 +26,7 @@ Live site: <https://inkoranyamuga.mobayilo.com>
   French terms, A–Z browsing and a filter by domain.
 - A page for each entry, for example `/entry/rcha-it-000001`.
 - A REST API, an MCP server, a UTCP manual, an A2A agent card and
-  `llms.txt`, all made from one definition of four tools.
+  `llms.txt`, all made from one definition of seven tools.
 - Free API keys: sign in with your email address (a 6-digit code or a
   link), then make a key on `/get-api-key`.
 - "Suggest a correction" on each entry page, a contact form, and three
@@ -63,8 +63,12 @@ clients; they need a key.
 | A2A agent card | `https://inkoranyamuga.mobayilo.com/.well-known/agent-card.json` |
 | Text for language models | `https://inkoranyamuga.mobayilo.com/llms.txt` |
 
-The tools are `search_terms`, `get_term`, `list_domains` and
-`translate_term` ([crates/ink-tools](crates/ink-tools/README.md)).
+The tools are `search_terms`, `get_term`, `list_domains`,
+`translate_term`, and three tools for agents that work on a text:
+`find_terms` (the glossary terms of an English or French text),
+`check_translation` (the terms of a Kinyarwanda translation) and
+`suggest_terms` (suggestions while a person types)
+([crates/ink-tools](crates/ink-tools/README.md)).
 
 ## Run it locally
 
@@ -124,7 +128,7 @@ real Mailpit, then runs the browser tests. It needs Mailpit and, once,
 | Folder | What it holds |
 | --- | --- |
 | `crates/ink-core` | The dictionary and its trigram search, without a platform |
-| `crates/ink-tools` | The four agent tools |
+| `crates/ink-tools` | The seven agent tools |
 | `crates/ink-worker` | The Cloudflare Worker: routes, pages, accounts, D1 migrations, scripts |
 | `xtask` | `cargo xtask seed`: the D1 seed SQL of the dictionary |
 | `data` | `dictionary.json`, the entries |
