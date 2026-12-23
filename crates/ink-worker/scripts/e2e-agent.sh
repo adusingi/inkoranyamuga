@@ -70,13 +70,19 @@ smoke_worker() { # $@ = extra wrangler arguments
   for _ in $(seq 1 180); do curl -sk -o /dev/null "$SMOKE/nowhere" && return 0; sleep 1; done
   echo "wrangler dev did not start; see $WORK/wrangler-smoke.log"; exit 1
 }
+# Each run sends 9 requests at the anonymous level (30 a minute) from one
+# client, and the local counters keep their minute across restarts and
+# after the checks above: each run starts in a new minute.
+fresh_minute() { sleep $((61 - $(date +%s) % 60)); }
 smoke_worker
+fresh_minute
 bash scripts/smoke.sh "$SMOKE" > "$WORK/smoke-production.log" || { cat "$WORK/smoke-production.log"; exit 1; }
 tail -1 "$WORK/smoke-production.log"
 if bash scripts/smoke.sh "$SMOKE" --noindex > "$WORK/smoke-wrong.log"; then echo "FAIL the production Worker passed the preview rule"; exit 1; fi
 echo "ok   production never sends noindex, nofollow"
 stop
 smoke_worker --var ROBOTS_NOINDEX:true
+fresh_minute
 bash scripts/smoke.sh "$SMOKE" --noindex > "$WORK/smoke-preview.log" || { cat "$WORK/smoke-preview.log"; exit 1; }
 tail -1 "$WORK/smoke-preview.log"
 if bash scripts/smoke.sh "$SMOKE" > "$WORK/smoke-wrong.log"; then echo "FAIL the preview Worker passed the production rule"; exit 1; fi
