@@ -1,7 +1,7 @@
 /* The API pages: side menu, text pages, endpoint pages, tables and code
  * boxes. */
 
-.docs { display: flex; min-height: calc(100vh / var(--zoom) - var(--header)); color: var(--foreground); }
+.docs { display: flex; width: 100%; max-width: var(--frame); margin-inline: auto; min-height: calc(100vh / var(--zoom) - var(--header)); color: var(--foreground); }
 .docs-main { flex: 1; min-width: 0; container: docs / inline-size; }
 
 .docs-nav { padding: 20px; }

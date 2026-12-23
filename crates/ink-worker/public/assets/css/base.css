@@ -74,6 +74,9 @@
    * trying it). Letters, text-size buttons and fields keep small ones. */
   --radius-button: 999px;
   --zoom: 1;
+  /* The widest frame of the header and of the pages with a side column:
+   * 1440 px of the screen at each text size, in the middle. */
+  --frame: calc(1440px / var(--zoom));
 }
 
 /* Text size: A, A+ (the default that the server sends) and A++. Media

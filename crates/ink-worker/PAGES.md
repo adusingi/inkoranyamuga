@@ -2,7 +2,7 @@
 type: Reference
 title: ink-worker web pages
 description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, the Entry ID and its copy button, the correction page of an entry, the look, fonts, security headers) and every place where they differ from the pages of the old app (tag nextjs-final), with the reason.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T16:05:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T16:27:26+09:00" }
 ---
 
 # ink-worker web pages
@@ -220,9 +220,21 @@ layout uses container queries, and the sticky columns are
 size is A+ and the size buttons are hidden. The language labels of the
 header show only when the header has space (62rem).
 
+**Widths.** The wide layout (side column, and the entry column on the
+search page) needs a window of 64rem and a page of 56rem at the text
+size. The content of the header and the pages with a side column (search,
+contact, API pages) are at most `--frame` wide, in the middle:
+`calc(1440px / var(--zoom))`, so 1440 px of the screen at each text size.
+A bigger screen shows the layout of a 1440 px screen with white at both
+sides; the green of the header and of the search band goes over the full
+width, and the search bar keeps its 64rem. The header has the padding of
+the side column (20px), so the logo starts at the line of its text and
+"Get API Key" ends at the line of the text-size buttons. The narrow pages
+(entry, about, sign-in) stay in the middle.
+
 `tests/browser/pane.test.mjs` tests the column; `chrome.test.mjs` the
 text size; `search.test.mjs` the words to try and the form without
-JavaScript.
+JavaScript; `frame.test.mjs` the widths at 1920 and 2560 px.
 
 ## Fonts
 
