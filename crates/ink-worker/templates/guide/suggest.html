@@ -1,0 +1,44 @@
+{% extends "guide/frame.html" %}
+{% import "guide/macros.html" as k %}
+{% block guide %}
+<section class="guide-section">
+  {% call k::h2("ask", "Ask for suggestions") %}{% endcall %}
+  <p>Send the start of a word, at least {{ p.min_prefix }} characters, in Kinyarwanda, English or French. <code class="inline-code">limit</code> is the number of suggestions, up to {{ p.max }}:</p>
+  {% call k::run_box(p.call) %}{% endcall %}
+  <p>The term that is equal to your text comes first, then the terms that start with it. Agents have the same tool: <code class="inline-code">suggest_terms</code>.</p>
+</section>
+
+<section class="guide-section">
+  {% call k::h2("show", "Which word to show") %}{% endcall %}
+  <ul class="guide-list">
+    <li><strong class="strong">term</strong> is the word that matches the text of the person.</li>
+    <li><strong class="strong">language</strong> is the language of the term: english, french or kinyarwanda.</li>
+    <li><strong class="strong">headword_kin</strong> is the official Kinyarwanda term. Show it next to the term{% if let Some((term, headword, _)) = p.first %}: {{ term }} → {{ headword }}{% endif %}.</li>
+    <li><strong class="strong">entry_id</strong> names the entry. Link to its page{% if let Some((_, _, href)) = p.first %}, for example <a href="{{ href }}" class="text-link">{{ href }}</a>{% endif %}.</li>
+  </ul>
+</section>
+
+<section class="guide-section">
+  {% call k::h2("example", "A list under a text field") %}{% endcall %}
+  <p>Save this page as <code class="inline-code">suggest.html</code> and open it in your browser. It needs no key and no server: the API answers the pages of other sites.</p>
+  {% call k::run_box(p.page) %}{% endcall %}
+  <p>Type pass. The page asks when you stop typing for 250 ms, so that a word is one request, not one request for each key. If an answer comes after a newer one, the page ignores it.</p>
+  <p>Choose a term with the arrow keys, open its entry with Enter, and close the list with Escape.</p>
+</section>
+
+<section class="guide-section">
+  {% call k::h2("with-a-key", "With a key") %}{% endcall %}
+  <p>Never put a key in a web page: each visitor can read it. To use your key, send the requests through your own server. This Node.js server reads the key from the variable of <a href="/guide/api-key#keep-it-safe" class="text-link">Get an API key</a>, and sends the page:</p>
+  {% call k::run_box(p.server) %}{% endcall %}
+  <p>Save it as <code class="inline-code">server.mjs</code> next to <code class="inline-code">suggest.html</code>. In <code class="inline-code">suggest.html</code>, change the address line to:</p>
+  <div class="command-box"><pre class="command-text" tabindex="0"><code>{{ p.own_address }}</code></pre><button type="button" class="code-copy command-copy" data-copy-text="{{ p.own_address }}" data-copy-done="Copied">Copy</button></div>
+  <p>Then run <code class="inline-code">node server.mjs</code> and open <code class="inline-code">http://localhost:8000</code>.</p>
+</section>
+
+<section class="guide-section">
+  {% call k::h2("limits", "Limits") %}{% endcall %}
+  <p>Without a key, each visitor can make {{ p.anonymous.per_minute }} requests a minute from their own network address. With a key, all the requests through your server share {{ p.with_key.per_minute }} a minute.</p>
+  <p>So one key is for one tool or a small team. For a public page with many visitors, call the API from the browser, without a key.</p>
+  <p>The reference has every field: <a href="/api-docs/reference/suggest-terms" class="text-link">Suggest Terms</a>.</p>
+</section>
+{% endblock %}

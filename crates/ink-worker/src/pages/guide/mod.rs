@@ -9,14 +9,17 @@
 
 mod api_key;
 pub(crate) mod boxes;
+mod check;
 mod connect;
 mod cut;
 mod explain;
 #[cfg(test)]
 mod page_tests;
+mod programs;
 mod render;
 mod rest_api;
 mod start;
+mod suggest;
 
 pub use render::guide_page;
 
@@ -31,8 +34,12 @@ pub enum Guide {
     RestApi,
     /// `/guide/connect-an-agent`.
     Connect,
+    /// `/guide/check-a-translation`.
+    Check,
     /// `/guide/explain-a-concept`.
     Explain,
+    /// `/guide/suggest-while-typing`.
+    Suggest,
 }
 
 /// What the list says about one page.
@@ -49,7 +56,7 @@ pub struct Entry {
 }
 
 /// The pages of the guide, in order.
-pub const PAGES: [Entry; 5] = [
+pub const PAGES: [Entry; 7] = [
     Entry {
         page: Guide::Start,
         href: "/guide",
@@ -75,10 +82,22 @@ pub const PAGES: [Entry; 5] = [
         lead: "Add the dictionary to your AI agent and ask it a first question. It takes five minutes, and you need no key to try it.",
     },
     Entry {
+        page: Guide::Check,
+        href: "/guide/check-a-translation",
+        title: "Check a translation",
+        lead: "Find the official terms in a text, and check them in its Kinyarwanda translation, with an agent or a program. It takes ten minutes.",
+    },
+    Entry {
         page: Guide::Explain,
         href: "/guide/explain-a-concept",
         title: "Explain a concept",
         lead: "Let an agent teach an IT concept with the official Kinyarwanda term, its definition and the page of the book. It takes five minutes.",
+    },
+    Entry {
+        page: Guide::Suggest,
+        href: "/guide/suggest-while-typing",
+        title: "Suggest terms while a person types",
+        lead: "Show official terms in a list under a text field while a person types. It takes ten minutes.",
     },
 ];
 
@@ -151,7 +170,9 @@ mod tests {
             Guide::ApiKey,
             Guide::RestApi,
             Guide::Connect,
+            Guide::Check,
             Guide::Explain,
+            Guide::Suggest,
         ];
         assert_eq!(all.len(), PAGES.len());
         for (i, page) in all.into_iter().enumerate() {
@@ -164,11 +185,8 @@ mod tests {
             assert_eq!(next(page).map(|e| e.page), all.get(i + 1).copied());
         }
         assert_eq!(guide_of("/guide/"), None);
-        assert_eq!(
-            guide_of("/guide/check-a-translation"),
-            None,
-            "page 5 is not out yet"
-        );
+        assert_eq!(entry(Guide::Explain).title, "Explain a concept");
+        assert_eq!(menu(Guide::Explain)[5].title, "Explain a concept");
     }
 
     #[test]

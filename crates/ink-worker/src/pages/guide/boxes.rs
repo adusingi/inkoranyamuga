@@ -21,7 +21,8 @@ pub const KEY_VAR: &str = "INK_API_KEY";
 /// How the test of the guide runs a code: `sh` (bash), `js` (node, as a
 /// `.mjs` file), `py` (python3, as a file), `plain` (an address or a
 /// setting, compared with the configured origin), `ask` (a sentence for an
-/// agent, in the text font).
+/// agent, in the text font), `html` (a web page; a browser test runs it)
+/// and `server` (a Node.js server for that page, run with the key).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Run {
     /// A command for bash or zsh.
@@ -34,6 +35,10 @@ pub enum Run {
     Plain,
     /// A sentence for an agent.
     Ask,
+    /// A web page, saved as a file.
+    Html,
+    /// A Node.js server, saved as a file next to the web page.
+    Server,
 }
 
 impl Run {
@@ -45,6 +50,8 @@ impl Run {
             Self::Python => "py",
             Self::Plain => "plain",
             Self::Ask => "ask",
+            Self::Html => "html",
+            Self::Server => "server",
         }
     }
 }
@@ -161,6 +168,20 @@ pub fn mcp_body(tool: &str, arguments: &str) -> String {
     )
 }
 
+/// The MCP request that calls `tool` with the text fields `args`, one
+/// field on each line, for long texts. A text with `'` would end the
+/// shell quotes of [`curl_mcp`], so it is not allowed (a test checks).
+pub fn mcp_body_fields(tool: &str, args: &[(&str, &str)]) -> String {
+    let fields: Vec<String> = args
+        .iter()
+        .map(|(name, value)| format!("    \"{name}\": {}", serde_json::Value::from(*value)))
+        .collect();
+    format!(
+        "{{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/call\",\n  \"params\": {{\"name\": \"{tool}\", \"arguments\": {{\n{}}}}}}}",
+        fields.join(",\n")
+    )
+}
+
 /// `curl` of the MCP request `body` to the MCP address of `origin`.
 pub fn curl_mcp(origin: &str, body: &str) -> String {
     format!(
@@ -199,7 +220,16 @@ pub fn mcp(index: &Rc<Index>, body: &str, keep: Keep) -> Option<Answer> {
 
 /// The JSON data of `GET target` without a key: `data` of the envelope.
 pub fn data(index: &Rc<Index>, target: &str) -> Option<serde_json::Value> {
-    let res = answers::get(index, target, As::Anonymous)?;
+    data_of(&answers::get(index, target, As::Anonymous)?)
+}
+
+/// The JSON data of `POST target` with the JSON `body`, without a key.
+pub fn post_data(index: &Rc<Index>, target: &str, body: &str) -> Option<serde_json::Value> {
+    data_of(&answers::send(index, "POST", target, body, As::Anonymous)?)
+}
+
+/// `data` of the envelope of `res`.
+fn data_of(res: &Response) -> Option<serde_json::Value> {
     let mut body: serde_json::Value = serde_json::from_slice(&res.body).ok()?;
     Some(body.get_mut("data")?.take())
 }
@@ -215,5 +245,13 @@ mod tests {
             serde_json::from_str(&body).unwrap_or_else(|e| panic!("{e}: {body}"));
         assert_eq!(value["params"]["arguments"]["term"], "firewall");
         assert!(body.lines().all(|l| l.len() < 64), "{body}");
+        let body = mcp_body_fields(
+            "check_translation",
+            &[("source", "a \"b\""), ("translation", "c")],
+        );
+        let value: serde_json::Value =
+            serde_json::from_str(&body).unwrap_or_else(|e| panic!("{e}: {body}"));
+        assert_eq!(value["params"]["arguments"]["source"], "a \"b\"");
+        assert_eq!(value["params"]["arguments"]["translation"], "c");
     }
 }

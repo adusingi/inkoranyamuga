@@ -1,14 +1,13 @@
 //! Page 3, "Use the REST API": three small programs, each in JavaScript
-//! and Python. The output under each is made here from the data of the
-//! tools, line by line as the programs print it; `scripts/e2e_guide.py`
-//! runs both programs and compares.
+//! and Python ([`super::programs`]). The output under each is made here
+//! from the data of the tools, line by line as the programs print it.
 
 use std::rc::Rc;
 
 use ink_core::Index;
-use serde_json::Value;
 
-use super::boxes::{self, Answer, Code, GuideBox, KEY_VAR, Kind, Run};
+use super::boxes::{self, GuideBox};
+use super::programs::{Call, joined, program, text};
 
 /// The data of page 3.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -19,53 +18,6 @@ pub struct RestApi {
     pub translate: GuideBox,
     /// One entry.
     pub entry: GuideBox,
-}
-
-/// The start of every JavaScript program.
-fn js_head(origin: &str) -> String {
-    format!(
-        "const origin = \"{origin}\";\nconst key = process.env.{KEY_VAR};\nconst headers = key ? {{ Authorization: `Bearer ${{key}}` }} : {{}};\n\nasync function get(path) {{\n  const res = await fetch(origin + path, {{ headers }});\n  if (!res.ok) throw new Error(`HTTP ${{res.status}}`);\n  return (await res.json()).data;\n}}\n\n"
-    )
-}
-
-/// The start of every Python program.
-fn py_head(origin: &str) -> String {
-    format!(
-        "import json\nimport os\nimport urllib.request\n\norigin = \"{origin}\"\nkey = os.environ.get(\"{KEY_VAR}\")\nheaders = {{\"Authorization\": f\"Bearer {{key}}\"}} if key else {{}}\n\n\ndef get(path):\n    req = urllib.request.Request(origin + path, headers=headers)\n    with urllib.request.urlopen(req) as res:\n        return json.load(res)[\"data\"]\n\n\n"
-    )
-}
-
-/// A box with the program in both languages and its output.
-fn program(id: &'static str, origin: &str, js: &str, py: &str, out: Option<String>) -> GuideBox {
-    GuideBox {
-        id,
-        codes: vec![
-            Code {
-                label: "JavaScript",
-                run: Run::Js,
-                text: format!("{}{js}", js_head(origin)),
-            },
-            Code {
-                label: "Python",
-                run: Run::Python,
-                text: format!("{}{py}", py_head(origin)),
-            },
-        ],
-        answer: out.map(|text| Answer {
-            kind: Kind::Text,
-            text,
-        }),
-    }
-}
-
-fn text(v: &Value) -> &str {
-    v.as_str().unwrap_or_default()
-}
-
-fn joined(v: &Value) -> String {
-    v.as_array()
-        .map(|a| a.iter().map(text).collect::<Vec<_>>().join(", "))
-        .unwrap_or_default()
 }
 
 /// The search for "network", three results.
@@ -121,6 +73,7 @@ pub fn rest_api(origin: &str, index: &Rc<Index>) -> RestApi {
         search: program(
             "search",
             origin,
+            Call::Get,
             &format!(
                 "const data = await get(\"{SEARCH}\");\nfor (const term of data.results) {{\n  console.log(term.entry_id, term.headword_kin, \"=\", term.english_terms.join(\", \"));\n}}\n"
             ),
@@ -132,6 +85,7 @@ pub fn rest_api(origin: &str, index: &Rc<Index>) -> RestApi {
         translate: program(
             "translate",
             origin,
+            Call::Get,
             &format!(
                 "const data = await get(\"{TRANSLATE}\");\nif (data.matches.length === 0) console.log(data.note);\nfor (const term of data.matches) {{\n  console.log(term.headword_kin, \"-\", term.domain_name);\n}}\n"
             ),
@@ -143,6 +97,7 @@ pub fn rest_api(origin: &str, index: &Rc<Index>) -> RestApi {
         entry: program(
             "entry",
             origin,
+            Call::Get,
             &format!(
                 "const term = await get(\"{ENTRY}\");\nconsole.log(term.headword_kin, `(page ${{term.source_page}})`);\nconsole.log(term.definition_kin);\n"
             ),
