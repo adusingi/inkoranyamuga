@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% block main %}
 <main class="narrow narrow-xl suggest">
-  {% let back = (entry_href.as_str(), "Back to the entry", "") %}{% include "partials/back.html" %}
   {% if sent -%}
   <div class="panel-card stack-5">
     <div class="stack-2">
@@ -11,6 +10,7 @@
     <a href="{{ entry_href }}" class="text-link" autofocus>Back to {{ entry.headword }}</a>
   </div>
   {% else -%}
+  {% let back = (entry_href.as_str(), "Back to the entry", "") %}{% include "partials/back.html" %}
   <h1 class="suggest-title">Suggest a correction</h1>
   <section class="suggest-entry" aria-labelledby="suggest-headword">
     <p class="suggest-headword" id="suggest-headword">{{ entry.headword }}<span class="suggest-id">{{ entry.entry_id }}</span></p>
