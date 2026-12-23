@@ -212,7 +212,7 @@ def jobs(origin):
 
     for via, data in [("REST", rest("/api/v1/find-terms", {"text": text})), ("MCP", mcp("find_terms", {"text": text}))]:
         got = [(t["term"], t["entries"][0]["headword_kin"]) for t in data["terms"]]
-        check(f"job 1, {via}: find_terms finds Password and File", [("Password", "Ijambo banga"), ("File", "Ifayiro")], got)
+        check(f"job 1, {via}: find_terms finds Password and File", [("Password", "Ijambo banga"), ("File", "Ifishiye")], got)
     body = {"source": text, "translation": "Andika ijambo banga kugira ngo ufungure dosiye."}
     for via, data in [("REST", rest("/api/v1/check-translation", body)), ("MCP", mcp("check_translation", body))]:
         got = [(t["term"], t["status"]) for t in data["terms"]]

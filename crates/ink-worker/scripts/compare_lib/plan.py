@@ -20,7 +20,6 @@ CRATE = Path(__file__).resolve().parent.parent.parent
 DICTIONARY = CRATE.parent.parent / "data" / "dictionary.json"
 RECORDED = CRATE / "tests" / "recorded" / "production.json"
 
-ENTRIES = 1356
 PAGE = 100
 SINGLE_ENTRIES = 60
 SEARCHES_FROM_DATA = 260
@@ -92,7 +91,7 @@ def build():
                     "auth": auth, "expect": expect})
 
     add("domains", "/api/domains")
-    for page in range(1, (ENTRIES + PAGE - 1) // PAGE + 1):
+    for page in range(1, (len(entries) + PAGE - 1) // PAGE + 1):
         add("entries", f"/api/terms?page={page}&limit={PAGE}")
     step = len(entries) / SINGLE_ENTRIES
     for n in range(SINGLE_ENTRIES):

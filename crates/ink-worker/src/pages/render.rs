@@ -211,7 +211,7 @@ pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Rc<Index>>) -> 
     }
 }
 
-/// The number of terms as the pages show it (`1,356`), for the contact
+/// The number of terms as the pages show it (`12,345`), for the contact
 /// page after a `POST`.
 pub fn terms_count(index: &Index) -> String {
     thousands(view::counts(index).entries)

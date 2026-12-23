@@ -55,12 +55,13 @@ if [ "$(field database_id_real)" = True ]; then
   (cd ../.. && cargo xtask seed --out "$WORK/seed.sql") > "$WORK/seed.txt" 2>/dev/null
   want=$(grep -o 'data version [^,]*' "$WORK/seed.txt" | cut -d' ' -f3)
   pieces=$(grep -o '[0-9]* pieces' "$WORK/seed.txt" | cut -d' ' -f1)
+  entries=$(grep -o '[0-9]* entries' "$WORK/seed.txt" | cut -d' ' -f1)
   if row=$(remote "SELECT c.version, c.chunks, (SELECT count(*) FROM dictionary_chunks k WHERE k.version = c.version) AS stored, (SELECT count(*) FROM entries) AS entries FROM dictionary_current c"); then
     got=$(python3 -I -c 'import json, sys; r = json.loads(sys.argv[1]); print(" ".join(str(v) for v in r[0].values()) if r else "none")' "$row")
-    if [ "$got" = "$want $pieces $pieces 1356" ]; then
-      ok "the dictionary row is version $want ($pieces pieces, 1356 entries)"
+    if [ "$got" = "$want $pieces $pieces $entries" ]; then
+      ok "the dictionary row is version $want ($pieces pieces, $entries entries)"
     else
-      missing "the dictionary is not the current version (want: $want $pieces pieces, 1356 entries; D1: $got): seed it (docs/RUNBOOK-CLOUDFLARE.md)"
+      missing "the dictionary is not the current version (want: $want $pieces pieces, $entries entries; D1: $got): seed it (docs/RUNBOOK-CLOUDFLARE.md)"
     fi
   else
     missing "the dictionary tables cannot be read: apply the migrations, then seed"

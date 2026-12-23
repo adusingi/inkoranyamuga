@@ -17,7 +17,7 @@ use super::view::EntryView;
 pub struct HomePage<'a> {
     pub layout: Layout,
     pub home: Home<'a>,
-    /// `1,356`.
+    /// `12,345`.
     pub count: String,
     /// The address without the domain filter.
     pub clear_domain: String,
