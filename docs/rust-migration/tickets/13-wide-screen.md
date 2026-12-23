@@ -5,7 +5,7 @@ description: On a screen wider than 1440 px, the header, the side column, the re
 x-wayfinder-type: task
 x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["12"]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T16:18:52+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T16:37:40+09:00" }
 ---
 
 # 13 — The page is centred on a big screen
@@ -27,7 +27,24 @@ the page is empty.
 
 ## Done when
 
-- [ ] A browser test at 1920 and 2560 px, at A, A+ and A++: the content is at most 1440 px wide and in the
+- [x] A browser test at 1920 and 2560 px, at A, A+ and A++: the content is at most 1440 px wide and in the
       middle (with and without the entry column), the edges align, and there is no sideways scroll
-- [ ] The columns still stick below the header
-- [ ] The narrow pages (entry, about, sign-in) stay in the middle, as today
+- [x] The columns still stick below the header
+- [x] The narrow pages (entry, about, sign-in) stay in the middle, as today
+
+## Outcome
+
+Built on the branch `fix/wide-screen` (2026-12-23).
+
+- One token in `base.css`: `--frame: calc(1440px / var(--zoom))`. The rules themselves use it, with no
+  override: `.site-header-inner` (was `90rem`), `.with-sidebar` (search and contact) and `.docs` (API
+  pages) are at most `--frame` wide, with `margin-inline: auto`. The search band keeps its 64rem.
+- The header padding is 20px from 36rem (was 24px, and 32px from 62rem): the padding of the side column
+  and of the results. So the logo starts at the line of the side text, and "Get API Key" ends at the line
+  of the text-size buttons. At 1440 px and below this is the only change.
+- New test `tests/browser/frame.test.mjs` (12 tests: 1920 and 2560 px × A, A+, A++): header and page at
+  most 1440 px of the screen and in the middle, with and without the entry column; the column ends at
+  the frame; the green header and band are full width; the logo and "Get API Key" align; the side
+  column and the entry column stick below the header; contact and two API pages in the middle; entry,
+  about and sign-in pages in the middle; no sideways scroll.
+- Gate: every line 0 (70 browser tests). `PAGES.md` describes the widths.
