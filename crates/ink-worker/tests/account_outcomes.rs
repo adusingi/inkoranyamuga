@@ -1,6 +1,6 @@
 //! The sign-in pages after a limit and after a send whose outcome is
 //! unknown, and the referrer rule of every account answer (the message
-//! pages: tests/message_pages.rs).
+//! pages: tests/message_pages.rs and tests/contact_page.rs).
 #![allow(clippy::unwrap_used, missing_docs, reason = "tests")]
 
 use ink_worker::account::message::Typed;

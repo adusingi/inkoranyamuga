@@ -1,94 +1,14 @@
 //! The web pages, rendered natively from `data/dictionary.json`: status,
-//! headers, the content security policy, escaping, and the search without
-//! script.
+//! headers, the content security policy, escaping, and the numbers on the
+//! pages. The pages to browse: tests/browse_pages.rs.
+
+mod page_host;
 
 use std::rc::Rc;
 
 use ink_core::{Dictionary, Index};
-use ink_worker::account::message::{FORM, Typed};
-use ink_worker::pages::message_view::{self, Outcome};
-use ink_worker::pages::{self, CSP, PageReply, PageRequest};
-
-const ORIGIN: &str = "https://ink.test";
-
-/// The dictionary, built once for each test thread.
-fn index() -> Rc<Index> {
-    thread_local! {
-        static INDEX: Rc<Index> = Rc::new(build());
-    }
-    INDEX.with(Rc::clone)
-}
-
-fn build() -> Index {
-    let json = std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../data/dictionary.json"
-    ))
-    .unwrap_or_else(|e| panic!("data/dictionary.json: {e}"));
-    Index::new(Dictionary::from_json(&json).unwrap_or_else(|e| panic!("{e}")))
-}
-
-fn get_with(method: &str, target: &str, index: Option<&Rc<Index>>) -> PageReply {
-    let (path, query) = target.split_once('?').unwrap_or((target, ""));
-    // The two GET pages of the account handler, as its glue draws them.
-    let keys = forms::FormKeys::new(&[7; 32]).unwrap_or_else(|_| panic!("key"));
-    let hidden = || {
-        let stamp = keys
-            .stamp(&FORM, 1_766_000_000)
-            .unwrap_or_else(|_| panic!("stamp"));
-        Some(message_view::hidden_fields(&stamp))
-    };
-    if let (Some(id), Some(index)) = (ink_worker::account::suggest_id(path), index) {
-        let reply = message_view::suggest_page(
-            ORIGIN,
-            index,
-            &id,
-            Typed::default(),
-            Outcome::Form,
-            hidden(),
-        );
-        return reply.unwrap_or_else(|| panic!("{target}: no entry"));
-    }
-    match (method, path) {
-        ("GET", "/contact") => {
-            let count = index.map(|index| pages::terms_count(index));
-            let (rotation, typed) = message_view::typed_from_query(query);
-            return message_view::contact_page(
-                ORIGIN,
-                count,
-                rotation,
-                typed,
-                Outcome::Form,
-                hidden(),
-            );
-        }
-        ("GET", "/get-api-key") => {
-            return pages::account::sign_in_form(ORIGIN, 200, None, "", "/get-api-key");
-        }
-        _ => {}
-    }
-    let page =
-        pages::route(method, path, query).unwrap_or_else(|| panic!("{target} is not a page"));
-    let req = PageRequest {
-        method,
-        path,
-        query,
-        origin: ORIGIN,
-    };
-    pages::render(&page, &req, index)
-}
-
-fn get(target: &str) -> PageReply {
-    get_with("GET", target, Some(&index()))
-}
-
-fn header<'a>(reply: &'a PageReply, name: &str) -> Option<&'a str> {
-    reply
-        .headers
-        .iter()
-        .find(|(n, _)| *n == name)
-        .map(|(_, v)| *v)
-}
+use ink_worker::pages::CSP;
+use page_host::{ORIGIN, get, get_with, header};
 
 /// Every page of the site, with one entry and one search.
 const PAGES: [&str; 21] = [
@@ -225,59 +145,6 @@ fn data_is_escaped() {
 }
 
 #[test]
-fn search_works_without_script() {
-    let html = get("/?q=mudasobwa").body;
-    assert!(html.contains("<form id=\"search-form\" action=\"/\" method=\"get\" role=\"search\""));
-    assert!(html.contains("name=\"q\" value=\"mudasobwa\""));
-    assert!(html.contains("href=\"/entry/rcha-it-000988\""));
-    assert!(html.contains("role=\"status\""), "the count is announced");
-    // Letters are links that keep the domain; pages are links.
-    let browse = get("/?letter=K&domain=Ikoranabuhanga%20rya%20mudasobwa").body;
-    assert!(
-        browse.contains("href=\"/?letter=B&#38;domain=Ikoranabuhanga+rya+mudasobwa\"")
-            || browse.contains("href=\"/?letter=B&amp;domain=Ikoranabuhanga+rya+mudasobwa\"")
-    );
-    let all = get("/").body;
-    assert!(all.contains("1,356 entries"));
-    assert!(all.contains("href=\"/?page=2\" rel=\"next\""));
-    let second = get("/?page=2").body;
-    assert!(second.contains("2 / 68") && second.contains("rel=\"prev\""));
-}
-
-#[test]
-fn the_fragment_has_the_result_line_and_is_not_indexed() {
-    let reply = get("/results?q=mudasobwa");
-    assert_eq!(header(&reply, "x-robots-tag"), Some("noindex"));
-    assert!(
-        reply
-            .body
-            .starts_with("<p class=\"results-meta\" data-meta hidden>")
-    );
-    assert!(!reply.body.contains("<html"));
-}
-
-#[test]
-fn errors_have_their_pages() {
-    let missing = get("/entry/rcha-it-999999");
-    assert_eq!(missing.status, 404);
-    assert!(missing.body.contains(">404</h1>"));
-    assert_eq!(get("/no/such/page").status, 404);
-    let post = get_with("POST", "/about", Some(&index()));
-    assert_eq!(
-        (post.status, header(&post, "allow")),
-        (405, Some("GET, HEAD"))
-    );
-    // Without the dictionary: the pages that need it give 500, the others
-    // still work.
-    let down = get_with("GET", "/", None);
-    assert_eq!(down.status, 500);
-    assert!(down.body.contains("Try again"));
-    assert_eq!(header(&down, "cache-control"), Some("no-store"));
-    assert_eq!(get_with("GET", "/get-api-key", None).status, 200);
-    assert_eq!(get_with("GET", "/robots.txt", None).status, 200);
-}
-
-#[test]
 fn numbers_on_the_pages_come_from_the_data_and_the_limits() {
     assert!(
         get("/about")
@@ -299,20 +166,5 @@ fn numbers_on_the_pages_come_from_the_data_and_the_limits() {
             .count()
             .max(domains.matches("&quot;name&quot;").count()),
         19
-    );
-}
-
-#[test]
-fn the_sitemap_lists_every_entry() {
-    let reply = get("/sitemap.xml");
-    assert_eq!(
-        header(&reply, "content-type"),
-        Some("application/xml; charset=utf-8")
-    );
-    assert_eq!(reply.body.matches("/entry/").count(), 1356);
-    assert!(
-        get("/robots.txt")
-            .body
-            .contains("Sitemap: https://ink.test/sitemap.xml")
     );
 }
