@@ -3,9 +3,9 @@ type: Ticket
 title: "08 — Remove the old stack"
 description: Remove Next.js, PostgreSQL, Drizzle, WorkOS and Docker after the old site is gone, and update the documents.
 x-wayfinder-type: task
-x-wayfinder-status: claimed
+x-wayfinder-status: resolved
 x-wayfinder-blocked-by: ["07"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T10:15:46+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T10:20:29+09:00" }
 ---
 
 # 08 — Remove the old stack
@@ -83,3 +83,7 @@ paragraph); and comments in code that say what the port keeps from the old app:
 `crates/ink-worker/src`, `crates/ink-worker/tests/routes.rs`, and six CSS files of
 `crates/ink-worker/public/assets/css`. These are product code and assets: a change of a CSS
 comment changes the asset hash. They stay until a ticket that may change them.
+
+CTO review: the changes read, and all checks run again with the same results (232 tests, 74, 77 and 116
+end-to-end checks, 35 browser tests). `main` has no branch protection, so no required check names a
+removed job.
