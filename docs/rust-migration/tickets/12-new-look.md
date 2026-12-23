@@ -5,7 +5,7 @@ description: One look in green and white for the whole site, a larger text font,
 x-wayfinder-type: task
 x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["11"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T16:20:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T16:01:44+09:00" }
 ---
 
 # 12 — A new look: green and white, with the entry on the right
@@ -180,7 +180,7 @@ pictures) found no sideways scroll and no script error.
 - "Suggest a correction" is 36 px high, as asked, with a 44 px target (an invisible edge above and
   below). The Copy button of the Entry ID is 32 px high (CTO review), no longer 44 px.
 - After the CTO review: the text-size buttons stay on the row of the result line on a phone, the
-  placeholder is "Search a word…" (the label keeps the long text), "required" is plain text.
+  placeholder is "Search a word" (the label keeps the long text), "required" is plain text.
 - The wide layout needs a window of 64rem and a page of 56rem at the text size: at 1100 px with A++
   the entry opens as a page.
 - The pager says "Previous" and "Next"; the domain of a result is plain green text.
