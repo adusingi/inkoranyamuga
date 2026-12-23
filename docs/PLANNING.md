@@ -2,7 +2,7 @@
 type: Plan
 title: PLANNING — Inkoranyamuga Online Dictionary
 description: Architecture, stack and the main decisions of Inkoranyamuga on the Rust Worker.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T09:57:56+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T19:42:09+09:00" }
 ---
 
 # PLANNING — Inkoranyamuga Online Dictionary
@@ -27,7 +27,7 @@ Cloudflare: Worker route inkoranyamuga.mobayilo.com/*
    ├── Static assets (public/: CSS, scripts, fonts), served before the Worker
    └── Worker "inkoranyamuga" (Rust, Wasm)
          ├── Pages (askama)        /, /results, /entry/{id}, /about, /api-docs, /contact, /get-api-key
-         ├── Agent surface         /api/v1/…, /mcp, /utcp, /.well-known/agent-card.json, /llms.txt
+         ├── Agent surface         /api/v1/…, /mcp, /a2a, /utcp, /.well-known/agent-card.json, /llms.txt
          ├── Older API routes      /api/terms, /api/terms/{id}, /api/domains (key needed)
          ├── Accounts              sign-in by email, API keys, contact form
          ├── Rate-limit bindings   seven counters (per minute, per location)
@@ -72,8 +72,8 @@ shape the daily work:
   With a free key: 120 and 100. The pages: 300 a minute for one client.
   The counters are approximate and per Cloudflare location; the daily
   mail limits are exact, in D1.
-- **One definition of the tools.** REST, OpenAPI, MCP, UTCP, the agent
-  card and `llms.txt` come from one registry.
+- **One definition of the tools.** REST, OpenAPI, MCP, A2A, UTCP, the
+  agent card and `llms.txt` come from one registry.
 - **The older API routes keep their answers** for existing clients.
 - **A new key replaces the active key** of the account, and it is shown
   once, never emailed.

@@ -2,7 +2,7 @@
 type: Reference
 title: ink-worker web pages
 description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, the guide and its tested commands, the Entry ID and its copy button, the correction page of an entry, the look, fonts, security headers) and every place where they differ from the pages of the old app (tag nextjs-final), with the reason.
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T18:39:58+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T19:42:09+09:00" }
 ---
 
 # ink-worker web pages
@@ -22,7 +22,7 @@ look of green and white (ticket 12; "Look" below):
 | `/sitemap.xml`, `/robots.txt` | Every page and entry; `/results` is disallowed | `public, max-age=300` |
 | Other paths outside `/api` | The 404 page | `no-store` |
 
-The agent paths (`/mcp`, `/utcp`, `/.well-known/agent-card.json`,
+The agent paths (`/mcp`, `/a2a`, `/utcp`, `/.well-known/agent-card.json`,
 `/llms.txt`, `/api/v1/…`) are never pages, for every method: the agent
 surface answers them (`tests/routing.rs`).
 
@@ -107,8 +107,9 @@ module of boxes and a template.
   characters, no sideways scroll from 320 to 2560 px at A, A+ and A++.
 - **Clients.** Page 4 names Claude Code, Claude, ChatGPT and VS Code,
   checked in their documentation on 2026-12-23 (ticket 15, Outcome). The
-  page "MCP and UTCP" keeps the addresses and the tools, and links to
-  page 4 for the set-up of a client.
+  page "MCP, A2A and UTCP" (ticket 16: its name has A2A; the address
+  stays) keeps the addresses and the tools, shows one A2A request with
+  its real answer, and links to page 4 for the set-up of a client.
 
 ## Security headers
 

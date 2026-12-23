@@ -1,7 +1,7 @@
 ---
 type: Readme
 title: ink-tools
-description: The seven agent tools of Inkoranyamuga (search_terms, get_term, list_domains, translate_term, find_terms, check_translation, suggest_terms), defined once on the kit crate agent-surface, with the limits per caller and the drift check of every interface.
+description: The seven agent tools of Inkoranyamuga (search_terms, get_term, list_domains, translate_term, find_terms, check_translation, suggest_terms), defined once on the kit crate agent-surface, with the limits per caller and the drift check of every interface, A2A included.
 ---
 
 # ink-tools
@@ -9,10 +9,13 @@ description: The seven agent tools of Inkoranyamuga (search_terms, get_term, lis
 Maintained by adusingi. AI tools wrote much of the code.
 
 The agent tools of the glossary, defined once with the kit crate
-`agent-surface` (mobayilo-backend-kit 0.4.0). REST under `/api/v1`,
-OpenAPI 3.1, MCP, the UTCP manual, the A2A agent card and `llms.txt` are
-generated from `REGISTRY`; this crate has no copy of registry or MCP code
-and no Workers runtime. `crates/ink-worker` serves it.
+`agent-surface` (mobayilo-backend-kit 0.6.0). REST under `/api/v1`,
+OpenAPI 3.1, MCP, A2A 1.0 at `/a2a`, the UTCP manual, the A2A agent card
+and `llms.txt` are generated from `REGISTRY`; this crate has no copy of
+registry, MCP or A2A code and no Workers runtime. `crates/ink-worker`
+serves it. Over A2A, each tool is a skill of the card: a message names it
+and its input in one data part, and the answer is a finished task whose
+artifact is the JSON of REST and MCP.
 
 | Tool | REST | What it does |
 | --- | --- | --- |
