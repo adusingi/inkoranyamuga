@@ -165,7 +165,10 @@ fn a_dictionary_that_did_not_load_is_an_internal_error() {
         ("list_domains", json!({})),
         ("translate_term", json!({ "term": "x" })),
         ("find_terms", json!({ "text": "x" })),
-        ("check_translation", json!({ "source": "x", "translation": "x" })),
+        (
+            "check_translation",
+            json!({ "source": "x", "translation": "x" }),
+        ),
         ("suggest_terms", json!({ "prefix": "xy" })),
     ] {
         assert_eq!(
