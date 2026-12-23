@@ -3,9 +3,9 @@ type: Ticket
 title: "18 — Every entry of the book, with its main term"
 description: The dictionary gets the about 265 entries that the old parser lost, and about 210 entries show the main term of the book first and keep the synonym as a synonym.
 x-wayfinder-type: task
-x-wayfinder-status: claimed
+x-wayfinder-status: resolved
 x-wayfinder-blocked-by: ["17"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T23:32:22+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T00:08:27+09:00" }
 ---
 
 # 18 — Every entry of the book, with its main term
@@ -82,7 +82,7 @@ This is wrong in two cases, and it reads each page alone.
 - [x] The comparison with PostgreSQL passes unchanged on its own copy of the old data
 - [x] The Worker that is live now reads the new seed (a test, or a safe order of the release)
 - [x] Size of the seed and of the Wasm, and the local CPU of a first search, before and after
-- [ ] The new data is on the preview and on the live site
+- [x] The new data is on the preview and on the live site
 
 ## Outcome
 
@@ -243,3 +243,9 @@ browser 145 + 88 checks, dry runs of both deploys); pipeline tests 57 OK;
 - The local CPU grows by 22–25%; the free plan on Cloudflare must be
   measured after the release.
 
+### Release (CTO, 2026-12-24)
+
+Live since 00:06 (Asia/Tokyo), version `28b0430c`, commit `ea5a92e`, data version `a6c012f338f13a2c` (1,029 rows
+written). A sample of 200 of the 502 new or changed entries is right on the preview and on the live site.
+CPU on the preview: 33 to 81 ms for the first requests of an isolate with a search (30 to 46 ms before this
+ticket, in fewer measurements); Cloudflare stopped none. Watch it in the daily row of ticket 07.

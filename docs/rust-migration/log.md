@@ -1,5 +1,9 @@
 # Log
 
+## 2026-12-24
+
+- Ticket 18 is resolved and live since 00:06 (yes of the owner): 1,624 entries with the main terms of the book, and the search finds synonyms. A first search needs more CPU than before (33 to 81 ms on the preview); no request was stopped.
+
 ## 2026-12-23
 
 - Ticket 18 is merged, not live yet: the dictionary has 1,624 entries (1,356 before), 234 entries show the main term of the book, and the search finds synonyms. No Entry ID moved. CTO review: compared page by page with the headwords of the PDF, which have their own font; all checks run again. One entry of the book has no Kinyarwanda term (Proxy server) and is on the short list.
