@@ -14,7 +14,7 @@
     <li><strong class="strong">term</strong> is the word that matches the text of the person.</li>
     <li><strong class="strong">language</strong> is the language of the term: english, french or kinyarwanda.</li>
     <li><strong class="strong">headword_kin</strong> is the official Kinyarwanda term. Show it next to the term{% if let Some((term, headword, _)) = p.first %}: {{ term }} → {{ headword }}{% endif %}.</li>
-    <li><strong class="strong">entry_id</strong> names the entry. Link to its page{% if let Some((_, _, href)) = p.first %}, for example <a href="{{ href }}" class="text-link">{{ href }}</a>{% endif %}.</li>
+    <li><strong class="strong">entry_id</strong> names the entry. The address of its page is <code class="inline-code">/entry/</code> and the entry_id{% if let Some((term, _, href)) = p.first %}: <a href="{{ href }}" class="text-link">the page of {{ term }}</a>{% endif %}.</li>
   </ul>
 </section>
 

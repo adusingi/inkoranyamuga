@@ -1,14 +1,15 @@
 // The web page of "Suggest terms while a person types" (ticket 15), as a
-// reader saves it: copied from the guide and opened on another origin. It
+// reader saves it: copied from the guide and sent by a server of its own,
+// on another origin. It
 // calls the API without a key (CORS), asks once 250 ms after the last key,
 // ignores an answer that comes after a newer one, and works with the
 // arrow keys, Enter and Escape. Every wait is for a state.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import { BASE, launch, openPage } from './helpers.mjs';
 
 const GUIDE = '/guide/suggest-while-typing';
-const READER = 'http://reader.localhost/suggest.html';
 
 let browser;
 before(async () => { browser = await launch(); });
@@ -25,7 +26,14 @@ test('the page of the guide works on another site, without a key', async () => {
   await page.goto(`${BASE}${GUIDE}`);
   const html = await page.locator('[data-box="suggest"]').textContent();
   assert.ok(html.startsWith('<!doctype html>'), 'the box is the whole page');
-  await page.route(READER, (route) => route.fulfill({ contentType: 'text/html', body: html }));
+  // The reader's site: another origin (a port of its own).
+  const site = createServer((_, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(html);
+  });
+  await new Promise((resolve) => site.listen(0, '127.0.0.1', resolve));
+  const reader = `http://127.0.0.1:${site.address().port}/suggest.html`;
+  assert.notEqual(new URL(reader).origin, new URL(BASE).origin);
 
   // The answer for "pas" is slow: it comes after the answer for "passw".
   const asked = [];
@@ -33,7 +41,7 @@ test('the page of the guide works on another site, without a key', async () => {
   let sent;
   const slowDone = new Promise((resolve) => { slow = resolve; });
   const slowSent = new Promise((resolve) => { sent = resolve; });
-  await page.route(`${BASE}/api/v1/suggest?*`, async (route) => {
+  await page.route((url) => url.pathname === "/api/v1/suggest", async (route) => {
     const request = route.request();
     asked.push(new URL(request.url()).searchParams.get('prefix'));
     assert.equal(request.headers().authorization, undefined, 'no key');
@@ -47,7 +55,7 @@ test('the page of the guide works on another site, without a key', async () => {
     }
   });
 
-  await page.goto(READER);
+  await page.goto(reader);
   const input = page.getByRole('combobox', { name: 'Word' });
   const list = page.getByRole('listbox');
   const options = list.getByRole('option');
@@ -83,4 +91,5 @@ test('the page of the guide works on another site, without a key', async () => {
   await page.waitForURL(`**${new URL(href).pathname}`);
   assert.deepEqual(errors, []);
   await context.close();
+  site.close();
 });

@@ -82,7 +82,7 @@ module of boxes and a template.
 - **Frame.** The frame of the API pages (`docs.css`): the side column
   (numbered menu, a line at the left, the active page marked) and below
   64rem one closed fold, "Guide" and "4. Connect your agent". Text is at
-  most 32rem wide (under 80 characters a line); the boxes take 40rem.
+  most 31rem wide (77 characters a line at most, so that Linux has a margin); the boxes take 40rem.
   Each section title links to itself (#). The "Next" card and "Back"
   end the page. `guide.css` has the rules of the guide only.
 - **Boxes** (`guide/boxes.rs`): a command or a program (JavaScript and
