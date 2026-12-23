@@ -2,7 +2,7 @@
 type: Reference
 title: ink-worker web pages
 description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, the guide and its tested commands, the Entry ID and its copy button, the correction page of an entry, the look, fonts, security headers) and every place where they differ from the pages of the old app (tag nextjs-final), with the reason.
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T20:11:54+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-23T20:43:43+09:00" }
 ---
 
 # ink-worker web pages
@@ -93,6 +93,8 @@ of the list, a module of boxes and a template.
   `mcp`; a key caller for page 2); a long answer leaves out lines, each
   gap one `…` line, and the page says so. The output of a program is
   made from the same data.
+  The Python programs send their own `User-Agent`: Cloudflare answers the
+  standard name of urllib with a 403, which `wrangler dev` does not show.
 - **Recorded answers** (`guide/source.rs`, `guide/recorded.rs`): the
   Worker shows the answers that `recorded.rs` keeps, so a guide page
   needs no dictionary and calls no tool (`Page::needs_index` is false);

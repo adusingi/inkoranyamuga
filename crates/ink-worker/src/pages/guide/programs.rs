@@ -33,10 +33,12 @@ fn js_head(origin: &str, call: Call) -> String {
     format!("{start}{function}")
 }
 
-/// The start of every Python program.
+/// The start of every Python program. It sends its own `User-Agent`:
+/// Cloudflare, in front of the site, answers `Python-urllib/…` with a 403
+/// (error 1010). `wrangler dev` does not, so only a test here sees it.
 fn py_head(origin: &str, call: Call) -> String {
     let start = format!(
-        "import json\nimport os\nimport urllib.request\n\norigin = \"{origin}\"\nkey = os.environ.get(\"{KEY_VAR}\")\nheaders = {{\"Authorization\": f\"Bearer {{key}}\"}} if key else {{}}\n\n\n"
+        "import json\nimport os\nimport urllib.request\n\norigin = \"{origin}\"\nkey = os.environ.get(\"{KEY_VAR}\")\n# Name your program: the site refuses the standard name of urllib.\nheaders = {{\"User-Agent\": \"my-program/1.0\"}}\nif key:\n    headers[\"Authorization\"] = f\"Bearer {{key}}\"\n\n\n"
     );
     let function = match call {
         Call::Get => {
@@ -89,4 +91,21 @@ pub fn joined(v: &Value) -> String {
     v.as_array()
         .map(|a| a.iter().map(text).collect::<Vec<_>>().join(", "))
         .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_python_program_sends_its_own_name_before_each_request() {
+        for call in [Call::Get, Call::Post] {
+            let head = py_head("https://ink.test", call);
+            let name = head.find("headers = {\"User-Agent\": \"my-program/1.0\"}");
+            let request = head.find("urllib.request.Request(");
+            assert!(name.is_some() && name < request, "{head}");
+            assert_eq!(head.matches("urlopen(req)").count(), 1, "{head}");
+            assert!(head.contains("headers=headers") || head.contains("**headers"));
+        }
+    }
 }
