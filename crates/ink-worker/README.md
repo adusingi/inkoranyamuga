@@ -45,7 +45,7 @@ SQL or data.
 | `migrations/0002_api_tokens.sql` | Table `api_tokens` of `api-tokens` (only the SHA-256 digest of a key). |
 | `migrations/0003_passwordless_auth.sql` | The sign-in tables of `passwordless-auth`. |
 | `tests/account_pages.rs`, `scripts/e2e-accounts.sh`, `tests/browser/account.test.mjs` | The account pages; the e2e test with a real Mailpit. |
-| `tests/pages.rs`, `tests/browser/` | The pages: headers, escaping, numbers (Rust); search, keyboard, theme and CSP in Chromium (Node.js). |
+| `tests/pages.rs`, `tests/browser/` | The pages: headers, escaping, numbers (Rust); search, the entry column, keyboard, text size and CSP in Chromium (Node.js). |
 | `tests/surface_limits.rs`, `tests/surface_keys.rs`, `tests/surface_tools.rs`, `tests/legacy.rs` | The agent surface and the legacy gate behind the limits and keys (shared host in `tests/surface_host/`, fakes in `tests/fakes/`). |
 | `tests/routing.rs`, `tests/page_limit.rs` | Every path of the registry reaches the surface for every method; the site limit of the pages and their 429 page. |
 | `tests/docs_registry.rs`, `tests/limit_texts.rs` | The API pages name only paths and parameters of the registry; the limit texts for agents equal the levels and `Limits`. |

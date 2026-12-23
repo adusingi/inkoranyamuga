@@ -1,21 +1,16 @@
-// Runs in <head>, before the page is drawn, so the theme never flashes:
-// the stored theme and text size, and the class "js" for styles that need
-// script. An unknown or missing theme gives the default.
+// Runs in <head>, before the page is drawn, so the text size never jumps:
+// the class "js" for styles that need script, and a stored text size. The
+// server sends A+ (data-font-size="large"); a stored "normal" or "larger"
+// wins. Any other stored value does nothing, and so does the colour
+// choice that the old pages stored.
 (function () {
   var root = document.documentElement;
-  var themes = [
-    'mobayilo', 'vesper', 'catppuccin', 'tokyo-night', 'gruvbox', 'nord',
-    'osaka-jade', 'catppuccin-latte', 'solarized-light', 'rose-pine-dawn'
-  ];
   root.classList.add('js');
   try {
-    var theme = window.localStorage.getItem('inkoranyamuga-theme');
-    root.setAttribute('data-theme', themes.indexOf(theme) >= 0 ? theme : 'mobayilo');
     var size = window.localStorage.getItem('font-size-level');
-    if (size === 'large' || size === 'larger') {
-      root.setAttribute('data-font-size', size);
-    }
+    if (size === 'normal') root.removeAttribute('data-font-size');
+    if (size === 'larger') root.setAttribute('data-font-size', 'larger');
   } catch {
-    // Storage blocked: the server's default theme stays.
+    // Storage blocked: the size of the server stays.
   }
 })();

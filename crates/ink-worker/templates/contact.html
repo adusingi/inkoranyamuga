@@ -20,7 +20,7 @@
     </div>
   </aside>
   <main class="content content-search">
-    {% let back = ("/", "Back", " lg-hidden") %}{% include "partials/back.html" %}
+    {% let back = ("/", "Back", " wide-hidden") %}{% include "partials/back.html" %}
     <div class="hero">
       <h1 class="hero-title">{% if form.rotation %}Request API key rotation{% else %}Contact{% endif %}</h1>
       <p class="hero-text">{% if form.rotation %}Already have a key but need it rotated? Use this form and we will review the request tied to your registered account.{% else %}To correct an entry, open it and click "Suggest a correction". For anything else, write here. This independent project reads each message. It is not affiliated with RCHA, so it cannot change the official publication.{% endif %}</p>

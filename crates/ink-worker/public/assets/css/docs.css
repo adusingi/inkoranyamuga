@@ -1,8 +1,8 @@
 /* The API pages: side menu, text pages, endpoint pages, tables and code
  * boxes. */
 
-.docs { display: flex; min-height: 100vh; color: var(--foreground); }
-.docs-main { flex: 1; min-width: 0; }
+.docs { display: flex; min-height: calc(100vh / var(--zoom) - var(--header)); color: var(--foreground); }
+.docs-main { flex: 1; min-width: 0; container: docs / inline-size; }
 
 .docs-nav { padding: 20px; }
 :where(.docs-nav > :not(:last-child)) { margin-block-end: 28px; }
@@ -13,16 +13,16 @@
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
-  border-radius: 4px;
-  font-size: 12px;
+  border-radius: 6px;
+  font-size: 14px;
   color: var(--muted);
   transition: color 0.15s var(--ease), background-color 0.15s var(--ease);
 }
 
-.docs-nav-link.is-active { background: var(--accent-wash); color: var(--accent-strong); }
+.docs-nav-link.is-active { background: var(--wash); color: var(--accent); }
 
 .docs-nav-method {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -30,7 +30,7 @@
   border-radius: 4px;
   min-width: 32px;
   text-align: center;
-  background: var(--panel-soft);
+  background: var(--panel);
   color: var(--muted-soft);
 }
 
@@ -48,28 +48,31 @@
 
 .docs-mobile-nav summary {
   padding: 10px 12px;
-  font-size: 11px;
+  font-size: 13px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.06em;
   color: var(--muted-soft);
   cursor: pointer;
 }
 
 .docs-mobile-nav .docs-nav { padding: 4px 12px 16px; }
 
-@media (min-width: 40rem) {
+@container page (min-width: 40rem) {
   .docs-mobile-nav { margin-inline: 40px; }
 }
 
 @media (min-width: 64rem) {
-  .docs-mobile-nav { display: none; }
+  @container page (min-width: 56rem) {
+    .docs-mobile-nav { display: none; }
+  }
 }
 
 /* ── Text pages ─────────────────────────────────────────────────────── */
 
 .doc { max-width: 56rem; padding: 32px 20px 96px; }
 
-@media (min-width: 40rem) {
+@container page (min-width: 40rem) {
   .doc { padding-inline: 40px; }
 }
 
@@ -81,10 +84,10 @@
   color: var(--foreground);
 }
 
-.doc-title { margin-bottom: 16px; font-size: clamp(1.8rem, 4.5vw, 2.6rem); }
+.doc-title { margin-bottom: 16px; font-size: clamp(1.8rem, 4.5cqi, 2.6rem); }
 .intro-title-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.doc-title-intro { margin-bottom: 0; line-height: 0.95; font-size: clamp(2rem, 5vw, 2.8rem); }
-.doc-lead { font-size: 14px; margin-bottom: 40px; color: var(--muted); }
+.doc-title-intro { margin-bottom: 0; line-height: 0.95; font-size: clamp(2rem, 5cqi, 2.8rem); }
+.doc-lead { font-size: 16px; margin-bottom: 40px; color: var(--muted); }
 .doc-section { margin-bottom: 48px; }
 
 .doc-h2 {
@@ -99,7 +102,7 @@
 }
 
 .doc-h2-intro { font-size: 1.4rem; }
-.doc-body { font-size: 13.5px; line-height: 1.625; color: var(--muted); }
+.doc-body { font-size: 15px; line-height: 1.625; color: var(--muted); }
 :where(.doc-body > :not(:last-child)) { margin-block-end: 16px; }
 .doc-list { list-style-type: disc; padding-left: 20px; }
 :where(.doc-list > :not(:last-child)) { margin-block-end: 8px; }
@@ -110,12 +113,12 @@
 .eyebrow.eyebrow-tight { margin-bottom: 8px; }
 
 .info-box { padding: 12px 16px; border-radius: 4px; background: var(--panel); border: 1px solid var(--line); }
-.info-url { font-size: 13px; color: var(--accent); }
+.info-url { font-size: 14px; color: var(--accent); }
 
 .key-sample {
   padding: 16px;
   border-radius: 4px;
-  font-size: 12.5px;
+  font-size: 14px;
   overflow-x: auto;
   background: var(--panel);
   border: 1px solid var(--line);
@@ -124,53 +127,40 @@
 
 .cta-card {
   margin-top: 48px;
-  border-radius: 16px;
-  padding: 24px;
+  padding-top: 24px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
   gap: 20px;
-  background: var(--panel);
-  border: 1px solid var(--line);
+  border-top: 1px solid var(--line);
 }
 
-@media (min-width: 40rem) {
-  .cta-card { padding: 32px; flex-direction: row; align-items: center; }
-}
-
-.button-cta {
-  flex-shrink: 0;
-  padding: 10px 20px;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-weight: 600;
-  background: var(--accent);
-  color: var(--background);
+@container page (min-width: 40rem) {
+  .cta-card { flex-direction: row; align-items: center; }
 }
 
 :where(.changelog > :not(:last-child)) { margin-block-end: 40px; }
 .change { display: grid; gap: 16px; }
-.change-date { font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted-soft); }
-.change-version { font-size: 13px; font-weight: 600; margin-top: 4px; color: var(--accent-strong); }
-.change-notes { font-size: 13.5px; line-height: 1.625; color: var(--muted); }
+.change-date { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted-soft); }
+.change-version { font-size: 14px; font-weight: 600; margin-top: 4px; color: var(--accent); }
+.change-notes { font-size: 15px; line-height: 1.625; color: var(--muted); }
 
-@media (min-width: 40rem) {
+@container page (min-width: 40rem) {
   .change { grid-template-columns: 160px 1fr; }
 }
 
 /* ── Tables and methods ─────────────────────────────────────────────── */
 
 .table-wrap { overflow-x: auto; border-radius: 4px; border: 1px solid var(--line); }
-.table { width: 100%; font-size: 12px; border-collapse: collapse; }
-.table-wide { font-size: 12.5px; }
-.table thead tr { background: var(--panel-soft); }
+.table { width: 100%; font-size: 14px; border-collapse: collapse; }
+.table-wide { font-size: 14px; }
+.table thead tr { background: var(--panel); }
 
 .table th {
   text-align: left;
   padding: 10px 16px;
-  font-size: 10px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   font-weight: 500;
@@ -181,18 +171,18 @@
 .table td { padding: 10px 16px; color: var(--muted); }
 .table tbody tr + tr { border-top: 1px solid var(--line); }
 .status-code, .code-status { color: var(--bad); font-weight: 600; }
-.status-code.is-ok, .code-status.is-ok { color: var(--ok); }
+.status-code.is-ok, .code-status.is-ok { color: var(--accent); }
 
 .method {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   padding: 2px 8px;
   border-radius: 4px;
   background: var(--accent);
-  color: #0f172a;
+  color: var(--background);
 }
 
-.method-get { background: #22c55e; }
-.method-post { background: #f59e0b; }
+.method-get { background: var(--accent); }
+.method-post { background: var(--foreground); }

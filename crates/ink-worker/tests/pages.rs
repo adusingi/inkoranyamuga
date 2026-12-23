@@ -72,11 +72,11 @@ fn every_page_answers_with_the_security_headers_and_no_inline_code() {
 }
 
 #[test]
-fn every_full_page_has_title_description_canonical_and_the_theme_script_first() {
+fn every_full_page_has_title_description_canonical_and_the_start_script_first() {
     for target in PAGES.iter().filter(|t| !t.starts_with("/results")) {
         let html = get(target).body;
         assert!(
-            html.starts_with("<!doctype html>\n<html lang=\"en\" data-theme=\"mobayilo\">"),
+            html.starts_with("<!doctype html>\n<html lang=\"en\" data-font-size=\"large\">"),
             "{target}"
         );
         assert!(
@@ -88,7 +88,7 @@ fn every_full_page_has_title_description_canonical_and_the_theme_script_first() 
             "{target}"
         );
         // The start script is blocking and comes before the style sheets
-        // and the body: the theme never flashes.
+        // and the body: a stored text size never jumps.
         let start = html.find("/assets/js/start.js").unwrap_or(usize::MAX);
         let style = html.find("rel=\"stylesheet\"").unwrap_or(0);
         let body = html.find("<body>").unwrap_or(0);
@@ -137,6 +137,13 @@ fn data_is_escaped() {
         assert!(!html.contains("<img src=x"), "{target}");
         assert!(!html.contains("<b>D</b>"), "{target}");
     }
+    // The mark of the typed text is made of escaped parts.
+    let marked = get_with("GET", "/results?q=%3Cscript%3E", Some(&evil)).body;
+    assert!(
+        marked.contains("<mark>&#60;script&#62;</mark>")
+            || marked.contains("<mark>&lt;script&gt;</mark>"),
+        "{marked}"
+    );
     let entry = get_with("GET", "/entry/x-1", Some(&evil)).body;
     assert!(
         entry.contains("&#60;script&#62;alert(1)&#60;/script&#62;")

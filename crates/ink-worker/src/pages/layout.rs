@@ -2,10 +2,12 @@
 //! address, and the static files of every page.
 
 use super::assets::{self, STYLES};
-use super::themes::{self, THEMES, Theme};
 
 /// The product name, as `src/lib/product.ts`.
 pub const PRODUCT: &str = "Inkoranyamuga y'ikoranabuhanga";
+
+/// The short name in the header.
+pub const BRAND: &str = "Inkoranyamuga - IT";
 
 /// The version in the header, as `src/lib/product.ts`.
 pub const VERSION: &str = "1.0";
@@ -47,27 +49,17 @@ impl Layout {
         format!("{}{}", self.origin, self.path)
     }
 
-    /// The `localStorage` key of the theme, for the switcher script.
-    pub fn storage_key(&self) -> &'static str {
-        themes::STORAGE_KEY
-    }
-
-    /// The theme of the HTML before the start script runs.
-    pub fn default_theme(&self) -> &'static str {
-        themes::DEFAULT_THEME
-    }
-
     /// The style sheets, with their versions.
     pub fn styles(&self) -> Vec<String> {
         STYLES.iter().map(assets::Asset::href).collect()
     }
 
-    /// The blocking start script (theme, text size).
+    /// The blocking start script (text size, `html.js`).
     pub fn start_script(&self) -> String {
         assets::JS_START.href()
     }
 
-    /// The deferred script of the theme switcher, text size and code tabs.
+    /// The deferred script of the text size, copy buttons and code tabs.
     pub fn ui_script(&self) -> String {
         assets::JS_UI.href()
     }
@@ -77,15 +69,20 @@ impl Layout {
         assets::JS_SEARCH.href()
     }
 
-    /// The display font; the address equals the one in `base.css`, so the
-    /// preload is used.
-    pub fn font_display(&self) -> &'static str {
-        assets::FONT_DISPLAY.path
+    /// The deferred script of the entry column of the search page.
+    pub fn pane_script(&self) -> String {
+        assets::JS_PANE.href()
     }
 
-    /// The text font.
-    pub fn font_mono(&self) -> &'static str {
-        assets::FONT_MONO.path
+    /// The text font; the address equals the one in `base.css`, so the
+    /// preload is used.
+    pub fn font_text(&self) -> &'static str {
+        assets::FONT_TEXT.path
+    }
+
+    /// The font of headwords and titles (preloaded too).
+    pub fn font_display(&self) -> &'static str {
+        assets::FONT_DISPLAY.path
     }
 
     /// The icon.
@@ -98,21 +95,13 @@ impl Layout {
         PRODUCT
     }
 
+    /// The short name of the header.
+    pub fn brand(&self) -> &'static str {
+        BRAND
+    }
+
     /// The product version.
     pub fn version(&self) -> &'static str {
         VERSION
-    }
-
-    /// All themes.
-    pub fn themes(&self) -> &'static [Theme] {
-        &THEMES
-    }
-
-    /// The themes by group, with their positions.
-    pub fn theme_groups(&self) -> Vec<(&'static str, Vec<(usize, Theme)>)> {
-        vec![
-            ("dark", themes::group(true)),
-            ("light", themes::group(false)),
-        ]
     }
 }

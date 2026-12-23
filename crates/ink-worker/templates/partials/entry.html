@@ -1,0 +1,25 @@
+<article class="entry" aria-labelledby="entry-title" data-entry>
+  <h1 class="entry-title" id="entry-title">{{ entry.headword }}</h1>
+  {% if let Some(p) = entry.pronunciation %}<p class="entry-pronunciation">{{ p }}</p>{% endif %}
+  <div class="entry-rule"></div>
+  <p class="entry-definition">{{ entry.definition }}</p>
+  <dl class="entry-facts">
+    <div class="fact fact-id"><dt>Entry ID</dt><dd class="fact-id-value"><span class="entry-id" id="entry-id-value">{{ entry.entry_id }}</span><button type="button" class="code-copy entry-copy" data-copy-text="{{ entry.entry_id }}" data-copy-done="Copied" data-copy-status="entry-id-status" data-copy-select="entry-id-value" aria-label="Copy Entry ID"><svg class="copy-icon" width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="12" height="12" rx="2" stroke-width="2"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span data-copy-label>Copy</span></button><span class="visually-hidden" id="entry-id-status" role="status"></span></dd></div>
+    {% if !entry.english.is_empty() -%}
+    <div class="fact"><dt>English</dt><dd>{{ entry.english.join(" · ") }}</dd></div>
+    {% endif -%}
+    {% if !entry.french.is_empty() -%}
+    <div class="fact"><dt>Français</dt><dd>{{ entry.french.join(" · ") }}</dd></div>
+    {% endif -%}
+    {% if let Some(s) = entry.synonym -%}
+    <div class="fact"><dt>Synonym</dt><dd>{{ s }}</dd></div>
+    {% endif -%}
+    {% if let Some(d) = entry.domain -%}
+    <div class="fact"><dt>Domain</dt><dd>{{ d }}</dd></div>
+    {% endif -%}
+    {% if let Some(page) = entry.source_page -%}
+    <div class="fact"><dt>Source</dt><dd class="fact-source"><a href="{{ source_pdf }}" target="_blank" rel="noopener noreferrer" class="text-link">Inkoranyamuga y'ikoranabuhanga</a>, p.{{ page }}{% if let Some(year) = entry.source_year %} ({{ year }}){% endif %}</dd></div>
+    {% endif -%}
+  </dl>
+  <a href="{{ suggest_href }}" class="suggest-link">Suggest a correction</a>
+</article>

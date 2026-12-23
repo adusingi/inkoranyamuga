@@ -80,7 +80,7 @@ test('a letter and the pager update the results in place', async () => {
 test('without JavaScript the search is a GET form with links', async () => {
   const { page, context } = await openPage(browser, { javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
   await page.goto(`${BASE}/`);
-  assert.ok(await page.locator('.nojs-search').isVisible(), 'a Search button is shown');
+  assert.ok(await page.getByRole('button', { name: 'Search', exact: true }).isVisible(), 'a Search button is shown');
   await page.locator('input[name="q"]').fill('réseau');
   await page.locator('input[name="q"]').press('Enter');
   // The empty domain select is sent too (`&domain=`); the server ignores it.
@@ -98,5 +98,51 @@ test('without JavaScript the search is a GET form with links', async () => {
   await page.locator('.sidebar-domain .nojs-submit').click();
   await page.waitForURL(/[?&]domain=/);
   assert.ok(await page.locator('.card-title').count() > 0);
+  await context.close();
+});
+
+test('without JavaScript on a phone, the domain and the letters belong to the search', async () => {
+  const { page, context } = await openPage(browser, { javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  await page.goto(`${BASE}/`);
+  // The select stands outside the form; its form attribute names it.
+  const select = page.locator('.mobile-domain select');
+  assert.equal(await select.getAttribute('form'), 'search-form');
+  await select.selectOption({ index: 2 });
+  const domain = await select.inputValue();
+  await page.locator('input[name="q"]').fill('data');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.waitForURL((url) => url.searchParams.get('domain') === domain && url.searchParams.get('q') === 'data');
+  assert.match(await meta(page).textContent(), new RegExp(`· ${domain}`));
+  await page.locator('.mobile-letters [data-letter="B"]').click();
+  await page.waitForURL(/[?&]letter=B/);
+  assert.equal(await page.locator('.mobile-letters [aria-current="true"]').textContent(), 'B');
+  await context.close();
+});
+
+test('a word to try searches it, with and without JavaScript', async () => {
+  for (const javaScriptEnabled of [true, false]) {
+    const { page, context } = await openPage(browser, { javaScriptEnabled });
+    await page.goto(`${BASE}/`);
+    await page.locator('.try-link', { hasText: 'mot de passe' }).click();
+    await meta(page).filter({ hasText: forQuery('mot de passe') }).waitFor();
+    assert.equal(new URL(page.url()).search, '?q=mot+de+passe');
+    assert.equal(await page.locator('[data-search-input]').inputValue(), 'mot de passe');
+    // The typed text is marked in the first result: an exact term.
+    assert.equal(await page.locator('#results .card').first().locator('mark').first().textContent(), 'Mot de passe');
+    await context.close();
+  }
+});
+
+test('each click on a word to try sends exactly one search', async () => {
+  const { page, context } = await openPage(browser);
+  const sent = [];
+  page.on('request', (r) => { if (new URL(r.url()).pathname === '/results') sent.push(r.url()); });
+  await page.goto(`${BASE}/`);
+  for (const word of ['computer', 'password', 'software', 'logiciel', 'mudasobwa']) {
+    const before = sent.length;
+    await page.locator('.try-link', { hasText: word }).click();
+    await meta(page).filter({ hasText: forQuery(word) }).waitFor();
+    assert.equal(sent.length - before, 1, `one request for "${word}"`);
+  }
   await context.close();
 });

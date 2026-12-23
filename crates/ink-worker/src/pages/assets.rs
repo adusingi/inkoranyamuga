@@ -48,9 +48,10 @@ impl Asset {
 
 assets! {
     CSS_BASE = "assets/css/base.css";
-    CSS_THEMES = "assets/css/themes.css";
+    CSS_TOKENS = "assets/css/tokens.css";
     CSS_CHROME = "assets/css/chrome.css";
     CSS_CONTROLS = "assets/css/controls.css";
+    CSS_BAND = "assets/css/band.css";
     CSS_SEARCH = "assets/css/search.css";
     CSS_PAGES = "assets/css/pages.css";
     CSS_DOCS = "assets/css/docs.css";
@@ -59,18 +60,20 @@ assets! {
     JS_START = "assets/js/start.js";
     JS_UI = "assets/js/ui.js";
     JS_SEARCH = "assets/js/search.js";
+    JS_PANE = "assets/js/pane.js";
     JS_CONFIRM = "assets/js/confirm.js";
+    FONT_TEXT = "assets/fonts/atkinson-hyperlegible-next-latin-v2001.woff2";
     FONT_DISPLAY = "assets/fonts/cormorant-garamond-latin-v4001.woff2";
-    FONT_MONO = "assets/fonts/inconsolata-latin-v3001.woff2";
     FAVICON = "favicon.ico";
 }
 
 /// The style sheets of every page, in order.
-pub const STYLES: [Asset; 9] = [
+pub const STYLES: [Asset; 10] = [
+    CSS_TOKENS,
     CSS_BASE,
-    CSS_THEMES,
     CSS_CHROME,
     CSS_CONTROLS,
+    CSS_BAND,
     CSS_SEARCH,
     CSS_PAGES,
     CSS_DOCS,
@@ -94,10 +97,16 @@ mod tests {
     #[test]
     fn the_fonts_are_named_in_the_style_sheet_with_their_licences() {
         let css = include_str!("../../public/assets/css/base.css");
-        for font in [FONT_DISPLAY, FONT_MONO] {
-            assert!(css.contains(font.path), "{} is not in base.css", font.path);
+        // The code font is not preloaded, so it has no constant.
+        let code = "/assets/fonts/inconsolata-latin-v3001.woff2";
+        assert!(
+            !include_bytes!("../../public/assets/fonts/inconsolata-latin-v3001.woff2").is_empty()
+        );
+        for path in [FONT_TEXT.path, FONT_DISPLAY.path, code] {
+            assert!(css.contains(path), "{path} is not in base.css");
         }
         let licences = [
+            include_str!("../../public/assets/fonts/atkinson-hyperlegible-next-OFL.txt"),
             include_str!("../../public/assets/fonts/cormorant-garamond-OFL.txt"),
             include_str!("../../public/assets/fonts/inconsolata-OFL.txt"),
         ];

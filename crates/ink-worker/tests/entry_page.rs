@@ -106,7 +106,8 @@ fn the_entry_id_is_escaped() {
 #[test]
 fn one_link_below_the_facts_opens_the_correction_page() {
     let html = entry_page(FULL, "rcha-it-000001");
-    let link = "<a href=\"/entry/rcha-it-000001/suggest\" class=\"button-outline suggest-link\">Suggest a correction</a>";
+    let link =
+        "<a href=\"/entry/rcha-it-000001/suggest\" class=\"suggest-link\">Suggest a correction</a>";
     assert_eq!(html.matches(link).count(), 1, "{html}");
     let facts_end = html.find("</dl>").unwrap_or(usize::MAX);
     let at = html.find(link).unwrap_or(0);

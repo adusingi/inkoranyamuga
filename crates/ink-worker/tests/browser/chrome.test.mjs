@@ -1,6 +1,6 @@
-// The frame of every page in a real browser: no CSP violation, no flash of
-// the default theme, the theme switcher and the code tabs by keyboard, the
-// skip link and a visible focus ring.
+// The frame of every page in a real browser: no CSP violation, a stored
+// text size before the first paint, the code tabs by keyboard, the skip
+// link and a visible focus ring.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BASE, launch, openPage } from './helpers.mjs';
@@ -24,69 +24,33 @@ test('no page breaks the content security policy or logs an error', async () => 
   await context.close();
 });
 
-test('the stored theme is set before the body exists (no flash)', async () => {
-  const { page, context } = await openPage(browser);
-  await page.addInitScript(() => {
-    localStorage.setItem('inkoranyamuga-theme', 'nord');
-    localStorage.setItem('font-size-level', 'large');
-    new MutationObserver((_, observer) => {
-      if (!document.body) return;
-      const root = document.documentElement;
-      window.__atBody = `${root.dataset.theme} ${root.dataset.fontSize}`;
-      observer.disconnect();
-    }).observe(document, { childList: true, subtree: true });
-  });
-  await page.goto(`${BASE}/about`);
-  assert.equal(await page.evaluate(() => window.__atBody), 'nord large');
-  await context.close();
+test('a stored text size is set before the body exists (no jump)', async () => {
+  for (const [stored, want] of [['normal', 'none'], ['larger', 'larger'], [null, 'large'], ['huge', 'large']]) {
+    const { page, context } = await openPage(browser);
+    await page.addInitScript((value) => {
+      if (value) localStorage.setItem('font-size-level', value);
+      new MutationObserver((_, observer) => {
+        if (!document.body) return;
+        window.__atBody = document.documentElement.dataset.fontSize || 'none';
+        observer.disconnect();
+      }).observe(document, { childList: true, subtree: true });
+    }, stored);
+    await page.goto(`${BASE}/about`);
+    assert.equal(await page.evaluate(() => window.__atBody), want, `stored ${stored}`);
+    await context.close();
+  }
 });
 
-test('a stored theme that does not exist is ignored', async () => {
+test('A+ is the size without JavaScript, and a stored theme does nothing', async () => {
+  const bare = await openPage(browser, { javaScriptEnabled: false });
+  await bare.page.goto(`${BASE}/about`);
+  assert.equal(await bare.page.evaluate(() => getComputedStyle(document.documentElement).zoom), '1.2');
+  await bare.context.close();
   const { page, context } = await openPage(browser);
-  await page.addInitScript(() => localStorage.setItem('inkoranyamuga-theme', '"><x'));
+  await page.addInitScript(() => localStorage.setItem('inkoranyamuga-theme', 'nord'));
   await page.goto(`${BASE}/about`);
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'mobayilo');
-  await context.close();
-});
-
-test('the theme switcher works by keyboard', async () => {
-  const { page, context } = await openPage(browser, { viewport: { width: 1440, height: 900 } });
-  await page.goto(`${BASE}/about`);
-  const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
-  const dialog = page.locator('#theme-panel');
-
-  await page.keyboard.press('/');
-  assert.ok(await dialog.evaluate((d) => d.open), '"/" opens the switcher');
-  assert.equal(await page.evaluate(() => document.activeElement.dataset.themeOption), 'mobayilo');
-  await page.keyboard.press('ArrowDown');
-  const previewed = await theme();
-  assert.notEqual(previewed, 'mobayilo', 'arrows preview a theme');
-  await page.keyboard.press('Escape');
-  // The dialog fires "close" in a later task.
-  await page.waitForFunction(() => !document.getElementById('theme-panel').open, null, { timeout: 2000 });
-  await page.waitForTimeout(50);
-  assert.equal(await theme(), 'mobayilo', 'Escape restores the theme');
-
-  const trigger = page.locator('[data-theme-open]').first();
-  await trigger.focus();
-  await page.keyboard.press('Enter');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
-  assert.equal(await theme(), previewed, 'Enter applies the theme');
-  assert.equal(await page.evaluate(() => localStorage.getItem('inkoranyamuga-theme')), previewed);
-  assert.ok(await trigger.evaluate((b) => b === document.activeElement), 'focus returns to the button');
-  assert.ok(await trigger.locator(`[data-theme-label="${previewed}"]`).isVisible(), 'the button names the theme');
-
-  await context.close();
-});
-
-test('"/" types a slash in a field and does not open the switcher', async () => {
-  const { page, context } = await openPage(browser);
-  await page.goto(`${BASE}/`);
-  await page.locator('[data-search-input]').focus();
-  await page.keyboard.type('a/b');
-  assert.equal(await page.locator('[data-search-input]').inputValue(), 'a/b');
-  assert.ok(!(await page.locator('#theme-panel').evaluate((d) => d.open)));
+  const look = await page.evaluate(() => [document.documentElement.hasAttribute('data-theme'), getComputedStyle(document.body).backgroundColor]);
+  assert.deepEqual(look, [false, 'rgb(255, 255, 255)']);
   await context.close();
 });
 
@@ -121,15 +85,22 @@ test('every focusable control shows a focus ring', async () => {
         if (e === document.body) return 'end';
         e.getAnimations().forEach((a) => a.finish()); // colour transitions
         const s = getComputedStyle(e);
-        const ring = s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 1;
-        // Fields show focus with a border in --line-strong (3:1, see contrast.rs).
+        // Widths in pixels of the screen: under the zoom of the text size,
+        // Chromium snaps them to whole pixels and reports CSS px.
+        const zoom = parseFloat(getComputedStyle(document.documentElement).zoom);
+        const px = (w) => Math.round(parseFloat(w) * zoom);
+        const ring = s.outlineStyle !== 'none' && px(s.outlineWidth) >= 1;
+        // Fields show focus with a border in the accent (3:1, see contrast.rs).
         const probe = document.createElement('i');
-        probe.style.color = 'var(--line-strong)';
-        document.body.append(probe);
-        const strong = getComputedStyle(probe).color;
+        probe.style.color = 'var(--accent)';
+        e.parentElement.append(probe);
+        const accent = getComputedStyle(probe).color;
         probe.remove();
-        const border = s.borderTopColor === strong && parseFloat(s.borderTopWidth) >= 1;
-        return ring || border ? 'ok' : `${e.tagName}.${e.className}`;
+        const border = s.borderTopColor === accent && px(s.borderTopWidth) >= 1;
+        // The search field: the ring is on its form, around the round bar.
+        const form = e.closest('.search-form');
+        const around = form && getComputedStyle(form).outlineStyle !== 'none' && px(getComputedStyle(form).outlineWidth) >= 2;
+        return ring || border || around ? 'ok' : `${e.tagName}.${e.className}`;
       });
       if (ring === 'end') break;
       assert.equal(ring, 'ok', `${path}: tab stop ${i + 1}`);

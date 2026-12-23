@@ -1,0 +1,38 @@
+/* The colours of the site, in two sets: the white page, and the band in the main colour
+ * of the header and of the search page. The other style sheets use these
+ * tokens only; they name no colour of their own.
+ *
+ * src/pages/contrast.rs reads this file and checks both sets: each text
+ * colour reaches 4.5:1 on the grounds where the pages show it, and the
+ * border of a field 3:1 (WCAG 1.4.11).
+ *
+ * An element with the class "band" takes the band set; an element inside
+ * the band with the class "on-page" (the search field) takes the white set
+ * again. */
+
+:root, .on-page {
+  color-scheme: light;
+  --background: #ffffff;
+  --panel: #f4f6f4;
+  --line: #d8dfd9;
+  --line-field: #7d877f;
+  --foreground: #17233a;
+  --muted: #38465c;
+  --muted-soft: #54627a;
+  --accent: #2e6b3a;
+  --accent-hover: #25572f;
+  --wash: #e9f3ea;
+  --bad: #b42318;
+}
+
+.band {
+  --background: #2e6b3a;
+  --panel: #25572f;
+  --line: #ffffff;
+  --foreground: #ffffff;
+  --muted: #f1f8f2;
+  --muted-soft: #dfeee1;
+  --accent: #ffffff;
+  background: var(--background);
+  color: var(--foreground);
+}

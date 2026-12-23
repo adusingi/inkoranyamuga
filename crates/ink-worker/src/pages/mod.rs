@@ -19,6 +19,7 @@
 pub mod account;
 mod answers;
 mod assets;
+mod cards;
 #[cfg(test)]
 pub(crate) mod contrast;
 mod debug;
@@ -31,6 +32,7 @@ mod home;
 pub mod keys_view;
 mod layout;
 mod legacy_prose;
+mod mark;
 mod message_outcome;
 pub mod message_view;
 mod notice_view;
@@ -41,7 +43,6 @@ mod render;
 mod seo;
 mod snippets;
 mod templates;
-mod themes;
 mod view;
 
 pub use headers::CSP;

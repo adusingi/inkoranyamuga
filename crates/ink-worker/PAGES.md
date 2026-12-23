@@ -1,13 +1,14 @@
 ---
 type: Reference
 title: ink-worker web pages
-description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, the Entry ID and its copy button, the correction page of an entry, themes, fonts, security headers) and every place where they differ from the pages of the old app (tag nextjs-final), with the reason.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T13:46:15+09:00" }
+description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, the Entry ID and its copy button, the correction page of an entry, the look, fonts, security headers) and every place where they differ from the pages of the old app (tag nextjs-final), with the reason.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T16:05:00+09:00" }
 ---
 
 # ink-worker web pages
 
-The Worker draws the pages of the old app (tag `nextjs-final`) with the same look:
+The Worker draws the pages of the old app (tag `nextjs-final`) in one
+look of green and white (ticket 12; "Look" below):
 
 | Path | Page | Cache |
 | --- | --- | --- |
@@ -123,14 +124,16 @@ Each `/entry/{id}` page shows the Entry ID (`rcha-it-000001`) as the
 first fact row, "Entry ID", in the main text colour, because a reader
 names it when they write about the entry. The id is a plain text span with `user-select: all`, so
 one click selects all of it. Next to it is a copy button (icon and
-"Copy", accessible name "Copy Entry ID", 44 by 44 px). The label stands
-on the baseline of the id; below 376 px of width the button goes under the
-id.
+"Copy", accessible name "Copy Entry ID", 32 px high; the target is above
+24 px). The label stands on the baseline of the id; the button goes under
+the id only when the two do not fit on one row (at 390 px with A+ they
+fit).
 
 ## Correction of an entry
 
 Directly below the facts of `/entry/{id}`, one link, "Suggest a
-correction" (44 px high, no script), opens `/entry/{id}/suggest`. That
+correction" (a round button, 36 px high, with a 44 px high target; no
+script), opens `/entry/{id}/suggest`. That
 page shows the headword, the id, English, Français and the definition
 (a definition of more than 240 characters is in a `<details>`: its first
 120 characters, then "Show the whole definition"), then the field "What should change?"
@@ -162,65 +165,102 @@ Space, "Copied" and the live region, the fallback (refused write and no
 clipboard), no button without script, the layout at 320, 390 and
 1440 px, and no horizontal scroll at 320 px.
 
-## Themes and text size
+## Look
 
+One look, no themes. `public/assets/css/tokens.css` is the only sheet
+that names colours (`tests/look.rs` checks it), in two sets:
+
+| Token | Page (`:root`, `.on-page`) | Band (`.band`) |
+| --- | --- | --- |
+| `--background` | `#ffffff` | `#2e6b3a` |
+| `--panel` | `#f4f6f4` | `#25572f` |
+| `--line` | `#d8dfd9` | `#ffffff` |
+| `--line-field` | `#7d877f` | – |
+| `--foreground` | `#17233a` | `#ffffff` |
+| `--muted` | `#38465c` | `#f1f8f2` |
+| `--muted-soft` | `#54627a` | `#dfeee1` |
+| `--accent` / `--accent-hover` | `#2e6b3a` / `#25572f` | `#ffffff` |
+| `--wash` | `#e9f3ea` | – |
+| `--bad` | `#b42318` | – |
+
+The band is the header and the search area. `src/pages/contrast.rs`
+checks every text colour on each of its grounds (4.5:1; the smallest are
+`--muted-soft` on the band, 5.32:1, and on `--wash`, 5.43:1) and the field borders and the focus
+ring (3:1; `--line-field` is 3.27:1 on `--wash`). The favicon is the logo
+on `--accent` (`scripts/favicon.mjs` draws it); the mail colour is
+`EMAIL_ACCENT` in `src/account/settings.rs`.
+
+Shapes: the search bar and the buttons are round (`--radius-button`);
+letters, the text-size buttons, selects and fields keep small corners.
+Only what a visitor can click has a fill or a border.
+
+**Search page.** The search bar is in the band, with words to try below
+it (each one is a link to its search, and each has an exact entry:
+`src/pages/home.rs`). Below are the letters and the domain (left), the
+results, and on a wide page the column of the entry (right). The typed
+text is marked in the headword, the English and the French terms
+(`src/pages/mark.rs`: no case, the quotes ’ and ' are equal, the parts are
+escaped by askama). A click on a result opens the entry in the column
+(`public/assets/js/pane.js`): the entry part of `/entry/{id}`
+(`templates/partials/entry.html`) with its own h2 and one copy of each id;
+focus goes to its title, Close or Escape gives focus back to the result,
+and a new search closes the column. A click with a modifier key, a failed
+load, or a page without space for the column opens `/entry/{id}`, whose
+Back link goes back to the results. Without JavaScript the letters and the
+domain of a phone layout are outside the form and use the `form`
+attribute.
+
+**Text size.** `html { zoom }`: A is 1, A+ 1.2 (the default), A++ 1.5.
 `public/assets/js/start.js` is a blocking script in `<head>`, before the
-style sheets. It reads the theme and the text size from `localStorage`
-(only known values) and sets them on `<html>` before the body exists, so
-the default theme never flashes (tested in Chromium). The switcher is a
-native `<dialog>`: `/` opens it (not in a field), arrows preview, Enter
-applies, Escape or a click outside restores. Without JavaScript the theme
-and text-size buttons are hidden.
+style sheets. It reads the size from `localStorage` (only known values)
+and sets it on `<html>` before the body exists, so the size never jumps
+(tested in Chromium). Media queries and `100vh` do not see the zoom: the
+layout uses container queries, and the sticky columns are
+`calc(100vh / var(--zoom) - var(--header))` high. Without JavaScript the
+size is A+ and the size buttons are hidden. The language labels of the
+header show only when the header has space (62rem).
+
+`tests/browser/pane.test.mjs` tests the column; `chrome.test.mjs` the
+text size; `search.test.mjs` the words to try and the form without
+JavaScript.
 
 ## Fonts
 
-`public/assets/fonts/` has the two files that the build of the old app served:
-the Google Fonts "latin" subsets of Cormorant Garamond (v4.001) and
-Inconsolata (v3.001), variable woff2, each with its SIL Open Font License
-1.1 (from the `google/fonts` repository; no Reserved Font Name). Both have
-â, î, û and ’, and every character of `data/dictionary.json`
-(checked with fontTools). Fallback faces with metric overrides keep the
-layout while the fonts load.
+`public/assets/fonts/` has the Google Fonts "latin" subsets, variable
+woff2, each with its SIL Open Font License 1.1 (from the `google/fonts`
+repository; no Reserved Font Name):
+
+- Atkinson Hyperlegible Next (v2.001, weights 200–800) for all text;
+  preloaded.
+- Cormorant Garamond (v4.001) for the headwords and titles; preloaded.
+- Inconsolata (v3.001) for code only; not preloaded.
+
+All three have â, î, û and ’, and every character of
+`data/dictionary.json` (checked with fontTools). Fallback faces with
+metric overrides keep the layout while the fonts load (Atkinson on Arial:
+ascent 99.55%, descent 31.97%, size 98.85%, from the widths of the
+dictionary text). `--font-text`, `--font-display` and `--font-code` name
+them.
 
 ## Differences from the pages of the old app
 
 Compared in Chromium at 390, 768 and 1440 px, in mobayilo and catppuccin
-latte, with the same data. Same layout on every page; these are the
-differences.
+latte, with the same data, before ticket 12. The look changed in ticket 12
+("Look" above); these are the other differences.
 
 **Fixed faults of the old pages**
 
 | Fault | Fix |
 | --- | --- |
-| The header overflowed by 5 px at 640 px and wrapped "Get API Key" on three lines from 768 to about 1090 px. | The language pills show from 1152 px; the button does not wrap. |
+| The header overflowed by 5 px at 640 px and wrapped "Get API Key" on three lines from 768 to about 1090 px. | The language labels show only when the header has space; the button does not wrap. |
 | "Send message" wrapped on two lines at 390 px and touched its note. | The button is "Send", 44 px high; 12 px gap. |
-| Text colours below WCAG AA (4.5:1) in eight of the ten themes (list below). | Raised to 4.6:1 with the smallest change. |
-| Status codes `#ef4444` were 2.3–3.9:1 on dark panels; the light green was 4.1–4.4:1. | `--bad` `#f87171` (nord `#fca5a5`, `--ok` `#4ade80`); light `--ok` `#166534`. |
-| The focus border of fields in catppuccin latte was 2.8:1. | `--line-strong` `#6c80f0` (3.1:1, WCAG 1.4.11). |
-| Focus was the browser default, hard to see in several themes; no skip link. | A 2 px accent ring; fields keep their border; "Skip to content" link. |
+| Text colours below WCAG AA (4.5:1) in eight of the ten themes. | One look; every text colour is 5.3:1 or more. |
+| Status codes `#ef4444` were 2.3–3.9:1 on dark panels. | `--bad` `#b42318`. |
+| The focus border of fields in catppuccin latte was 2.8:1. | Fields have `--line-field` (3.3:1 or more) and an `--accent` focus border (WCAG 1.4.11). |
+| Focus was the browser default, hard to see in several themes; no skip link. | A 2 px accent ring (the search bar: a round ring); fields keep their border; "Skip to content" link. |
 | Below 1024 px the API pages had no menu. | A menu (`<details>`) above the page. |
-| The footer theme button named mobayilo in every theme. | It names the current theme. |
-| The overlay tint used `rgba(var(--background-rgb), 0.72)` with a space-separated value, which is not valid CSS, so only the blur applied. | `rgb(var(--background-rgb) / 0.72)`. |
-| Native controls and scroll bars were light in dark themes. | `color-scheme` per theme. |
 | The textarea hint was 12 px below the field, the input hints 6 px. | 6 px for all. |
 | Below 768 px the header had no link to "Get API Key" or "Contact". | The header keeps "Get API Key" on a phone; the footer links to Contact (`tests/browser/account.test.mjs`). |
-
-`src/pages/contrast.rs` checks every text colour on its grounds (4.5:1)
-and the focus border (3:1) in every theme; with any old value back, it
-fails.
-
-**Contrast changes** (old → new)
-
-| Theme | Changes |
-| --- | --- |
-| mobayilo | muted-soft `#64748B` → `#8693a5` |
-| vesper | muted-soft `#69708b` → `#82889f` |
-| tokyo night | muted-soft `#7982a9` → `#8c94b5` |
-| nord | muted-soft `#81a1c1` → `#abc0d5`; accent-strong `#8fbcbb` → `#97c1c0` |
-| osaka jade | muted-soft `#53685b` → `#93a098`; accent `#509475` → `#559779` |
-| catppuccin latte | muted-soft `#8c8fa1` → `#656774`; accent `#7287fd` → `#5665be`; accent-strong `#8839ef` → `#8036e1`; chip-foreground `#8839ef` → `#7d34dc`; line-strong `#7287fd` → `#6c80f0` |
-| solarized light | foreground `#586e75` → `#546a70`; muted `#657b83` → `#576a71`; muted-soft `#93a1a1` → `#606969`; accent `#268bd2` → `#2073ae`; accent-strong `#2aa198` → `#1e726c`; chip-foreground `#268bd2` → `#1d6ba2` |
-| rose pine dawn | muted `#6e6a86` → `#68657f`; muted-soft `#9893a5` → `#6a6773`; accent `#907aa9` → `#79668e`; accent-strong `#d7827e` → `#8e5653`; chip-foreground `#907aa9` → `#726086` |
 
 **Changed content**
 
@@ -254,6 +294,5 @@ fails.
   `/contact?mode=api-key-rotation`); a correction starts on the page of
   the entry.
 - `/about` lists the `/api/v1` routes and the limits.
-- The search field, selects and buttons inherit their font size, as in
-  the old app (its `font: inherit` rule beat the Tailwind sizes); this is
-  copied on purpose.
+- The search page has words to try, marks the typed text and opens an
+  entry in a column (above). The pager says "Previous" and "Next".

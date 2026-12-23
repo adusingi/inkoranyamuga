@@ -1,6 +1,6 @@
 /* The pages of sign-in, the API keys, the message form (contact and
- * the correction page of an entry) and its messages. Only colours of themes.css: --bad and --ok reach 4.5:1 on
- * background, panel and panel-soft of every theme (contrast.rs). */
+ * the correction page of an entry) and its messages. Only the tokens of
+ * tokens.css; --bad reaches 4.5:1 on every ground (contrast.rs). */
 
 /* ── Messages ───────────────────────────────────────────────────────── */
 
@@ -17,7 +17,7 @@
 
 .notice:focus-visible { outline-offset: 2px; }
 .notice-bad { border-left-color: var(--bad); color: var(--bad); }
-.notice-warn { border-left-color: var(--accent-strong); color: var(--muted); }
+.notice-warn { border-left-color: var(--accent); color: var(--muted); }
 .form-card .notice { margin-bottom: 20px; }
 
 /* ── Sign-in ────────────────────────────────────────────────────────── */
@@ -30,14 +30,14 @@
 
 .confirm-address {
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 6vw, 2rem);
+  font-size: clamp(1.5rem, 6cqi, 2rem);
   font-weight: 600;
   line-height: 1.2;
   overflow-wrap: anywhere;
   color: var(--foreground);
 }
 
-.confirm-button { overflow-wrap: anywhere; padding-inline: 12px; }
+.confirm-button { overflow-wrap: anywhere; padding: 10px 20px; }
 .button-block:disabled { opacity: 0.55; cursor: not-allowed; }
 
 /* ── Keys ───────────────────────────────────────────────────────────── */
@@ -45,7 +45,7 @@
 .account-address { color: var(--foreground); overflow-wrap: anywhere; }
 
 .optional-tag {
-  font-size: 10px;
+  font-size: 12px;
   padding: 1px 6px;
   border-radius: 4px;
   border: 1px solid var(--line);
@@ -53,13 +53,13 @@
 }
 
 .key-new { border-color: var(--accent); }
-.key-text { font-family: var(--font-mono); overflow-wrap: anywhere; }
+.key-text { font-family: var(--font-code); overflow-wrap: anywhere; }
 .key-copy-row { display: flex; align-items: stretch; gap: 8px; }
 .key-copy-row .input { flex: 1; min-width: 0; }
 /* The outlined copy buttons of a new key and of the Entry ID. */
-.key-copy, .entry-copy { flex: none; border: 1px solid var(--line); background: transparent; }
+.key-copy, .entry-copy { flex: none; border: 1px solid var(--line-field); border-radius: var(--radius-button); background: transparent; }
 .key-copy:hover, .entry-copy:hover { border-color: var(--accent); color: var(--accent); }
-input.key-text { font-size: 13px; color: var(--accent-strong); }
+input.key-text { font-size: 13px; color: var(--accent); }
 
 .key-list { display: grid; gap: 12px; }
 
@@ -77,13 +77,13 @@ input.key-text { font-size: 13px; color: var(--accent-strong); }
 
 .key-state {
   flex-shrink: 0;
-  font-size: 10px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   padding: 2px 8px;
   border-radius: 4px;
-  background: var(--accent-wash);
-  color: var(--accent-strong);
+  background: var(--wash);
+  color: var(--accent);
 }
 
 .key-state-off { background: transparent; border: 1px solid var(--line); color: var(--muted-soft); }
@@ -93,7 +93,7 @@ input.key-text { font-size: 13px; color: var(--accent-strong); }
 
 .key-facts dt {
   flex: 0 0 76px;
-  font-size: 10px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   padding-top: 2px;
@@ -116,45 +116,50 @@ input.key-text { font-size: 13px; color: var(--accent-strong); }
 
 /* ── Message form ───────────────────────────────────────────────────── */
 
-.field-error { margin-top: 6px; font-size: 12px; color: var(--bad); }
 .button-send { min-height: 44px; min-width: 96px; }
 .textarea-short { min-height: 96px; }
 
 /* The link of the entry page to its correction page: 44 px high
  * (WCAG 2.5.5), in the accent, so that it is seen. */
+/* The link of an entry to its correction page: a small button in the main colour
+ * (owner, 2026-12-23), 36 px high; ::before makes the target 44 px high
+ * (WCAG 2.5.5) without a larger button. */
 .suggest-link {
-  justify-content: center;
-  min-height: 44px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
   margin-top: 28px;
   padding: 0 18px;
-  border-radius: 8px;
-  border-color: var(--accent);
-  color: var(--accent);
+  border-radius: var(--radius-button);
+  font-size: 14px;
+  font-weight: 700;
+  background: var(--accent);
+  color: var(--background);
 }
 
-.suggest-link:hover { background: var(--accent-wash); }
+.suggest-link::before { content: ""; position: absolute; inset: -4px 0; }
+.suggest-link:hover { background: var(--accent-hover); }
 
 /* The correction page: the entry in a compact block, so that on a phone
  * (390 x 844) the field and the Send button are visible without a
  * scroll; a long definition opens with <details>. */
-.suggest .back-link { margin-bottom: 16px; }
+.suggest .back-link { margin-bottom: 8px; }
+:where(.suggest .contact-form > :not(:last-child)) { margin-block-end: 16px; }
 
 .suggest-title {
   font-family: var(--font-display);
   font-weight: 700;
   line-height: 1;
-  font-size: clamp(1.6rem, 5vw, 2.2rem);
-  margin-bottom: 16px;
+  font-size: clamp(1.6rem, 5cqi, 2.2rem);
+  margin-bottom: 12px;
   color: var(--foreground);
 }
 
 .suggest-entry {
-  margin-bottom: 16px;
-  padding: 12px 16px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--accent);
-  background: var(--panel);
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
 }
 
 .suggest-headword {
@@ -169,17 +174,18 @@ input.key-text { font-size: 13px; color: var(--accent-strong); }
   color: var(--foreground);
 }
 
-.suggest-id { font-family: var(--font-mono); font-weight: 400; font-size: 11px; color: var(--muted-soft); }
+.suggest-id { font-family: var(--font-text); font-weight: 400; font-size: 14px; color: var(--muted-soft); }
 .suggest-word { color: var(--foreground); }
-.suggest-facts { margin-top: 6px; font-size: 13px; }
+.suggest-facts { margin-top: 6px; font-size: 14px; }
 .suggest-facts div { display: flex; gap: 12px; }
 .suggest-facts dt {
   flex: none;
-  width: 72px;
+  width: 76px;
   padding-top: 2px;
-  font-size: 10px;
+  font-size: 12px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.06em;
   color: var(--muted-soft);
 }
 
@@ -190,7 +196,3 @@ input.key-text { font-size: 13px; color: var(--accent-strong); }
 .suggest-less, .suggest-definition[open] :is(.suggest-start, .suggest-more) { display: none; }
 .suggest-definition[open] .suggest-less { display: inline; }
 .suggest-definition p { margin-top: 4px; }
-
-@media (max-width: 39.99rem) {
-  .suggest-card { padding: 16px; }
-}
