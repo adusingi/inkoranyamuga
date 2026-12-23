@@ -126,15 +126,16 @@ another product, so its current set-up could not be checked.
 
 | What | `development` | This branch |
 | --- | --- | --- |
-| `build/index_bg.wasm` | 1,403,431 B, 522,188 B gzip -9 | 1,530,954 B, 550,873 B gzip -9 |
+| `build/index_bg.wasm` | 1,403,431 B, 522,188 B gzip -9 | 1,534,734 B, 551,345 B gzip -9 |
 | First `/api/v1/terms?q=computer`, 12 isolates each, two turns | 7.70–19.87 ms, medians 8.42 and 14.28 | 7.48–22.27 ms, medians 10.83 and 8.67 |
 | First `/guide/explain-a-concept` of a new isolate (4) | – | 9.44–12.66 ms |
 | The same page warm; `/guide/rest-api` warm | – | 0.46–0.94 ms; 1.81–2.07 ms |
 
-The Wasm grew by 127,523 B (28,685 B gzip): five templates and the boxes. The first request of an isolate
+The Wasm grew by 131,303 B (29,157 B gzip): five templates and the boxes. The first request of an isolate
 is not slower within the noise. A first request on a guide page costs about as much as a first API request
 plus the page; measure again on a quiet machine before the release (Workers Free plan, 10 ms).
 
-**Gate** (ports 8881, 9381, 18281, 11281): every line 0; see the report of part A.
+**Gate** (ports 8881, 9381, 18281, 11281): every line 0; 266 Rust tests, e2e 74, agent 81, guide 41,
+accounts 145, browser 80.
 
 Part B (pages 5 and 7) starts when ticket 14 is merged.
