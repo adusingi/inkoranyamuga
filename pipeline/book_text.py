@@ -44,6 +44,18 @@ def clean_page(page_text: str) -> str:
     return normalize_space(" ".join(kept_lines))
 
 
+def has_title(page_text: str) -> bool:
+    """True for a page with the title of the book on a line: all pages but
+    the back cover."""
+    return any(line.strip() in HEADER_PATTERNS for line in page_text.splitlines())
+
+
+def last_title_page(text: str) -> int:
+    """The number of the last page of the `pdftotext` output with the title."""
+    pages = text.split("\f")
+    return max((n for n, page in enumerate(pages, start=1) if has_title(page)), default=0)
+
+
 def clean_pages(text: str) -> list[str]:
     """All pages of the `pdftotext` output, cleaned; page 1 is at index 0."""
     return [clean_page(page) for page in text.split("\f")]

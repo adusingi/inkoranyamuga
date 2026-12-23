@@ -11,7 +11,7 @@
     "lint": "eslint --max-warnings 0 .",
     "test:browser": "node --test tests/browser/*.test.mjs",
     "test:config": "node --test tests/config/*.test.mjs",
-    "test:scripts": "node --test tests/scripts/*.test.mjs && python3 -I scripts/compare_test.py && bash scripts/preflight_test.sh"
+    "test:scripts": "node --test tests/scripts/*.test.mjs && python3 -I scripts/compare_test.py && bash scripts/preflight_test.sh && python3 -I -m unittest discover -s ../../pipeline"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

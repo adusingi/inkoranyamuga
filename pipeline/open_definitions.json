@@ -1,0 +1,20 @@
+{
+  "about": "The definitions without a full stop at the end. Each one was read in the book: the book itself has no full stop there. check_definitions.py fails when another definition has no full stop, or when one of these changes.",
+  "entries": [
+    {
+      "entry_id": "rcha-it-000339",
+      "ends_with": "hakoreshejwe insimburabikorwa",
+      "book": "page 67 ends here without a full stop; page 68 starts with the next entry"
+    },
+    {
+      "entry_id": "rcha-it-000387",
+      "ends_with": "itange ishusho koranabuhanga",
+      "book": "no full stop; the next entry (Imfatajwi) starts on the next line"
+    },
+    {
+      "entry_id": "rcha-it-000630",
+      "ends_with": "mu magambo, umuziki,…",
+      "book": "the definition ends with a comma and an ellipsis"
+    }
+  ]
+}

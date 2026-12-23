@@ -45,7 +45,7 @@ class BookEntry:
     english: str
 
 
-def _fold(word: str) -> str:
+def fold_word(word: str) -> str:
     """A word without tone marks, apostrophes and double letters."""
     plain = unicodedata.normalize("NFD", word.lower())
     plain = "".join(c for c in plain if not unicodedata.combining(c))
@@ -79,9 +79,9 @@ def head_start(region: str) -> int | None:
         if pron_words and len(words) > len(pron_words) + _SLACK_WORDS:
             # The definition before has no full stop: the headword starts at
             # the word that its pronunciation starts with.
-            first = _fold(pron_words[0])
+            first = fold_word(pron_words[0])
             for word in reversed(words):
-                if word.group()[0].isupper() and _fold(word.group()) == first:
+                if word.group()[0].isupper() and fold_word(word.group()) == first:
                     return word.start()
     return start
 
@@ -101,7 +101,7 @@ def synonym_start(text: str) -> int | None:
         return None
     head = text[start : pron.start()].split()
     spoken = pron.group("pron").split()
-    same = len(head) == len(spoken) and all(_fold(a) == _fold(b) for a, b in zip(head, spoken))
+    same = len(head) == len(spoken) and all(fold_word(a) == fold_word(b) for a, b in zip(head, spoken))
     return start if same else None
 
 
@@ -145,7 +145,8 @@ def book_entries(body: str) -> list[BookEntry]:
         start = region_start + offset if offset is not None else labels[first].start()
         while (synonym := synonym_start(body[region_start:start])) is not None:
             start = region_start + synonym
-        head = _PRON_RE.sub("", body[start:region_end]).strip()
+        # The headword alone: without its pronunciation or a synonym after it.
+        head = body[start:region_end].split(" (")[0].strip(" .")
         english_end = labels[idx + 1].start() if idx + 1 < len(labels) else len(body)
         english = body[english_start:english_end].split(";")[0].strip(" .")
         found.append(BookEntry(start, head, english))

@@ -114,7 +114,7 @@ jobs:
         run: npm run lint
       - name: Every environment has every binding, limit and variable
         run: npm run test:config
-      - name: Script tests (cpu-remote parser, compare.py against fake sites, preflight against a fake wrangler)
+      - name: Script tests (cpu-remote parser, compare.py against fake sites, preflight against a fake wrangler, the data pipeline and the check of the definitions)
         run: npm run test:scripts
       - name: Deploy dry-run, preview and production (no Cloudflare login)
         run: |

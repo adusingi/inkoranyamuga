@@ -20,8 +20,8 @@ from collections import deque
 from pathlib import Path
 from typing import Any
 
-from book_entries import BookEntry, book_entries
-from book_text import Body, clean_pages, join_pages
+from book_entries import book_entries
+from book_text import Body, clean_pages, join_pages, last_title_page
 from definitions import fault, read_definition
 from entry_files import FIELDS, write_csv, write_json
 from page_rule import PageEntry, page_entries
@@ -48,13 +48,13 @@ def _registry_key(entry: Record) -> Key:
     )
 
 
-def find_body(pages: list[str], found: list[PageEntry]) -> Body:
-    """The pages from the first entry of the page rule to the last page with
-    an English label: the introduction and the back cover stay out."""
+def find_body(pages: list[str], found: list[PageEntry], last_page: int) -> Body:
+    """The pages from the first entry of the page rule to `last_page`, the
+    last page with the title of the book: the introduction and the back cover
+    stay out."""
     if not found:
         raise ParseError("the page rule finds no entry")
-    last = max(n for n, page in enumerate(pages, start=1) if "Eng:" in page)
-    return join_pages(pages, found[0].page, last)
+    return join_pages(pages, found[0].page, last_page)
 
 
 def _record(entry_id: str, entry: PageEntry, definition: str) -> Record:
@@ -75,12 +75,12 @@ def _record(entry_id: str, entry: PageEntry, definition: str) -> Record:
     }
 
 
-def parse(text: str, registry: list[Record]) -> tuple[list[Record], list[Record], list[BookEntry]]:
+def parse(text: str, registry: list[Record]) -> tuple[list[Record], list[Record], list[Record]]:
     """The entries in the order of the registry, the changed definitions, and
     the entries of the book that the page rule does not find."""
     pages = clean_pages(text)
     found = [e for n, page in enumerate(pages, start=1) for e in page_entries(page, n)]
-    body = find_body(pages, found)
+    body = find_body(pages, found, last_title_page(text))
     starts_of = book_entries(body.text)
     starts = [b.start for b in starts_of]
 
@@ -122,7 +122,11 @@ def parse(text: str, registry: list[Record]) -> tuple[list[Record], list[Record]
     if extra:
         names = ", ".join(f"{e.headword} (page {e.page})" for e in extra[:5])
         raise ParseError(f"{len(extra)} entries have no Entry ID: {names}")
-    lost = [b for i, b in enumerate(starts_of) if i not in covered]
+    lost = [
+        {"source_page": body.page_at(b.start), "headword": b.headword, "english": b.english}
+        for i, b in enumerate(starts_of)
+        if i not in covered
+    ]
     return records, changes, lost
 
 
@@ -145,7 +149,7 @@ def main() -> None:
     write_csv(Path(args.csv_output), records)
     report = Path(args.report_dir)
     write_json(report / "changed_definitions.json", changes)
-    write_json(report / "lost_entries.json", [vars(b) for b in lost])
+    write_json(report / "lost_entries.json", lost)
     print(f"Parsed entries: {len(records)}")
     print(f"Changed definitions: {len(changes)} ({report / 'changed_definitions.json'})")
     print(f"Book entries that the page rule does not find: {len(lost)} ({report / 'lost_entries.json'})")
