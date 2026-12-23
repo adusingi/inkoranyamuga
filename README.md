@@ -26,8 +26,8 @@ Live site: <https://inkoranyamuga.mobayilo.com>
   French terms, A–Z browsing and a filter by domain.
 - A page for each entry, for example `/entry/rcha-it-000001`.
 - A guide (`/guide`) in simple English, from the first search to an
-  agent that uses the dictionary, with a command to copy and the real
-  answer at each step.
+  agent that checks a translation and a list that suggests terms while a
+  person types, with a command to copy and the real answer at each step.
 - A REST API, an MCP server, a UTCP manual, an A2A agent card and
   `llms.txt`, all made from one definition of seven tools.
 - Free API keys: sign in with your email address (a 6-digit code or a
