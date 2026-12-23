@@ -1,16 +1,16 @@
 ---
 type: Reference
 title: ink-worker accounts
-description: Sign-in by email (6-digit code or link), the API key page, the contact form and the key import of the Worker, with the order of the checks, the minute and daily limits, the settings, what is logged, and every place where it differs from the Next.js app or from the kit README.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T23:25:11+09:00" }
+description: Sign-in by email (6-digit code or link), the API key page, the two message forms (contact and the correction of an entry) and the key import of the Worker, with the order of the checks, the minute and daily limits, the settings, what is logged, and every place where it differs from the Next.js app or from the kit README.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T10:41:02+09:00" }
 ---
 
 # ink-worker accounts
 
 Ticket 05 (`docs/rust-migration/tickets/05-accounts.md`). The rules come
 from the kit crates `passwordless-auth`, `passwordless-email`,
-`mail-delivery`, `api-tokens` and `rate-limit` (tag `v0.3.1`); this
-Worker only wires them. Local set-up, settings, the import and the logs:
+`mail-delivery`, `api-tokens`, `rate-limit` and `forms` (tag `v0.4.0`;
+`forms` since ticket 10); this Worker only wires them. Local set-up, settings, the import and the logs:
 `docs/RUNBOOK-ACCOUNTS.md`; the import on Cloudflare, step by step:
 `docs/RUNBOOK-CUTOVER.md`, Part C.
 
@@ -24,15 +24,17 @@ Worker only wires them. Local set-up, settings, the import and the logs:
 | `/sign-in/link` | GET, POST | GET shows the confirm page (no sign-in yet); its button POSTs. |
 | `/sign-out` | POST `csrf`, `scope` | Ends the session (`sql::retire_session`); with `scope=everywhere`, every session of the account and its open sign-in codes and links (`sql::retire_principal_sessions`, one batch). API keys keep working. |
 | `/get-api-key` | POST `action`, `csrf`, … | `create` (with `seen` and an optional `name`) or `revoke` (with `id`). |
-| `/contact` | GET, POST | The form; the POST sends the message. 5 a minute and 10 a day for one client. |
+| `/contact` | GET, HEAD, POST | The message form; the POST sends the message. `?mode=api-key-rotation`: the form of a key rotation request (the email is required). 5 a minute for one client. |
+| `/entry/{id}/suggest` | GET, HEAD, POST | The correction form of one entry (`PAGES.md`); the POST sends the suggestion. `noindex`. 404 for an unknown id. Same limits as `/contact`. |
 
 `next` is a path from a fixed list (`account::form::NEXT_PAGES`), else
 `/get-api-key`. Other methods: 405 with the `allow` of the path. Every
 answer of these paths, the 405, 413, 429 and 500 pages too, is
 `no-store` with `Referrer-Policy: strict-origin`: one function
 (`pages::account::finish`) applies both where an account answer becomes a
-response (`GET /contact` goes through the account handler too). The
-sign-in pages are also `noindex`.
+response (the `GET` of both message pages goes through the account
+handler too). The sign-in pages and the correction page are also
+`noindex`.
 The cached pages (`/`, `/about`, the docs) never read the session: the
 header always shows "Get API Key".
 
@@ -42,13 +44,16 @@ header always shows "Get API Key".
 2. `PUBLIC_ORIGIN`: missing or not valid gives the 500 page; the log
    names the variable. Sign-in also needs `https://` (the `__Host-`
    cookies need `Secure`).
-3. For a POST: `request_is_same_origin` (403 page), then the body limit
-   from `Content-Length` before the body is read (4 KiB; 16 KiB for
-   `/contact`; 413), then a form with a duplicate field is refused.
+3. For a POST of the sign-in and key pages: `request_is_same_origin`
+   (403 page), then the body limit from `Content-Length` before the body
+   is read (4 KiB; 413), then a form with a duplicate field is refused.
+   The message forms have the order of the `forms` README instead
+   (section "Message forms").
 4. Where there is a session: the CSRF value of the session
    (`csrf_matches`, 403).
 5. The handler. `POST /sign-in` first runs the minute limits (below); no
-   mail provider: `/sign-in` and `/contact` answer 503 and store nothing.
+   mail provider: `/sign-in` answers 503 and the message forms say "Your
+   message is not sent"; nothing is stored or counted for a day.
 
 ## Mail limits
 
@@ -64,8 +69,8 @@ any D1 write):
 | Level | Limit | Counted |
 | --- | --- | --- |
 | `RATE_LIMIT_SIGN_IN` (2036) | 10 a minute | client, `POST /sign-in` |
-| `RATE_LIMIT_CONTACT` (2035) | 5 a minute | client, a valid `POST /contact` with a provider |
-| `RATE_LIMIT_MAIL_NETWORK` (2037) | 30 a minute | the network of the client, both routes together |
+| `RATE_LIMIT_CONTACT` (2035) | 5 a minute | client, every same-origin `POST` of `/contact` and `/entry/{id}/suggest` together |
+| `RATE_LIMIT_MAIL_NETWORK` (2037) | 30 a minute | the network of the client, sign-in and messages together |
 
 The network level counts only a request that its client level let pass,
 so one client cannot use up the budget of its network (review M1). Its
@@ -90,11 +95,14 @@ Cloudflare locations together):
 | Route | Limit | Where |
 | --- | --- | --- |
 | `POST /sign-in` | 200 emails a day for one network, 50 for one client, 50 for one address (3 of them with a code), 10 for one address from one client | `passwordless-auth` 0.3.0, `sql::RECORD_SEND`, table `passwordless_sends` |
-| `POST /contact` | 10 messages a day for one client, 30 for one network, 200 for the whole site | `src/account/contact_limit.rs`, table `contact_sends` |
+| `POST /contact`, `POST /entry/{id}/suggest` | together 30 messages a day for one client, 60 for one network, 200 for the whole site; one send for one stamp | `forms` 0.4.0, `sql::record`, `account::message::DAILY`, table `form_sends` (migration `0006`) |
 
 Both tables hold keyed digests (HMAC with a key from `AUTH_MASTER_KEY`)
 and times, never an address, a name or a message. A new
-`AUTH_MASTER_KEY` starts every daily count again.
+`AUTH_MASTER_KEY` starts every daily count again. The table
+`contact_sends` (`0005`) is no longer written; the cron still prunes it,
+and a later migration removes it (during a deploy the Worker of before
+still writes to it).
 
 ## Sign-in
 
@@ -179,58 +187,77 @@ this fault; the starter's e2e uses curl, so it does not see it.
   and CSRF checks, then one batch with the principal of the session; the
   sentence next to it says that API keys keep working.
 
-## Contact
+## Message forms
 
-Fields, checks, error texts, subjects and the success text are those of
-`src/app/api/contact/route.ts`, purpose `api_key_rotation` too. The mail
-has an escaped HTML part and a text part, from `noreply@mobayilo.com`
-("Inkoranyamuga") to `CONTACT_EMAIL`, reply-to the visitor's address in
-lower case. The name in the subject keeps only characters that the
-display-text rule of `mail-delivery` accepts (`is_display_text`, public
-since 0.3.0; it also refuses characters that show as nothing and the tag
-characters), with runs of
-spaces made one, at most 80 characters; an empty result is "a visitor".
-A line break in the name is dropped, so the subject stays one line; an
-address with a line break is refused ("Valid email required.").
+Two pages, one form (`account::message::FORM`, the form name `contact`):
+`/contact` and `/entry/{id}/suggest` (the page: `PAGES.md`). The fields
+are `message` (2 to 1000 characters, at most 2 links, required) and
+`email` (optional; required for a key rotation request), with the stamp
+and the trap of `Form::hidden_fields`. The keys are
+`FormKeys::new` with `AUTH_MASTER_KEY` (`settings::form_keys`); there is
+no new secret. The handler is `src/account_glue/message.rs`.
 
-Limits: `RATE_LIMIT_CONTACT`, 5 a minute for one client, and the network
-minute limit; they count only a valid message with a configured
-provider; the sixth in a minute is a 429 page with `Retry-After: 60`.
-Then the daily limit (`src/account/contact_limit.rs`): after the message
-is built and checked, directly before the send, one guarded insert
-counts it, so a message that the provider refuses, or whose outcome is
-unknown, still counts. A reached daily limit sends nothing: 429,
-`Retry-After: 86400` (the window slides, so after one day no counted
-message is in it), and "Too many messages in the last 24 hours, from
-your network or to this site. Your message was not sent. Try again
-tomorrow." A failed limiter (no `AUTH_MASTER_KEY`, D1 failed, or
-migration `0005` did not run) sends nothing, logs `contact limit: storage
-failed` (or the name of the setting), and answers 503 "Email is
-unavailable. Your message was not sent. Try again in a few minutes."
-After a refused or failed send, the form keeps what the visitor typed.
-An `Unknown` send outcome says that the message was maybe sent and that
-a second send can make a copy (202, the text stays); a `Rejected` one
-says "Failed to send message." (503) as today. When the dictionary did
-not load, the page names no term count.
+**Order of a POST** (the `forms` README):
+
+1. `forms::check_request`: the same origin and the declared size
+   (`Form::max_body_bytes`, 21,720 bytes); a refusal (403, 413) shows the
+   form again with "Your message is not sent. Write it in this form, then
+   send it from this page."
+2. The minute limits (above), before the body is read. Over a limit: the
+   429 page "Message not sent" with `Retry-After: 60`; it cannot keep the
+   text, so it says "Go back, wait one minute, then send it again."
+3. Without `AUTH_MASTER_KEY`: 503, nothing is read or sent; the `GET` (503)
+   says "Messages cannot be sent now" at once (no stamp, no button that
+   can pass).
+4. `Form::receive`: the body, the trap, the stamp (at least 3 seconds and
+   at most one day old) and the fields. Every refusal keeps the text and
+   gives a new stamp: a field problem (422) marks the field with a plain
+   text (`account::message::FieldProblem`); too fast (422) says to wait a
+   few seconds; too old (422), a filled trap and a stamp of another key
+   (400) say "Your message is not sent yet. Send it again."
+5. The message is built and checked (`message_mail::prepare`); a message
+   over the size of `mail-delivery` is a field problem, before any count.
+   No mail provider or no `CONTACT_EMAIL`: 503, nothing counted.
+6. `sql::record`: one D1 batch that stores the stamp once and checks the
+   daily limits. A stamp already used: 409 "This form was already sent";
+   a reached limit: 429 with `Retry-After: 86400` (the window slides);
+   a failed batch (D1, or migration `0006` did not run): 503 "Your
+   message is not sent. Try again in a few minutes." Nothing is sent in
+   these cases.
+7. One send. `Sent`: "Thank you", and the form is empty. `Unknown`: 202,
+   the message was maybe sent, the text stays. `Rejected`: 503.
+
+**The email** goes from `noreply@mobayilo.com` ("Inkoranyamuga") to
+`CONTACT_EMAIL`, reply-to the visitor's address only when there is one.
+The subject is "[Inkoranyamuga] Feedback", "[Inkoranyamuga] API key
+rotation request from {address}" or "[Inkoranyamuga] Correction:
+{headword} ({id})"; a text for the subject keeps only display text
+(`is_display_text`). The body gives first the entry id and its link,
+then the visitor text, then a separator and the facts of the entry today
+(each cut at 800 characters). In the HTML part (escaped by askama) the
+visitor text is in a framed block; in the text part each of its lines
+starts with "> ". With 1000 characters, the worst message of the whole
+dictionary is 11,360 bytes; a unit test checks that it fits in the
+16 KiB of `mail-delivery`. When the dictionary did not load, `/contact`
+names no term count, and the correction page is the 500 page.
 
 ## Known limits
 
 - **Mail volume.** The minute limits allow 30 mails a minute from one
   IPv6 /48; the daily limits bound the day. One network causes at most
-  200 sign-in emails and 30 contact messages a day; one IPv4 address at
-  most 50 sign-in emails (its client limit binds first) and 10 contact
-  messages. Nothing counts all sign-in emails of the site (kit risk 4):
-  K networks cause up to 200 · K a day. The contact inbox gets at most
-  200 messages a day.
+  200 sign-in emails and 60 messages a day; one IPv4 address at most 50
+  sign-in emails (its client limit binds first) and 30 messages. Nothing
+  counts all sign-in emails of the site (kit risk 4): K networks cause up
+  to 200 · K a day. The team inbox gets at most 200 messages a day.
 - **One network can block itself for a day.** Four /64 clients of one /48
   can use up the 200 sign-in emails of that /48 for a day (kit risk 11),
-  and three clients its 30 contact messages. Where many customers share
+  and two clients its 60 messages. Where many customers share
   one /48 (some mobile and home providers), they block all of them. Two
   clients of a /48 can still use up its 30 a minute.
-- **The contact form can be blocked for everybody for a day.** 20
-  clients in 7 networks (for example 20 IPv4 addresses) can send the 200
-  messages of the site in a day; then nobody can send the form until the
-  oldest is 24 hours old. This is the price of a cap on the mails to the
+- **The message forms can be blocked for everybody for a day.** 7
+  clients in 4 networks (for example 7 IPv4 addresses) can send the 200
+  messages of the site in a day; then nobody can send a message or a
+  correction until the oldest is 24 hours old. This is the price of a cap on the mails to the
   team inbox. The answer says so; the owner can still be reached by mail.
 - **A create and a revoke at the same time.** Of two creates of one page,
   exactly one stores (the guarded replace of kit 0.3.0 closed the limit
@@ -246,28 +273,32 @@ stay off in `wrangler.jsonc`, because they record the full URL; the same
 holds for `wrangler tail` and a Logpush job with the URL or the referrer
 (`docs/RUNBOOK-ACCOUNTS.md`). The e2e script searches the Worker log for
 each of these. No `Debug` of a new type shows an address, a cookie, a
-body or a query: `ContactForm`, `PageRequest`, `PageReply` and `Page`
-print lengths, names and kinds; the import's `Import` and `Revokes`
+body or a query: `Typed`, `PageRequest`, `PageReply` and `Page` print
+lengths, names and kinds; the import's `Import` and `Revokes`
 print counts only.
 
 ## Clean-up
 
-A cron (`17 3 * * *`) runs the kit's `sql::prune` statements as one
-batch, then `contact_limit::prune`: the rows of `contact_sends` that are
-more than one day old.
+A cron (`17 3 * * *`) runs the kit's `sql::prune` statements of
+`passwordless-auth` as one batch, then `forms::sql::prune` (the rows of
+`form_sends` older than 7 days), then `contact_sends::prune` (the rows of
+`contact_sends` older than one day, until a later migration removes the
+table).
 
 ## Tests
 
 | Test | What |
 | --- | --- |
-| `src/account/*` (unit) | Routes, settings, address, form, dates, subject, contact, keys. |
+| `src/account/*` (unit) | Routes, settings, address, form, dates, subject, keys; the message form, its problem texts, and its email (escaping, "> " lines, the order, the worst size of the whole dictionary). |
+| `tests/message_pages.rs` | Both message pages: headers, focus, the texts of every outcome, the stamp and the trap, escaping, the long definition. |
 | `tests/account_pages.rs`, `tests/account_outcomes.rs`, `tests/account_session.rs` | Headers, focus, escaping and texts of the pages; the 429, maybe-sent and no-count pages; `finish` on every answer; sign out everywhere; the copy button. |
 | `tests/legacy.rs`, `tests/surface_keys.rs`, `tests/touch.rs` | A key is marked used only after a 2xx answer. |
 | `tests/mail_limits.rs`, `tests/schema.rs` | The minute limits (31 /64s of one /48, a shared budget, no count after a client refusal, the counter keys of before 0.3.0); bindings, logs off; `0004` is `MIGRATION_0_3` and `0003` + `0004` give `sql::SCHEMA`. |
-| `src/account/contact_limit.rs` (unit), `scripts/contact_limit_test.py` | The statement and its parameters, the decision; on real SQLite the limits 10, 30 and 200, the window edge, the prune, the column checks, and an index for each count without statistics. |
-| `scripts/e2e-accounts.sh` | 132 checks with a real Mailpit (needs `scripts/e2e.sh` first); also a send with an unknown outcome (the mail URL is Mailpit's SMTP port), two creates of one page at the same time (one key, the other answer "keys changed"), one /48, sign out everywhere, the answer rules, and the import's check file and `--revokes` on the local D1. `e2e_accounts/daily.sh`: the daily contact limit per client, network and site, the plan of its counts on D1, a refused send that counts, and the wrong order (no `0004`, no `0005`: 503 and nothing sent). |
+| `tests/schema.rs` | `0006` is `forms::sql::SCHEMA` after its comment. |
+| `scripts/e2e-accounts.sh` | 161 checks with a real Mailpit (needs `scripts/e2e.sh` first); also a send with an unknown outcome (the mail URL is Mailpit's SMTP port), two creates of one page at the same time (one key, the other answer "keys changed"), one /48, sign out everywhere, the answer rules, and the import's check file and `--revokes` on the local D1. `e2e_accounts/messages.sh`: every layer of `forms` on both message pages, and the exact email in Mailpit once. `e2e_accounts/daily.sh`: the daily limits per client, network and site on `form_sends`, the cron, a refused send that counts, and the wrong order (no `0004`, no `0006`: 503 and nothing sent). |
 | `tests/browser/account.test.mjs` | Keyboard, focus, the confirm button with and without JavaScript, no `Referer` with the link token, phone links, overflow and CSP at 390, 768 and 1440 px in two themes. |
 | `tests/browser/account-keys.test.mjs`, `account-referrer.test.mjs` | The copy button with and without JavaScript; sign out everywhere with two browsers and an open code; the 429 page of a link address. |
+| `tests/browser/suggest.test.mjs` | The correction: two clicks and one text, keyboard only, without JavaScript, a refusal keeps the text, a filled trap then a second send, 320, 390 and 1440 px in two themes, contrast. |
 
 `E2E_SERVE=1 bash scripts/e2e-accounts.sh` keeps the Worker and Mailpit
 running; then `BASE_URL=https://localhost:8793 npm run test:browser`.

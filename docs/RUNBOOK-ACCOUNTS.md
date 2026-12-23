@@ -2,7 +2,7 @@
 type: Runbook
 title: RUNBOOK — accounts in the Worker (sign-in, keys, contact)
 description: Settings, secrets, local set-up, the rules of the import of the old API keys (steps in RUNBOOK-CUTOVER), logs that must stay off for sign-in, and the daily limits with their D1 migrations, for the account part of the Rust Worker.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-22T23:25:11+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T10:23:41+09:00" }
 ---
 
 # RUNBOOK — accounts in the Worker
@@ -18,9 +18,9 @@ example.
 | Name | Kind | Value |
 |---|---|---|
 | `PUBLIC_ORIGIN` | variable | The public `https://` origin; sign-in refuses `http://`. |
-| `AUTH_MASTER_KEY` | secret | 64 hexadecimal digits (`openssl rand -hex 32`); a new value ends every sign-in in progress and starts the daily limits again. The contact form needs it too: without it, contact answers 503 and sends nothing. |
+| `AUTH_MASTER_KEY` | secret | 64 hexadecimal digits (`openssl rand -hex 32`); a new value ends every sign-in in progress and starts the daily limits again. The message form (`/contact` and the correction pages) derives its stamp key from it too (kit crate `forms`): without it, the form answers 503 and sends nothing; a new value makes the stamps of open pages not valid (the visitor sends again). |
 | `ZEPTOMAIL_SEND_MAIL_TOKEN` | secret | The ZeptoMail send token. Without a provider, sign-in and contact answer 503. |
-| `CONTACT_EMAIL` | secret | The inbox of the contact form. |
+| `CONTACT_EMAIL` | secret | The inbox of the message form (contact and corrections). |
 | `EMAIL_FROM`, `EMAIL_FROM_NAME` | variable | In `wrangler.jsonc`: `noreply@mobayilo.com`, `Inkoranyamuga`. |
 | `APP_DEPLOYMENT`, `MAILPIT_ENABLED`, `MAILPIT_URL` | variable | Local only: `development`, `true`, `http://127.0.0.1:8025`. Never in production: a missing `APP_DEPLOYMENT` is production, which refuses Mailpit. |
 
@@ -29,7 +29,7 @@ Set a secret with `npx wrangler secret put <NAME> --env <preview|production>`
 
 ### The log line "mail settings not valid"
 
-`sign-in: mail settings not valid` or `contact: mail settings not valid`
+`sign-in: mail settings not valid` or `message form: mail settings not valid`
 means that a mail setting is present, but `mail-delivery` refuses it
 (`MailTransport::from_vars`). Sign-in and contact then answer 503 "Email
 unavailable" and send nothing; ZeptoMail gets no request. The line never
@@ -102,22 +102,26 @@ limits the day, in D1, for all Cloudflare locations together:
 - **Sign-in** (kit 0.3.0, `passwordless-auth`): 200 emails a day for one
   network (an IPv6 /48, or one IPv4 address), with the limits per client
   and per address of before.
-- **Contact**: 10 messages a day for one client, 30 for one network, 200
-  for the whole site (`src/account/contact_limit.rs`).
+- **Messages** (ticket 10, kit crate `forms`): `/contact` and the
+  correction pages together, 30 messages a day for one client, 60 for one
+  network, 200 for the whole site (`src/account/message.rs`, table
+  `form_sends`).
 
-They need two D1 migrations: `0004_passwordless_auth_0_3.sql` (the
-network column of the kit) and `0005_contact_sends.sql` (the table of the
-contact limit). **Apply them before the deploy of this code**, on the
+They need the D1 migrations `0004_passwordless_auth_0_3.sql` (the network
+column of the kit) and `0006_form_sends.sql` (the table of `forms`).
+`0005_contact_sends.sql` (the limit of before ticket 10) stays: the Worker
+of before writes to it during a deploy, and the cron still prunes it; a
+later migration removes it. **Apply them before the deploy of this code**, on the
 preview and on production: `docs/RUNBOOK-CLOUDFLARE.md`, "A new
 migration". Never change an applied migration file: D1 does not run it
 again; add a new file.
 
 **What the wrong order looks like.** A Worker of this code on a D1
 without `0004`: every `POST /sign-in` answers 503 "Email unavailable",
-stores nothing and sends nothing. Without `0005`: every valid `POST
-/contact` answers 503 "Email is unavailable. Your message was not sent."
-and sends nothing. The Worker logs `send limit: storage failed` and
-`contact limit: storage failed` (Workers Logs are off; these lines show
+stores nothing and sends nothing. Without `0006`: every accepted message
+answers 503 "Your message is not sent. Try again in a few minutes." and
+sends nothing. The Worker logs `send limit: storage failed` and
+`message form: storage failed` (Workers Logs are off; these lines show
 only in `wrangler dev`). Fix: apply the migrations; no new deploy is
 needed. The other order is safe: the Worker of before keeps working on
 the migrated D1 (its sends get no network, so for 24 hours the network

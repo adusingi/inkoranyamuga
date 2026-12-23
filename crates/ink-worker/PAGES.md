@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: ink-worker web pages
-description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, the Entry ID and its copy button, themes, fonts, security headers) and every place where they differ from the Next.js pages, with the reason.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T00:28:24+09:00" }
+description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, the Entry ID and its copy button, the correction page of an entry, themes, fonts, security headers) and every place where they differ from the Next.js pages, with the reason.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T10:44:37+09:00" }
 ---
 
 # ink-worker web pages
@@ -16,6 +16,7 @@ The Worker draws the pages of the Next.js app with the same look:
 | `/entry/{id}` | One entry | `public, max-age=300` |
 | `/about`, `/api-docs`, `/api-docs/reference/{page}` | Text pages | `public, max-age=300` |
 | `/contact`, `/get-api-key`, `/sign-in/…` | Forms that post without JavaScript ([ACCOUNTS.md](ACCOUNTS.md)) | `no-store` |
+| `/entry/{id}/suggest` | The correction form of one entry (`noindex`, not in the sitemap; below) | `no-store` |
 | `/sitemap.xml`, `/robots.txt` | Every page and entry; `/results` is disallowed | `public, max-age=300` |
 | Other paths outside `/api` | The 404 page | `no-store` |
 
@@ -114,13 +115,29 @@ the old script was always silent).
 ## Entry ID
 
 Each `/entry/{id}` page shows the Entry ID (`rcha-it-000001`) as the
-first fact row, "Entry ID", in the main text colour, because the contact
-form asks for it. The id is a plain text span with `user-select: all`, so
+first fact row, "Entry ID", in the main text colour, because a reader
+names it when they write about the entry. The id is a plain text span with `user-select: all`, so
 one click selects all of it. Next to it is a copy button (icon and
 "Copy", accessible name "Copy Entry ID", 44 by 44 px). The label stands
 on the baseline of the id; below 376 px of width the button goes under the
-id. The hint of the contact field says "You find it on the page of the
-entry." (`aria-describedby`).
+id.
+
+## Correction of an entry
+
+Directly below the facts of `/entry/{id}`, one link, "Suggest a
+correction" (44 px high, no script), opens `/entry/{id}/suggest`. That
+page shows the headword, the id, English, Français and the definition
+(a definition of more than 240 characters is in a `<details>`: its first
+120 characters, then "Show the whole definition"), then the field "What should change?"
+(with `autofocus`), the optional email field and "Send". At 390 by 844 px
+the field and "Send" are in view without a scroll for a usual entry. The
+form posts without JavaScript; a refused send shows the page again with
+the typed text, a plain text above the form, focus on it or on the field
+to correct, and a new stamp. After the send: "Thank you" and a link back
+to the entry. The rules of the send are those of `/contact`
+([ACCOUNTS.md](ACCOUNTS.md), "Message forms"). The fastest path, from the
+first click on the entry page to "Thank you", took 3.3 s in Chromium; the
+stamp needs 3 s (`tests/browser/suggest.test.mjs`).
 
 **Copy buttons** (`public/assets/js/ui.js`, the same code for the key
 page, the endpoint URL and the code tabs): a click writes
@@ -171,7 +188,7 @@ differences.
 | Fault | Fix |
 | --- | --- |
 | The header overflowed by 5 px at 640 px and wrapped "Get API Key" on three lines from 768 to about 1090 px. | The language pills show from 1152 px; the button does not wrap. |
-| "Send message" wrapped on two lines at 390 px and touched its note. | No wrap; 12 px gap. |
+| "Send message" wrapped on two lines at 390 px and touched its note. | The button is "Send", 44 px high; 12 px gap. |
 | Text colours below WCAG AA (4.5:1) in eight of the ten themes (list below). | Raised to 4.6:1 with the smallest change. |
 | Status codes `#ef4444` were 2.3–3.9:1 on dark panels; the light green was 4.1–4.4:1. | `--bad` `#f87171` (nord `#fca5a5`, `--ok` `#4ade80`); light `--ok` `#166534`. |
 | The focus border of fields in catppuccin latte was 2.8:1. | `--line-strong` `#6c80f0` (3.1:1, WCAG 1.4.11). |
@@ -226,7 +243,11 @@ fails.
   old app emailed nothing but needed an outside sign-in service.
 - `/contact` posts as a plain form: errors and the success text come from
   the server, focus goes to the first error, and the typed values stay
-  after a refused or failed send.
+  after a refused or failed send. It has two fields (the message and an
+  optional email); the name, the email that was required and the hidden
+  `purpose` are gone (a key rotation request is
+  `/contact?mode=api-key-rotation`); a correction starts on the page of
+  the entry.
 - `/about` lists the `/api/v1` routes and the limits.
 - The search field, selects and buttons inherit their font size, as in
   the old app (its `font: inherit` rule beat the Tailwind sizes); this is
