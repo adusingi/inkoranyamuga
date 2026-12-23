@@ -2,7 +2,7 @@
 type: Reference
 title: ink-worker web pages
 description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, the Entry ID and its copy button, the correction page of an entry, themes, fonts, security headers) and every place where they differ from the Next.js pages, with the reason.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T10:44:37+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T10:38:52+09:00" }
 ---
 
 # ink-worker web pages
@@ -136,7 +136,7 @@ the typed text, a plain text above the form, focus on it or on the field
 to correct, and a new stamp. After the send: "Thank you" and a link back
 to the entry. The rules of the send are those of `/contact`
 ([ACCOUNTS.md](ACCOUNTS.md), "Message forms"). The fastest path, from the
-first click on the entry page to "Thank you", took 3.3 s in Chromium; the
+first click on the entry page to "Thank you", took 3.27–3.35 s in Chromium; the
 stamp needs 3 s (`tests/browser/suggest.test.mjs`).
 
 **Copy buttons** (`public/assets/js/ui.js`, the same code for the key

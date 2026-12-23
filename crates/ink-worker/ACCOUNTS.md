@@ -2,7 +2,7 @@
 type: Reference
 title: ink-worker accounts
 description: Sign-in by email (6-digit code or link), the API key page, the two message forms (contact and the correction of an entry) and the key import of the Worker, with the order of the checks, the minute and daily limits, the settings, what is logged, and every place where it differs from the Next.js app or from the kit README.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T10:41:02+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T10:38:52+09:00" }
 ---
 
 # ink-worker accounts
@@ -348,3 +348,20 @@ The medians of the four turns: before 8.32, 8.19, 7.76, 7.89 ms; after
 first turn after; the other 23 were 7.17–9.16 ms. Not worse within the
 noise. The Wasm grew by 12,145 B (5,563 B gzip): the new limit code and
 the kit 0.3.0 statements.
+
+**Kit 0.4.0 and the message forms** (ticket 10, 2026-12-23). Two
+builds (the merge base and this branch), two turns each, each turn 6 new
+isolates with only `/entry/rcha-it-000988` twice
+(`CPU_PATHS="/entry/rcha-it-000988 /entry/rcha-it-000988" bash
+scripts/cpu.sh 6`), load average 3.4–4.3 from other programs:
+
+| What | Before (merge base) | After |
+| --- | --- | --- |
+| `build/index_bg.wasm` | 1,374,287 B, 509,254 B gzip -9 | 1,420,816 B, 525,475 B gzip -9 |
+| Upload (`wrangler deploy --dry-run`) | — | 1,434.36 KiB, gzip 532.35 KiB |
+| First `/entry/rcha-it-000988`, 12 isolates | 4.09–4.81 ms, median 4.22 | 4.22–4.62 ms, median 4.33 |
+| The same page warm, 12 requests | 0.33–0.53 ms, median 0.39 | 0.26–0.41 ms, median 0.39 |
+
+The ranges overlap; the entry page has one more link and no new work.
+The Wasm grew by 46,529 B (16,221 B gzip): the `forms` crate, the two
+message pages and the email template.
