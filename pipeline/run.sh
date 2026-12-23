@@ -9,10 +9,14 @@ BUILD_DIR="$PIPELINE_DIR/build"
 
 "$PIPELINE_DIR/extract_pdf_text.sh"
 
+# The committed data/dictionary.json gives the Entry IDs (it is read before
+# it is written again).
 python3 "$PIPELINE_DIR/parse_entries.py" \
   --input "$BUILD_DIR/inkoranyamuga.txt" \
+  --registry "$REPO_DIR/data/dictionary.json" \
   --json-output "$REPO_DIR/data/dictionary.json" \
-  --csv-output "$BUILD_DIR/dictionary.csv"
+  --csv-output "$BUILD_DIR/dictionary.csv" \
+  --report-dir "$BUILD_DIR"
 
 python3 "$PIPELINE_DIR/validate_entries.py" \
   --input "$REPO_DIR/data/dictionary.json" \
