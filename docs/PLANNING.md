@@ -2,7 +2,7 @@
 type: Plan
 title: PLANNING — Inkoranyamuga Online Dictionary
 description: Architecture, stack and the main decisions of Inkoranyamuga on the Rust Worker.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T19:42:09+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T23:09:51+09:00" }
 ---
 
 # PLANNING — Inkoranyamuga Online Dictionary
@@ -15,7 +15,9 @@ terminology dictionary that the Rwanda Cultural Heritage Academy (RCHA)
 published as a PDF. It is an independent project, not affiliated with,
 or endorsed by, RCHA.
 
-- **Data:** 1,356 entries parsed from the PDF (`data/dictionary.json`).
+- **Data:** 1,624 entries parsed from the PDF (`data/dictionary.json`;
+  ticket 18 added the entries that the first parser lost). The one entry
+  without a Kinyarwanda term is in `pipeline/short_list.json`.
 - **Built by:** Mobayilo Academy (credited in the footer and on the about page).
 
 ## Architecture

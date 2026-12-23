@@ -36,6 +36,7 @@ let same = ink_core::Index::from_stored(stored)?;
 | Domain map, quote rule, ids 1 to 19 in JavaScript sort order; entry id = position in the file | `src/dictionary.rs`, `src/domains.rs` |
 | Trigrams of pg_trgm: word split, lower case, padding `"  word "`, legacy CRC-32 for multibyte trigrams, unique set | `src/trigram.rs` |
 | Word characters and lower case of musl `iswalnum` / `towlower`, read from the server for every code point | `src/pg_ctype.rs`, `src/pg_ctype_tables.rs` (generated) |
+| A synonym (ticket 18, not in the old app): each name of `synonym_kin` has its own trigram set, made at the first search; the headword similarity is the best of the headword and the synonyms | `src/synonym.rs`, `src/search.rs` |
 | `similarity > 0.05` in `real` (32-bit): a similarity of exactly 1/20 does not pass | `src/search.rs` |
 | Score `(h * 2 + en + fr) / 4` in `double precision` | `src/search.rs` |
 | Order: score, then headword in code point order, then entry id | `src/search.rs`, `src/stored/write.rs` |
@@ -60,6 +61,10 @@ throwaway `postgres:16-alpine`, created the tables with
   errors, one and two letters, accents, apostrophes, punctuation, white space,
   other scripts, every letter, every domain, deep pages, limits), and the
   headword order of all 1,356 rows.
+- `tests/golden/dictionary.json`: the data that PostgreSQL searched (1,356
+  entries, before ticket 18). The golden test reads this copy, not
+  `data/dictionary.json`, and leaves out its synonyms, because the old
+  search did not read them.
 - `src/pg_ctype_tables.rs`: the character rules of the server.
 
 These files are the reference; do not write them again with the Rust
@@ -76,7 +81,9 @@ string for a term or an entry. The text (layout in `src/stored/mod.rs`) is
 a head `ink-index/2|`, then varints (lengths, counts, ids, the headword
 order and the term order of `translate`), then the trigram sets of every
 field (4 base64 characters for each 24-bit trigram), then all strings one
-after the other. It is 721,369 bytes (the source file is 917 KB).
+after the other. It is 913,633 bytes for the 1,624 entries of ticket 18
+(728,944 bytes for 1,356 entries before). The synonym sets are not in it,
+so the text of ticket 18 has the same form as before.
 
 The reader checks every rule once, so that later reads cannot fail: each
 string ends inside the text on a character boundary and the strings end
