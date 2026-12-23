@@ -22,6 +22,7 @@ ink-core = { path = "../ink-core" }
 ink-tools = { path = "../ink-tools" }
 agent-surface.workspace = true
 api-tokens.workspace = true
+forms.workspace = true
 mail-delivery.workspace = true
 passwordless-auth.workspace = true
 passwordless-email.workspace = true
