@@ -36,8 +36,13 @@ fn unescape(text: &str) -> String {
         .replace("&#38;", "&")
 }
 
-/// The `(box id, command)` and `(box id, answer kind, answer)` of a page.
-fn boxes(html: &str) -> (Vec<(String, String)>, Vec<(String, String, String)>) {
+/// `(box id, command)`.
+type Command = (String, String);
+/// `(box id, answer kind, answer)`.
+type Shown = (String, String, String);
+
+/// The commands and the answers of a page.
+fn boxes(html: &str) -> (Vec<Command>, Vec<Shown>) {
     let attr = |tag: &str, name: &str| {
         tag.split(&format!("{name}=\""))
             .nth(1)
