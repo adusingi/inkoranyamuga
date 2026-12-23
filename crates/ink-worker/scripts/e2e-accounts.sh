@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-# End-to-end test of sign-in, API keys, the key import and the contact
+# End-to-end test of sign-in, API keys, a key row written into D1 and the contact
 # form under `wrangler dev --local-protocol https` (local mode, no
 # Cloudflare login), with a real local Mailpit over its HTTP API.
 #
 # Run scripts/e2e.sh first: this script copies its seeded D1 and applies
 # the key and sign-in migrations. Every file it writes is under
-# .wrangler/e2e-accounts (git-ignored) or a temporary folder outside the
-# repository (the import export); no .dev.vars is read or changed.
+# .wrangler/e2e-accounts (git-ignored); no .dev.vars is read or changed.
 #
 # Needs: node/npm (`npm install` done), worker-build, curl, python3,
 # openssl, Mailpit (https://mailpit.axllent.org).
@@ -27,9 +26,8 @@ WORK=".wrangler/e2e-accounts"
 command -v mailpit >/dev/null || { echo "Mailpit is not installed (brew install mailpit)"; exit 1; }
 [ -d ".wrangler/e2e/state" ] || { echo "no seeded state; run scripts/e2e.sh first"; exit 1; }
 rm -rf "$WORK" && mkdir -p "$WORK/jars" && cp -R .wrangler/e2e/state "$WORK/state"
-OUTSIDE=$(mktemp -d)
 PIDS=()
-cleanup() { for pid in ${PIDS[@]+"${PIDS[@]}"}; do kill -- "-$pid" 2>/dev/null || kill "$pid" 2>/dev/null || true; done; rm -rf "$OUTSIDE"; }
+cleanup() { for pid in ${PIDS[@]+"${PIDS[@]}"}; do kill -- "-$pid" 2>/dev/null || kill "$pid" 2>/dev/null || true; done; }
 trap cleanup EXIT
 set -m
 source scripts/e2e_accounts/lib.sh

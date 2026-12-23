@@ -1,285 +1,125 @@
 ---
 type: Runbook
-title: RUNBOOK — Inkoranyamuga Online Dictionary
-description: How to set up, run, seed, deploy and troubleshoot Inkoranyamuga.
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-22T17:38:23+09:00" }
+title: RUNBOOK — Inkoranyamuga
+description: The entry page of the operation of the Rust Worker - ports, local run, tests, deploy to production, roll back, new dictionary data, the DNS record that must stay, and where the other runbooks are.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T09:57:56+09:00" }
 ---
 
-# RUNBOOK — Inkoranyamuga Online Dictionary
+# RUNBOOK — Inkoranyamuga
 
----
+The site is one Cloudflare Worker in Rust (`crates/ink-worker`) with one
+D1 database. This page holds the daily operation. The other runbooks:
 
-## Ports at a Glance
+| Runbook | What it holds |
+| --- | --- |
+| [RUNBOOK-CLOUDFLARE.md](RUNBOOK-CLOUDFLARE.md) | The environments, a preview from nothing, production from nothing, a new D1 migration, the checks before and after a deploy, CPU time on Cloudflare |
+| [RUNBOOK-ACCOUNTS.md](RUNBOOK-ACCOUNTS.md) | Sign-in, keys and contact: settings, secrets, local Mailpit, logs, daily limits |
 
-| Service | Port | URL |
-|---|---|---|
-| Next.js app | 3100 | http://localhost:3100 |
-| PostgreSQL | 5436 | localhost:5436 |
-| Rust Worker (`wrangler dev`, local) | 8791 | https://localhost:8791 (self-signed) |
-| Mailpit (local mail, for the Worker) | 8025 (HTTP), 1025 (SMTP) | http://127.0.0.1:8025 |
+Commands run in `crates/ink-worker` unless the step says otherwise.
 
----
+## Ports
 
-## First-Time Setup
+| Service | Port |
+| --- | --- |
+| `npm run dev` (Worker, local D1) | https://localhost:8791 (self-signed) |
+| `scripts/e2e.sh`, `scripts/e2e-agent.sh` | 8791, inspector 9231 |
+| `scripts/e2e-accounts.sh`, `scripts/accounts-browser.sh` | 8793, inspector 9233; Mailpit 18026 (HTTP) and 11026 (SMTP) |
+| Mailpit for `npm run dev` | 8025 (HTTP), 1025 (SMTP) |
 
-```bash
-# 1. Clone the repo
-git clone https://github.com/adusingi/inkoranyamuga
-cd inkoranyamuga
+## Local run and tests
 
-# 2. Install dependencies
-pnpm install
+The steps are in the [README](../README.md): `npm ci`,
+`npm run migrate:local`, `npm run seed:local`, `npm run dev`; then the
+tests. `crates/ink-worker/README.md` describes each test script.
 
-# 3. Copy environment file
-cp .env.example .env.local
-# Only required variable: DATABASE_URL (default works if using Docker Compose)
-
-# 4. Build the dictionary data file (not committed to git — RCHA content)
-#    Download the RCHA PDF first; see pipeline/README.md
-PDF_PATH=/path/to/Inkoranyamuga_y_ikoranabuhanga.pdf ./pipeline/run.sh
-
-# 5. Start PostgreSQL
-docker compose up -d db
-
-# 6. Run database migrations
-pnpm db:migrate
-
-# 7. Seed the database (one-time, idempotent)
-pnpm db:seed
-
-# 8. Start the dev server
-pnpm dev
-```
-
-Visit http://localhost:3100
-
----
-
-## Daily Development
-
-```bash
-# Start PostgreSQL (if not running)
-docker compose up -d db
-
-# Start Next.js dev server
-pnpm dev
-```
-
----
-
-## Environment Variables
-
-| Variable | Required | Description |
-|---|---|---|
-| `DATABASE_URL` | Yes | PostgreSQL connection string |
-| `WORKOS_API_KEY` | API key signup | WorkOS server API key |
-| `WORKOS_CLIENT_ID` | API key signup | WorkOS AuthKit client ID |
-| `WORKOS_COOKIE_PASSWORD` | API key signup | Secret used to encrypt WorkOS session cookies |
-| `WORKOS_REDIRECT_URI` | API key signup | Callback URL for WorkOS AuthKit |
-| `NEXT_PUBLIC_WORKOS_REDIRECT_URI` | API key signup | Same callback URL exposed for the current AuthKit package version |
-| `ZEPTOMAIL_TOKEN` | Production | ZeptoMail API token for API key and contact emails |
-| `ZEPTOMAIL_FROM` | Production | Verified sender address for ZeptoMail |
-| `CONTACT_EMAIL` | Production | Recipient for `/contact` submissions |
-| `ADMIN_SECRET` | Production | Protects admin-only key-management operations |
-
-The production app uses ZeptoMail for API key delivery and contact-form forwarding.
-API keys are no longer issued from a free email form alone — users must sign in or register with WorkOS first.
-
----
-
-## Database
-
-### Run migrations
-```bash
-pnpm db:migrate
-```
-
-### Seed from dictionary.json (one-time, idempotent)
-```bash
-pnpm db:seed
-```
-> Requires `data/dictionary.json` (gitignored — build it with `pipeline/run.sh`), or set `DICTIONARY_PATH`.
-
-### Open Drizzle Studio (local DB GUI)
-```bash
-pnpm db:studio
-```
-
-### Verify seed
-```bash
-docker exec -it inkoranyamuga-db-1 psql -U postgres -d inkoranyamuga \
-  -c "SELECT count(*) FROM entries;"
-# Expected: 1356
-```
-
-### Connect directly to PostgreSQL
-```bash
-docker exec -it inkoranyamuga-db-1 psql -U postgres -d inkoranyamuga
-```
-
----
-
-## API Smoke Tests
-
-```bash
-# Fuzzy search
-curl "http://localhost:3100/api/terms?q=database"
-
-# Alphabetical letter browse
-curl "http://localhost:3100/api/terms?letter=A&limit=5"
-
-# Single entry
-curl "http://localhost:3100/api/terms/rcha-it-000001"
-
-# All domains
-curl "http://localhost:3100/api/domains"
-
-# Filter by domain
-curl "http://localhost:3100/api/terms?domain=Computer+Science&limit=5"
-```
-
----
-
-## Theme System
-
-The site ships with 9 themes (default: **vesper**). Users switch via the footer ThemeSwitcher.
-Theme preference is persisted to `localStorage` under the key `inkoranyamuga-theme`.
-
-Available themes: vesper · catppuccin · tokyo-night · gruvbox · nord · osaka-jade ·
-catppuccin-latte · solarized-light · rose-pine-dawn
-
----
-
-## Docker Compose (local)
-
-```bash
-# Start all services
-docker compose up -d
-
-# Stop all services
-docker compose down
-
-# View logs
-docker compose logs -f
-
-# Reset database (destructive)
-docker compose down -v
-docker compose up -d db
-pnpm db:migrate
-pnpm db:seed
-```
-
----
-
-## Rust Worker (local mode)
-
-The Rust port (`crates/ink-worker`, see `docs/rust-migration/map.md`) runs
-under `wrangler dev` with a local D1. No Cloudflare account or login is
-needed. You need the Rust toolchain of `rust-toolchain.toml`,
-`cargo install worker-build@^0.9` and Node.js 22 or later.
-
-```bash
-cd crates/ink-worker
-npm install                                            # wrangler, pinned in package.json
-npx wrangler d1 migrations apply DB --local            # fresh local D1: dictionary, API keys, sign-in
-(cd ../.. && cargo xtask seed)                         # writes target/seed/dictionary.sql
-npx wrangler d1 execute DB --local --file ../../target/seed/dictionary.sql
-npm run dev                                            # https on 8791 with PUBLIC_ORIGIN; builds with worker-build
-
-curl -sk 'https://localhost:8791/api/internal/terms?q=computer'
-curl -sk 'https://localhost:8791/api/internal/domains'
-curl -sk -i 'https://localhost:8791/api/terms'         # 401: a key is needed (table api_tokens)
-curl -sk 'https://localhost:8791/api/v1/translate?term=computer'   # agent surface, no key needed
-curl -sk 'https://localhost:8791/llms.txt'
-```
-
-- The agent surface (`/api/v1/…`, `/mcp`, `/utcp`,
-  `/.well-known/agent-card.json`, `/llms.txt`) needs the Worker variable
-  `PUBLIC_ORIGIN` (the public origin of the site, for example
-  `https://example.org`); the pages (canonical links, sitemap) and
-  sign-in use it too. Without it, these paths answer 500 and the log
-  says `PUBLIC_ORIGIN: Missing`. `npm run dev` passes
-  `https://localhost:8791`. It is never taken from the `Host` header.
-- Rate limits are the seven `ratelimits` bindings of `wrangler.jsonc`
-  (namespace ids 2031 to 2037; 2131 to 2137 for the preview); they work in
-  local mode too. The top level of `wrangler.jsonc` is the local Worker
-  `inkoranyamuga-local`; deploys always name `--env preview` or
-  `--env production`.
-
-- The seed is idempotent: run it again after a change of
-  `data/dictionary.json`; an unchanged file changes no row.
+- The agent surface and the pages need the variable `PUBLIC_ORIGIN`;
+  `npm run dev` passes `https://localhost:8791`. Without it these paths
+  answer 500 and the log says `PUBLIC_ORIGIN: Missing`.
 - A running isolate keeps the dictionary that it loaded. After a new seed,
-  restart `wrangler dev` (in production: deploy, which starts new isolates).
-- `bash scripts/e2e.sh` (in `crates/ink-worker`) tests all of this on a
-  fresh local D1 under `.wrangler/e2e`; `bash scripts/cpu.sh` then measures
-  CPU time (see `crates/ink-worker/README.md`). After it,
-  `bash scripts/e2e-agent.sh` tests the keys, the limits and the agent
-  surface, and `bash scripts/conformance.sh` runs the official MCP client
-  and python-utcp (needs `uv`). `bash scripts/e2e-accounts.sh` tests
-  sign-in, keys, the import and contact with its own Mailpit (ports 8793
-  and 18026).
+  restart `npm run dev`.
 
-### The Worker on Cloudflare (preview and production)
+## Deploy to production
 
-The environments `preview` and `production` of `wrangler.jsonc`, the
-preflight before a deploy, the smoke test after it, CPU time on
-Cloudflare, the comparison with the old site and the import of the old
-keys, step by step: `docs/RUNBOOK-CLOUDFLARE.md` (preview) and
-`docs/RUNBOOK-CUTOVER.md` (production and the keys).
+Production is the environment `production` of `wrangler.jsonc`: the
+Worker `inkoranyamuga`, the D1 `inkoranyamuga`, and the route
+`inkoranyamuga.mobayilo.com/*`. CI does not deploy; a person deploys from
+a computer that is logged in to Wrangler (`npx wrangler whoami` names the
+account of the `mobayilo.com` zone).
 
-### Accounts in the Worker (sign-in, keys, contact)
+1. Merge into `development`; CI is green. `main` is a fast-forward of
+   `development`.
+2. If the change adds a file to `migrations/`, apply it first:
+   [RUNBOOK-CLOUDFLARE.md](RUNBOOK-CLOUDFLARE.md), "A new migration".
+3. Deploy:
 
-Settings, secrets, local set-up with Mailpit, the import of the old keys
-with its check, the logs that must stay off, and the daily limits
-before the cutover: `docs/RUNBOOK-ACCOUNTS.md`.
+   ```bash
+   bash scripts/preflight.sh production
+   npx wrangler deploy --env production
+   bash scripts/smoke.sh https://inkoranyamuga.mobayilo.com
+   ```
 
----
+   Production takes `PUBLIC_ORIGIN` from `wrangler.jsonc`; do not give
+   `--var`.
 
-## Production (Dokploy on a DigitalOcean droplet, behind the Cloudflare proxy)
+- **Check:** preflight ends with `Ready to deploy production.`; the smoke
+  test ends with `All … checks passed`.
+- **The Workers Free plan.** The first request of a new isolate can take
+  more than 10 ms of CPU time. After each release, read the CPU time of
+  the Worker in the Cloudflare analytics (median, 99th percentile, and
+  requests that Cloudflare stopped). A stopped request of a visitor is a
+  reason to ask the owner for the paid plan.
 
-See `docs/HANDOFF.md` for the full deployment walkthrough.
+## Roll back
 
-### Deploy
-Push `main` — Dokploy webhook triggers automatic rebuild and deploy.
-
-Set production env vars before deploy. At minimum, `POSTGRES_PASSWORD` must be present or
-`docker compose -f docker-compose.prod.yml` will fail fast instead of starting with a blank password.
-The production entrypoint now builds `DATABASE_URL` from `POSTGRES_*` parts so special characters
-in the password do not break Postgres URL parsing.
-For WorkOS AuthKit, set both `WORKOS_REDIRECT_URI` and `NEXT_PUBLIC_WORKOS_REDIRECT_URI`.
-The production Docker build also reads `NEXT_PUBLIC_WORKOS_REDIRECT_URI`, so changing that value
-requires rebuilding the app image, not only restarting the container.
-
-### Seed on first deploy
 ```bash
-# The image does not contain the data. On an empty database the app logs
-# "no dictionary file" and starts without entries. To seed:
-# 1. Copy data/dictionary.json from the repository into the app container
-docker cp data/dictionary.json <app-container>:/tmp/dictionary.json
-
-# 2. Run the seed inside the container
-docker exec -e DICTIONARY_PATH=/tmp/dictionary.json <app-container> tsx /app/scripts/seed.ts
+npx wrangler deployments list --env production
+npx wrangler rollback --env production            # the version before
+npx wrangler rollback <version-id> --env production
 ```
 
-### View production logs
-Via Dokploy UI → Services → inkoranyamuga → Logs
+A rollback changes only the code, not D1. A version older than a
+migration must work on the migrated D1; "A new migration" in
+[RUNBOOK-CLOUDFLARE.md](RUNBOOK-CLOUDFLARE.md) keeps that true. There is
+no older site to go back to.
 
----
+## The DNS record that must stay
 
-## Common Issues
+`inkoranyamuga.mobayilo.com` has a DNS record in the `mobayilo.com` zone
+that is **proxied** (orange cloud). It must stay, and it must stay
+proxied: a Worker route runs only for a name whose record goes through
+the Cloudflare proxy. If the record goes, or becomes "DNS only", the
+Worker no longer gets the requests of the name. The route is in
+`wrangler.jsonc`, so each deploy sets it again.
 
-### `pg_trgm` extension missing
-```
-ERROR: function similarity(text, text) does not exist
-```
-Fix: re-run `pnpm db:migrate` — the seed script calls `CREATE EXTENSION IF NOT EXISTS pg_trgm`.
+## New dictionary data
 
-### Port 5436 already in use
-Stop the conflicting process or change the host port in `docker-compose.yml`.
+1. Build `data/dictionary.json` again (`pipeline/README.md`) and commit it.
+2. Seed, then deploy, so that new isolates load the new data:
 
-### Seed runs but 0 entries
-Check that `data/dictionary.json` exists. Build it with `pipeline/run.sh` (see `pipeline/README.md`).
+   ```bash
+   (cd ../.. && cargo xtask seed)
+   npx wrangler d1 execute DB --env production --remote --file ../../target/seed/dictionary.sql
+   npx wrangler deploy --env production
+   ```
 
-### Theme flashes on first load
-This is expected — the `beforeInteractive` script reads `localStorage` and sets `data-theme`
-before hydration. A one-frame flash is normal on cold cache; it disappears after the first visit.
+The seed writes only changed rows, so a second run changes nothing. A
+change of the stored form of the index (`ink-index/<n>`) needs more care:
+a new isolate of the old code refuses the new form. Seed and deploy it
+together, and plan the order before (for example a second current row for
+the new form, which the old code does not read).
+
+## Logs
+
+Workers Logs stay off. `wrangler tail` on production shows request URLs,
+and the sign-in link has a token in its URL: use the tail only through
+`scripts/cpu-remote.mjs` ([RUNBOOK-ACCOUNTS.md](RUNBOOK-ACCOUNTS.md),
+"Logs").
+
+## Common problems
+
+| Problem | Fix |
+| --- | --- |
+| Pages and `/api/v1` answer 500, log `PUBLIC_ORIGIN: Missing` | Give `--var PUBLIC_ORIGIN:…` (local, preview); production has it in `wrangler.jsonc` |
+| Sign-in or contact answer 503 "Email unavailable" | A missing migration, or mail settings: [RUNBOOK-ACCOUNTS.md](RUNBOOK-ACCOUNTS.md) |
+| The local search is empty | `npm run migrate:local` and `npm run seed:local`, then restart `npm run dev` |
+| `worker-build: command not found` | `cargo install worker-build@0.9.0 --locked` |
