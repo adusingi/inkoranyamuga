@@ -227,8 +227,12 @@ search. The new data costs a little more than 20% more CPU. A stored form
 with the synonym sets would save the 0.11 ms but needs a new format and
 a release in two steps.
 
-**Checks.** `npm ci`; `conformance.sh` 0; the gate (ports 8871/9371):
-every line 0 (see the commit of the outcome); pipeline tests 57 OK.
+**Checks.** `npm ci` 0; `conformance.sh` 0 (MCP, UTCP, A2A and A2A JS
+clients); the gate (ports 8871/9371): every line 0 (size, fmt, clippy for
+the host and wasm32, audit, deny, lint, 311 tests, e2e 74 checks, agent,
+browser 145 + 88 checks, dry runs of both deploys); pipeline tests 57 OK;
+`check_entries.py` and `check_definitions.py` 0 problems;
+`scripts/live-reads-seed.sh origin/main` OK.
 
 **Not sure.**
 
