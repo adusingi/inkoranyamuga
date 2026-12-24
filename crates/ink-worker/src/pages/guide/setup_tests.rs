@@ -206,3 +206,15 @@ fn llms_txt_names_the_text_in_our_own_words() {
     let text = REGISTRY.llms_txt(ORIGIN);
     assert!(text.contains(&format!("follows {PATH}.")), "{text}");
 }
+
+#[test]
+fn the_agent_names_the_texts_and_waits_also_when_it_has_nothing_to_add() {
+    let step = TEXT
+        .split("## Step 2")
+        .nth(1)
+        .and_then(|t| t.split("```").next())
+        .unwrap_or_default()
+        .replace('\n', " ");
+    assert!(step.contains("With nothing to add, say so, name the texts that you send to the site"));
+    assert!(step.contains("wait for a yes before you send them"));
+}

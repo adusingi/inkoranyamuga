@@ -97,6 +97,11 @@ fn the_first_job_explains_localisation_and_find_a_term_has_a_search_form() {
     );
     assert!(find.contains("name=\"q\""));
     assert!(!first.contains("class=\"job-search\""));
+    // A person who needs one word sees the search before the agent.
+    let place = |text: &str| find.find(text).unwrap_or_else(|| panic!("{text}"));
+    assert!(place("class=\"job-search\"") < place("class=\"job-line\""));
+    // The agent also changes its own settings, so "nothing" is about the project.
+    assert!(find.contains("It changes in your project:</strong> nothing."));
 }
 
 #[test]

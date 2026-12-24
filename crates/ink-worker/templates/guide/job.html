@@ -24,20 +24,20 @@
     <div class="job-do">
       <h2 class="job-h2" id="job-title">{{ p.page.title }}</h2>
       <p class="job-who">{{ p.job.who }}</p>
-      <p class="job-step">Paste this line into Claude Code, Codex or another coding agent:</p>
-      <div class="job-line">
-        <p class="job-line-text" data-run="setup" data-box="line">{{ p.line }}</p>
-        <button type="button" class="job-copy code-copy" data-copy-text="{{ p.line }}" data-copy-done="Copied">Copy</button>
-      </div>
-      <p class="job-note">Nothing changes before you say yes. <a href="{{ p.setup_href }}" class="text-link">Read what your agent follows.</a></p>
       {% if p.search -%}
-      <p class="job-step">Or search the dictionary yourself:</p>
+      <p class="job-step">Search the dictionary:</p>
       <form action="/" method="get" role="search" class="job-search">
         <label for="job-q" class="visually-hidden">A word in English, French or Kinyarwanda</label>
         <input id="job-q" type="search" name="q" class="job-search-input" placeholder="password" autocomplete="off" spellcheck="false">
         <button type="submit" class="job-search-button">Search</button>
       </form>
       {% endif -%}
+      <p class="job-step">{% if p.search %}Or paste this{% else %}Paste this{% endif %} line into Claude Code, Codex or another coding agent:</p>
+      <div class="job-line">
+        <p class="job-line-text" data-run="setup" data-box="line">{{ p.line }}</p>
+        <button type="button" class="job-copy code-copy" data-copy-text="{{ p.line }}" data-copy-done="Copied">Copy</button>
+      </div>
+      <p class="job-note">Nothing changes before you say yes. <a href="{{ p.setup_href }}" class="text-link">Read what your agent follows.</a></p>
 
       <h3 class="job-h3">Your agent will</h3>
       <ol class="job-does">
@@ -48,7 +48,7 @@
       <ul class="job-facts">
         <li><strong class="strong">It calls:</strong> {% for t in p.job.tools %}<code class="inline-code">{{ t }}</code>{% if !loop.last %} and {% endif %}{% endfor %}{% if let Some(route) = p.route %} through the REST API, <code class="inline-code">{{ route }}</code>{% endif %}.</li>
         <li><strong class="strong">It sends to the site:</strong> {{ p.job.sends }} The site answers, and saves none of it.</li>
-        <li><strong class="strong">It changes:</strong> {{ p.job.changes }}</li>
+        <li><strong class="strong">It changes in your project:</strong> {{ p.job.changes }}</li>
       </ul>
       {% if p.job.draft -%}
       <p class="job-note">The dictionary gives terms, not translated sentences. A person who speaks Kinyarwanda checks the sentences.</p>

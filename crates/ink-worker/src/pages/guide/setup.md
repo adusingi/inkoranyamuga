@@ -2,7 +2,7 @@
 type: Runbook
 title: "Connect Inkoranyamuga to a coding agent"
 description: "What a coding agent does to add the dictionary of Kinyarwanda IT terms to its own settings, with the approval of the person, and which texts it sends to the site."
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-24T15:57:40+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T16:41:19+09:00" }
 ---
 
 # Connect Inkoranyamuga to a coding agent
@@ -37,7 +37,8 @@ terms, not translated sentences. Be short, teach nothing, and write in the langu
 
 ## Step 2: show the list and stop
 
-Use this shape, with what you found. Leave out an empty heading. With nothing to add, say so and go to step 5.
+Use this shape, with what you found. Leave out an empty heading. With nothing to add, say so, name the texts that you
+send to the site, and wait for a yes before you send them. Then go to step 5.
 ```text
 ALREADY HERE
   Claude Code 2.1.358
@@ -112,8 +113,7 @@ If the line of the person named a job, do it and do not ask. Else ask which come
 7. Explain a concept to a class (`translate_term`; quote `definition_kin` as it is, with its page).
 
 No key is needed: 30 requests a minute; 120 with a free key from https://inkoranyamuga.mobayilo.com/get-api-key.
-One call takes at most 2,000 characters for each text: split a long file. `not_found` is not always a mistake: read the
-definition first. Say that your own Kinyarwanda sentences are a draft.
+One call takes at most 2,000 characters for each text: split a long file. After `not_found`, read the definition first.
 
 **At the end, report.** Leave out an empty heading: **Added** (each file), **Already here**, **Sent to the site** (which
 texts), **Not done** (what, and why), **Next step** (one).

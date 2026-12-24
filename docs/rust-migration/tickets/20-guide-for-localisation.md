@@ -5,7 +5,7 @@ description: The guide opens with the jobs of people who localise software, give
 x-wayfinder-type: task
 x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["19"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-24T16:33:35+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T16:41:19+09:00" }
 ---
 
 # 20 — The guide starts from the job, for people who localise software
@@ -107,3 +107,9 @@ focus.
 smoke 64 twice, accounts 145, browser 95; OKF conformant. `build/index_bg.wasm` 1,994,524 B (689,303 gzip -9).
 
 **Open:** a real agent on the preview (needs a deploy), the preview and the release.
+
+### CTO review (2026-12-24)
+
+Whole diff read and all checks run again. Three corrections: "Find a term" shows the search before the line for the
+agent; "It changes in your project: nothing", because the agent changes its own settings; and `setup.md` names the
+texts and waits for a yes also when the dictionary is connected already.
