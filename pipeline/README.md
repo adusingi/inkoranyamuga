@@ -44,6 +44,12 @@ of the book, the first name with its pronunciation. What follows `HI:` is the
 synonym. When an entry has more than one synonym text (two `HI:` labels, or a
 second name without `HI:`), they are joined with `; `. The text of every
 field is the text of the book; no word is written, translated or corrected.
+One rule changes the form of a headword: five headwords of the book have
+dashes that fill the line (`Ururimi----nyubakankoranabuhanga----`). Their
+pronunciation has a space for the dashes between the words and nothing at
+the end, so the headword does too (`Ururimi nyubakankoranabuhanga`). Fill
+dashes are two or more `-`, or a long dash `—` between two letters; a hyphen
+inside a word stays.
 
 Some entries of the book miss the label of a part. When the part is there,
 the parser reads it by its place: English terms before `Fr:` without `Eng:`,
@@ -80,7 +86,9 @@ Git ignores the files in `pipeline/build/`.
   the number of entries of the book less the short list; the Entry IDs are
   `rcha-it-000001` to the last one, in file order; no field holds a label of
   the book; no headword is also an English or French term of its entry,
-  except the known ones in `term_headwords.json`.
+  except the known ones in `term_headwords.json`; no headword has fill
+  dashes, and the five headwords that the book prints with them have the
+  words of their pronunciation.
 - `check_definitions.py` runs in CI without the book. No definition holds a
   label of the book or the headword and pronunciation of another entry. The
   definitions without a full stop at the end are the ones in

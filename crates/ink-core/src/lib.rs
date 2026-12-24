@@ -23,6 +23,7 @@ mod codec;
 mod dictionary;
 mod domains;
 mod exact;
+mod fill_dashes;
 mod find;
 mod index;
 mod pg_ctype;

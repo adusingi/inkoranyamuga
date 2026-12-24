@@ -5,7 +5,7 @@ description: The dictionary gets the about 265 entries that the old parser lost,
 x-wayfinder-type: task
 x-wayfinder-status: resolved
 x-wayfinder-blocked-by: ["17"]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T00:08:27+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-24T17:43:08+09:00" }
 ---
 
 # 18 — Every entry of the book, with its main term
@@ -123,7 +123,8 @@ follows its `SH` label).
   maps them to domains that exist (19 domains, the same IDs).
 - The text is the text of the book: the dashes in some headwords, a
   synonym written twice (`rcha-it-000161`), and "????" in
-  `rcha-it-001132` stay as printed.
+  `rcha-it-001132` stay as printed. Ticket 21 later removes the fill
+  dashes of these five headwords by a rule of the pipeline.
 - Review files (not in git): `pipeline/build/new_entries.tsv` (268 rows)
   and `pipeline/build/changed_entries.tsv` (236 rows, with a column for
   the other fields that change).

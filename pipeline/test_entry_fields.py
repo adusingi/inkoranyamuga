@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import unittest
 
-from entry_fields import domain_names, join_synonyms, names, read_fields
+from entry_fields import domain_names, join_synonyms, names, read_fields, without_fill_dashes
 
 DOMAINS = frozenset({"Ikoranabuhanga rya mudasobwa."})
 TAIL = "Eng: Tree. Fr: Arbre. NK: Ikoranabuhanga rya mudasobwa. SH: Igiti."
@@ -32,7 +32,7 @@ class NamesTest(unittest.TestCase):
     def test_a_pronunciation_without_its_opening_bracket(self) -> None:
         self.assertEqual(names("Intemberezi inteemberezi). "), [("Intemberezi", "inteemberezi")])
 
-    def test_dashes_before_the_brackets_stay(self) -> None:
+    def test_dashes_before_the_brackets_are_part_of_the_name(self) -> None:
         self.assertEqual(names("Ibiro—koranabuhanga--(ibiro kôranabûhaânga). "), [("Ibiro—koranabuhanga--", "ibiro kôranabûhaânga")])
 
 
@@ -65,6 +65,10 @@ class FieldsTest(unittest.TestCase):
         self.assertEqual(f.domain, "Ikoranabuhanga rya mudasobwa.")
         self.assertIn("a second domain, not kept: Ikindi.", f.notes)
 
+    def test_the_headword_has_no_fill_dashes(self) -> None:
+        f = read_fields(f"Ibiro—koranabuhanga--(ibiro kôranabûhaânga). {TAIL}", DOMAINS)
+        self.assertEqual((f.headword, f.pronunciation), ("Ibiro koranabuhanga", "ibiro kôranabûhaânga"))
+
     def test_an_entry_without_a_headword(self) -> None:
         self.assertEqual(read_fields(TAIL, DOMAINS).problem, "no headword")
 
@@ -75,6 +79,15 @@ class FieldsTest(unittest.TestCase):
 class HelpersTest(unittest.TestCase):
     def test_domain_names(self) -> None:
         self.assertEqual(domain_names("NK: Isakazamakuru. SH: x NK: Ubwenge buhangano. SH:"), {"Isakazamakuru.", "Ubwenge buhangano."})
+
+    def test_without_fill_dashes(self) -> None:
+        self.assertEqual(without_fill_dashes("Ihuzamiraba---mbonezamunyaruko------"), "Ihuzamiraba mbonezamunyaruko")
+        self.assertEqual(without_fill_dashes("Ihuzamiyoboro---y’itumanaho"), "Ihuzamiyoboro y’itumanaho")
+        self.assertEqual(without_fill_dashes("Ururimi----nyubakankoranabuhanga----"), "Ururimi nyubakankoranabuhanga")
+
+    def test_a_hyphen_or_a_lone_dash_stays(self) -> None:
+        for text in ("E-imeli", "Wi-Fi", "Igiti — urubaho", "Igiti -- urubaho", "--Igiti"):
+            self.assertEqual(without_fill_dashes(text), text)
 
     def test_join_synonyms(self) -> None:
         self.assertEqual(join_synonyms(["A (a).", "B (b)."]), "A (a); B (b).")
