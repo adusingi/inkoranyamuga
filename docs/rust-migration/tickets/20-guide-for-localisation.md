@@ -89,7 +89,7 @@ kit (v0.6.0) print nothing.
 
 | Client | Source | Result |
 | --- | --- | --- |
-| Claude Code | <https://code.claude.com/docs/en/mcp> | `--transport http --scope user|project`; run in an empty `HOME` and `CLAUDE_CONFIG_DIR`: a header in single quotes stays `${INK_API_KEY}` in the file and is sent with the value |
+| Claude Code | <https://code.claude.com/docs/en/mcp> | `--transport http`, `--scope user` or `--scope project`; run in an empty `HOME` and `CLAUDE_CONFIG_DIR`: a header in single quotes stays `${INK_API_KEY}` in the file and is sent with the value |
 | Codex | <https://learn.chatgpt.com/docs/extend/mcp?surface=cli> | `codex mcp add … --url`, `[mcp_servers.<name>]`, project file for trusted projects; `--bearer-token-env-var` is in `codex mcp add --help` (0.177.4, run in an empty `HOME` and `CODEX_HOME`) |
 | VS Code | <https://code.visualstudio.com/docs/agents/reference/mcp-configuration> | `servers` in the user `mcp.json` or `.vscode/mcp.json`, `type: http`, `${env:NAME}` |
 | Cursor | <https://cursor.com/docs/mcp> | redirects to <https://docs.grok.com/build/agents-window/mcp> ("Grok Build"), which names `~/.cursor/mcp.json`, `.cursor/mcp.json`, `mcpServers`, `url`, `headers` and `${env:NAME}` |
