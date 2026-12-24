@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+- Ticket 22 is merged, not live yet: a search reads an index from trigram to field that the seed makes (stored form 3, migration 0007), with the same answers. On the preview a first request needs 45 ms of CPU (before: 57 ms, median of 12), still above the 10 ms of the Free plan; no request was stopped. CTO review: the seed proof now tests the form that the live Worker reads; all checks run again.
 - Ticket 21 is merged, not live yet: five main terms lose the fill dashes of the book, as their pronunciation shows. The old text still finds them.
 - Ticket 20 is resolved and live since 17:31 (yes of the owner): the guide starts from seven jobs, and `/setup.md` guides a coding agent. A real agent followed it.
 - Ticket 20 is merged, not live yet: `/guide` starts from seven jobs for people who localise software, each with one line for a coding agent, and the site serves `/setup.md`, the text that the agent follows.
