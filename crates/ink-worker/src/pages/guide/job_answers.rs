@@ -212,7 +212,7 @@ pub fn shown(job: &Job, src: &Source<'_>) -> Shown {
         Guide::Find => {
             let data = ask("translate_term", json!({"term": WORD}));
             out.rows = translated(&data);
-            out.after = "The search of the home page gives the same entry.".to_owned();
+            out.after = format!("Search the home page for \"{WORD}\" to see the whole entry.");
         }
         Guide::WordList => {
             for w in WORDS {

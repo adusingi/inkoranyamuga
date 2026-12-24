@@ -46,9 +46,9 @@
         {% endfor -%}
       </ol>
       <ul class="job-facts">
-        <li><strong class="strong">It calls</strong> {% for t in p.job.tools %}<code class="inline-code">{{ t }}</code>{% if !loop.last %} and {% endif %}{% endfor %}{% if let Some(route) = p.route %} through the REST API, <code class="inline-code">{{ route }}</code>{% endif %}.</li>
-        <li><strong class="strong">It sends to the site</strong> {{ p.job.sends }} The site answers, and saves none of it.</li>
-        <li><strong class="strong">It changes</strong> {{ p.job.changes }}</li>
+        <li><strong class="strong">It calls:</strong> {% for t in p.job.tools %}<code class="inline-code">{{ t }}</code>{% if !loop.last %} and {% endif %}{% endfor %}{% if let Some(route) = p.route %} through the REST API, <code class="inline-code">{{ route }}</code>{% endif %}.</li>
+        <li><strong class="strong">It sends to the site:</strong> {{ p.job.sends }} The site answers, and saves none of it.</li>
+        <li><strong class="strong">It changes:</strong> {{ p.job.changes }}</li>
       </ul>
       {% if p.job.draft -%}
       <p class="job-note">The dictionary gives terms, not translated sentences. A person who speaks Kinyarwanda checks the sentences.</p>

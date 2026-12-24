@@ -25,9 +25,11 @@ Live site: <https://inkoranyamuga.mobayilo.com>
 - Similarity search over the Kinyarwanda headwords and synonyms and the
   English and French terms, A–Z browsing and a filter by domain.
 - A page for each entry, for example `/entry/rcha-it-000001`.
-- A guide (`/guide`) in simple English, from the first search to an
-  agent that checks a translation and a list that suggests terms while a
-  person types, with a command to copy and the real answer at each step.
+- A guide (`/guide`) for people who localise software into Kinyarwanda:
+  seven jobs, each with one line for a coding agent (which follows
+  `/setup.md`) and a real answer; and, to do it yourself, simple pages from
+  the first search to an agent that checks a translation, with a command
+  to copy and the real answer at each step.
 - A REST API, an MCP server, an A2A endpoint with its agent card, a UTCP
   manual and `llms.txt`, all made from one definition of seven tools.
 - Free API keys: sign in with your email address (a 6-digit code or a

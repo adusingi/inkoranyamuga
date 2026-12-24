@@ -54,13 +54,14 @@
 .jobs-fold[open] > summary::after, .job-fold[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
 .jobs-fold .job-list { flex-direction: column; align-items: flex-start; padding: 4px 16px 16px; }
 @container page (max-width: 40rem) {
+  .jobs-lead { font-size: 16px; }
   .jobs-nav { display: none; }
   .jobs-fold { display: block; }
 }
 
 /* The chosen job, and its answer beside it on a wide page. */
 .job-panel { display: grid; gap: 40px; margin-top: 36px; padding-top: 32px; border-top: 1px solid var(--line); }
-@container page (max-width: 40rem) { .job-panel { margin-top: 24px; padding-top: 24px; border-top: 0; } }
+@container page (max-width: 40rem) { .job-panel { margin-top: 24px; padding-top: 0; border-top: 0; } }
 @container page (min-width: 60rem) {
   .job-panel { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 56px; }
 }

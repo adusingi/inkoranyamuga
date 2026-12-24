@@ -2,7 +2,7 @@
 type: Reference
 title: ink-worker web pages
 description: How the Worker draws the web pages of Inkoranyamuga in Rust (askama, static assets, search with and without JavaScript, the guide and its tested commands, the Entry ID and its copy button, the correction page of an entry, the look, fonts, security headers) and every place where they differ from the pages of the old app (tag nextjs-final), with the reason.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T23:09:51+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-24T16:10:51+09:00" }
 ---
 
 # ink-worker web pages
@@ -16,7 +16,8 @@ look of green and white (ticket 12; "Look" below):
 | `/results?…` | The results part of `/`, for the script (`noindex`) | `public, max-age=300` |
 | `/entry/{id}` | One entry | `public, max-age=300` |
 | `/about`, `/api-docs`, `/api-docs/reference/{page}` | Text pages | `public, max-age=300` |
-| `/guide`, `/guide/{page}` | The guide (below) | `public, max-age=300` |
+| `/guide`, `/guide/jobs/{job}`, `/guide/{page}` | The guide (below) | `public, max-age=300` |
+| `/setup.md` | The text that a coding agent follows (`text/markdown`, CORS `*`) | `public, max-age=3600`, as `llms.txt` |
 | `/contact`, `/get-api-key`, `/sign-in/…` | Forms that post without JavaScript ([ACCOUNTS.md](ACCOUNTS.md)) | `no-store` |
 | `/entry/{id}/suggest` | The correction form of one entry (`noindex`, not in the sitemap; below) | `no-store` |
 | `/sitemap.xml`, `/robots.txt` | Every page and entry; `/results` is disallowed | `public, max-age=300` |
@@ -71,12 +72,33 @@ Static files are served before the Worker and do not count
 
 ## Guide
 
-`src/pages/guide/` (ticket 15). `guide::PAGES` is the one list of the
-guide: the menu and its numbers, "Back", "Next", the fold on a phone and
-the sitemap come from it. It has seven pages: Start, Get an API key,
-Use the REST API, Connect your agent, Check a translation, Explain a
-concept, Suggest terms while a person types. A new page is a new entry
-of the list, a module of boxes and a template.
+`src/pages/guide/` (tickets 15 and 20). `guide::PAGES` (`list.rs`) is
+the one list of the guide, in two parts. First seven jobs for people who
+localise software: `/guide` (translate the texts of an app), then
+`/guide/jobs/<name>`; each address is its own canonical address, with a
+`<title>` and a description of what a person searches for. Then the seven
+pages of "Do it yourself": Start (`/guide/start`), Get an API key, Use the
+REST API, Connect your agent, Check a translation, Explain a concept,
+Suggest terms while a person types. The jobs, the menu and its numbers,
+"Back", "Next" (inside a part), the fold on a phone, the sitemap and the
+job list of `setup.md` come from it. A new page is a new entry of the
+list, a module and a template.
+
+- **Job pages** (`jobs.rs`, `job_answers.rs`, `job_page.rs`,
+  `templates/guide/job.html`, `jobs.css`): no left menu; the jobs as
+  round links (one closed fold below 40rem, so that the chosen job is in
+  view after a click), the line to paste (`Read <origin>/setup.md and
+  follow it. Then …`), what the agent does, sends and changes, the request
+  for later, and a real answer beside it: calls of the tools, made by
+  their code and recorded like the boxes. The foot has the list of the
+  agent (from `setup.md`) in a fold with a mark, and "Do it yourself".
+  "Find a term" also has a search form to `/?q=`. The pages of "Do it
+  yourself" link back to the jobs above their menu.
+- **`/setup.md`** (`setup.rs`, `setup.md`): served with the origin of
+  `PUBLIC_ORIGIN`, for GET and HEAD. Its tests: every tool name, the
+  limits, the job list, the proof ("password") and the addresses are
+  those of the code and of the data; it has fewer than 120 lines.
+  `llms.txt` names it in our own instructions (`ink-tools`).
 
 - **Frame.** The frame of the API pages (`docs.css`): the side column
   (numbered menu, a line at the left, the active page marked) and below
@@ -110,9 +132,11 @@ of the list, a module of boxes and a template.
   command above it (with the rule of `cut::shown_in`), the words that
   page 2 quotes are on the account pages, one active link.
   `scripts/e2e_guide.py` (from `scripts/e2e-agent.sh`) runs every box of
-  every guide page of the sitemap against `wrangler dev`: the commands in
+  every guide page of the sitemap against `wrangler dev`; it makes each
+  call of the real answer of a job again, and runs the `curl` commands of
+  `/setup.md` (`scripts/e2e_guide_jobs.py`). Every box: the commands in
   bash, the programs in node and python3 with and without a key, the
-  Claude Code commands in a new home folder (`claude mcp list` must say
+  Claude Code commands in a new home and settings folder (`claude mcp list` must say
   connected, also with the key), the server of page 7 with the key and
   the changed web page, and compares each answer.
   `tests/browser/guide-suggest.test.mjs`: the web page of page 7 on
@@ -121,6 +145,9 @@ of the list, a module of boxes and a template.
   `tests/browser/guide.test.mjs`: menu, active page, section links,
   Copy, the fold, no Copy button without JavaScript, lines under 80
   characters, no sideways scroll from 320 to 2560 px at A, A+ and A++.
+  `tests/browser/guide-jobs.test.mjs`: a job is a link, the chosen job is
+  in view after a click on a phone, the folds show a mark, Copy, the
+  search form, without JavaScript, the keyboard focus.
 - **Clients.** Page 4 names Claude Code, Claude, ChatGPT and VS Code,
   checked in their documentation on 2026-12-23 (ticket 15, Outcome). The
   page "MCP, A2A and UTCP" (ticket 16: its name has A2A; the address
@@ -140,7 +167,7 @@ Every page sends `content-security-policy: default-src 'none';
 script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self';
 connect-src 'self'; form-action 'self'; base-uri 'none';
 frame-ancestors 'none'`. No page has an inline script, style attribute
-or event attribute, so no nonce is needed (`tests/pages.rs` checks 26
+or event attribute, so no nonce is needed (`tests/pages.rs` checks 39
 pages; `tests/browser/chrome.test.mjs` checks that Chromium reports no
 violation). Also: `x-content-type-options: nosniff`,
 `referrer-policy: strict-origin-when-cross-origin` (`strict-origin` on the
