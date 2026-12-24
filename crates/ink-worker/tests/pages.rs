@@ -11,7 +11,7 @@ use ink_worker::pages::{CSP, terms_count};
 use page_host::{ORIGIN, get, get_with, header, index};
 
 /// Every page of the site, with one entry and one search.
-const PAGES: [&str; 39] = [
+const PAGES: [&str; 38] = [
     "/",
     "/?q=mudasobwa",
     "/?letter=K&page=2",

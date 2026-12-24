@@ -7,7 +7,7 @@
 @container page (min-width: 40rem) { .jobs-page { padding: 48px 40px 112px; } }
 
 .jobs-title { max-width: 46rem; font-family: var(--font-display); font-size: clamp(2rem, 5cqi, 3rem); font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; }
-.jobs-lead { margin-top: 12px; max-width: 40rem; font-size: 17px; line-height: 1.55; color: var(--muted); }
+.jobs-lead { margin-top: 12px; max-width: 34rem; font-size: 17px; line-height: 1.55; color: var(--muted); }
 .jobs-lead + .jobs-lead { margin-top: 8px; color: var(--foreground); }
 
 /* The jobs: links in the shape of the buttons of the site. */
@@ -60,7 +60,7 @@
 }
 
 /* The chosen job, and its answer beside it on a wide page. */
-.job-panel { display: grid; gap: 40px; margin-top: 36px; padding-top: 32px; border-top: 1px solid var(--line); }
+.job-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; margin-top: 36px; padding-top: 32px; border-top: 1px solid var(--line); }
 @container page (max-width: 40rem) { .job-panel { margin-top: 24px; padding-top: 0; border-top: 0; } }
 @container page (min-width: 60rem) {
   .job-panel { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 56px; }
@@ -87,10 +87,14 @@
 .job-line .job-copy[data-copied] { color: var(--background); }
 .job-note { margin-top: 10px; font-size: 14.5px; line-height: 1.6; color: var(--muted); }
 
+/* A line of text keeps under 80 characters, as in the rest of the guide. */
+.job-who, .job-note, .job-facts, .job-after, .job-quote { max-width: 28rem; }
+.job-does, .job-do .ask-text { max-width: 31rem; }
+
 /* The search of the home page, as a normal form. */
 .job-search { display: flex; gap: 6px; max-width: 32rem; margin-top: 10px; padding: 4px; border: 1px solid var(--line-field); border-radius: var(--radius-button); }
 .job-search:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-.job-search-input { flex: 1; min-width: 0; padding: 0 16px; outline: none; font-size: 16px; color: var(--foreground); background: transparent; }
+.job-search-input { flex: 1; width: 100%; min-width: 0; padding: 0 16px; outline: none; font-size: 16px; color: var(--foreground); background: transparent; }
 .job-search-button { flex-shrink: 0; min-height: 44px; padding: 0 22px; border-radius: var(--radius-button); background: var(--accent); color: var(--background); font-size: 15px; font-weight: 700; cursor: pointer; }
 .job-search-button:hover { background: var(--accent-hover); }
 
@@ -115,14 +119,15 @@
 .job-result-title { margin-top: 0; }
 .job-calls { display: grid; gap: 4px; margin-top: 6px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .job-rows { margin-top: 12px; }
-.job-row { display: grid; gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.job-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .job-en { font-size: 14px; color: var(--muted); }
-.job-kin { font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+.job-kin { font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
+@container page (max-width: 30rem) { .job-kin { font-size: 1.4rem; } }
 .job-id { font-size: 13.5px; color: var(--muted); }
 .job-quote { margin-top: 14px; padding-left: 14px; border-left: 2px solid var(--line); font-size: 15px; line-height: 1.6; }
 .job-after { margin-top: 14px; font-size: 14.5px; line-height: 1.6; color: var(--muted); }
 
-.job-foot { display: grid; gap: 32px; margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--line); }
+.job-foot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--line); }
 @container page (min-width: 60rem) { .job-foot { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 56px; } }
 .job-fold { min-width: 0; }
 .job-fold > summary { font-size: 16px; font-weight: 700; color: var(--accent); }

@@ -167,7 +167,7 @@ Every page sends `content-security-policy: default-src 'none';
 script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self';
 connect-src 'self'; form-action 'self'; base-uri 'none';
 frame-ancestors 'none'`. No page has an inline script, style attribute
-or event attribute, so no nonce is needed (`tests/pages.rs` checks 39
+or event attribute, so no nonce is needed (`tests/pages.rs` checks 38
 pages; `tests/browser/chrome.test.mjs` checks that Chromium reports no
 violation). Also: `x-content-type-options: nosniff`,
 `referrer-policy: strict-origin-when-cross-origin` (`strict-origin` on the

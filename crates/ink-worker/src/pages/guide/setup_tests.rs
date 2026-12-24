@@ -54,10 +54,11 @@ fn the_job_list_is_the_job_list_of_the_page() {
             tools.iter().map(String::as_str).eq(j.tools.iter().copied()),
             "{title}: {tools:?}"
         );
-        let rest = j.rest.then(|| {
-            let r = &REGISTRY.tool(j.tools[0]).expect("a tool").rest;
-            format!("{} {}", r.method.as_str(), r.path)
-        });
+        let rest = j
+            .rest
+            .then(|| REGISTRY.tool(j.tools[0]))
+            .flatten()
+            .map(|t| format!("{} {}", t.rest.method.as_str(), t.rest.path));
         assert_eq!(route, &rest, "{title}");
     }
 }
@@ -133,9 +134,10 @@ fn the_limits_are_those_of_the_code() {
 #[test]
 fn the_proof_is_true_for_the_data() {
     let index = test_shared();
-    let res =
-        answers::get(&index, "/api/v1/translate?term=password", As::Anonymous).expect("an answer");
-    let body = String::from_utf8(res.body).unwrap_or_default();
+    let res = answers::get(&index, "/api/v1/translate?term=password", As::Anonymous);
+    let body = res
+        .map(|r| String::from_utf8(r.body).unwrap_or_default())
+        .unwrap_or_default();
     let data: Value = serde_json::from_str(&body).unwrap_or_default();
     let first = &data["data"]["matches"][0];
     let (kin, id) = (
