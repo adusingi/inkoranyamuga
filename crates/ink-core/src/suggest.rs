@@ -6,9 +6,13 @@
 //! at the first character. Terms with a later word that starts with the
 //! prefix need a read of every term, and only when the first two groups
 //! have fewer than `limit` suggestions.
+//!
+//! The fill dashes of the book in the prefix count as the space of the
+//! headword (see `fill_dashes.rs`).
 
 use std::iter::once;
 
+use crate::fill_dashes::without_fill_dashes;
 use crate::find::Language;
 use crate::index::{HEADWORD, Index, SYNONYM};
 use crate::sorted::{loose_chars, narrow, starts_with};
@@ -99,9 +103,11 @@ impl Index {
     /// with `prefix`: the exact term first, then the terms that start with
     /// it, then the terms with a later word that starts with it; shorter
     /// terms first in each group. Case, white space and the form of the
-    /// apostrophe do not count.
+    /// apostrophe do not count, and the fill dashes of the book are the
+    /// space of the headword.
     pub fn suggest(&self, prefix: &str, limit: usize) -> Vec<Suggestion<'_>> {
-        let words = Words::new(prefix);
+        let prefix = without_fill_dashes(prefix);
+        let words = Words::new(&prefix);
         let p = words.chars();
         if p.is_empty() || limit == 0 {
             return Vec::new();

@@ -10,6 +10,9 @@
 - No headword is also an English or French term of its own entry, except
   the known ones in `term_headwords.json`: the old parser took some English
   texts for a headword.
+- No headword has the fill dashes of the book (`Ururimi----nyubakan...`).
+  The five headwords that the book prints with them have the words of their
+  pronunciation, without the accents and the long vowels (ticket 21).
 """
 
 from __future__ import annotations
@@ -19,16 +22,25 @@ import json
 import re
 import sys
 from pathlib import Path
+import unicodedata
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
 _LABEL_RE = re.compile(r"\b(?:HI|Eng|ENG|EnIg|Engl|Fra?|NK|SH)\s*[:.](?:\s|$)")
+_FILL_RE = re.compile(r"-{2,}|(?<=\w)—(?=\w)")
+FILL_DASH_ENTRIES = frozenset(f"rcha-it-{n:06d}" for n in (120, 1010, 1406, 1407, 1604))
 _TEXT_FIELDS = ("headword_kin", "pronunciation_kin", "synonym_kin", "domain")
 
 
 def key(text: str) -> str:
     """A text without case and with one space for each run of white space."""
     return " ".join(text.lower().split())
+
+
+def words(text: str) -> list[str]:
+    """The words of a text without case, accents and long vowels: `kôranabûhaânga` is `koranabuhanga`."""
+    plain = "".join(c for c in unicodedata.normalize("NFD", text.lower()) if not unicodedata.combining(c))
+    return re.sub(r"(\w)\1+", r"\1", plain).split()
 
 
 def problems(entries: list[dict[str, Any]], short_list: dict[str, Any], known: set[str]) -> list[str]:
@@ -48,6 +60,10 @@ def problems(entries: list[dict[str, Any]], short_list: dict[str, Any], known: s
         terms = {key(t) for t in entry["english_terms"] + entry["french_terms"]}
         if key(entry["headword_kin"]) in terms and eid not in known:
             found.append(f"{eid}: the headword {entry['headword_kin']!r} is also a term of the entry")
+        if _FILL_RE.search(entry["headword_kin"]):
+            found.append(f"{eid}: the headword {entry['headword_kin']!r} has fill dashes")
+        elif eid in FILL_DASH_ENTRIES and words(entry["headword_kin"]) != words(entry["pronunciation_kin"]):
+            found.append(f"{eid}: the headword {entry['headword_kin']!r} has not the words of its pronunciation")
     for eid in sorted(known - {e["entry_id"] for e in entries}):
         found.append(f"{eid}: in the known list, but not in the data")
     return found

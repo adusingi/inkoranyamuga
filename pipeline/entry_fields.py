@@ -12,6 +12,11 @@ entry has more than one synonym text, they are joined with `; `, the form
 of `Incapisho (incapiisho); buto yo gusohora (buto yô gusohora).` The text
 of each field is the text of the book; only the white space is one space.
 
+Some headwords of the book have dashes that fill the line:
+`Ururimi----nyubakankoranabuhanga----`. Their pronunciation has a space
+where the dashes between the words are, and nothing at the end, so the
+headword does too (`without_fill_dashes`). A hyphen inside a word stays.
+
 Some entries of the book miss the label of a part. When the part is there,
 it is read by its place: English terms before `Fr:` without `Eng:`, a known
 domain name at the end of the French terms without `NK:`, a definition
@@ -33,6 +38,9 @@ _GROUP_RE = re.compile(r"\((?:[^()]|\([^()]*\))*\)")
 _HALF_RE = re.compile(r"^(?P<head>.*?\S)\s+(?P<pron>[^\s()]+)\)\s*[.:,]?\s*$")
 # The domain names after `NK:` in the book, with their full stop.
 _DOMAIN_RE = re.compile(r"\bNK\b\s*[:.]?\s*(?P<name>[^.:]{3,80}\.)")
+# Fill dashes: two or more hyphens, or a long dash between two letters.
+_FILL_INSIDE_RE = re.compile(r"(?<=\w)(?:-{2,}|—)(?=\w)")
+_FILL_END_RE = re.compile(r"(?<=\w)-{2,}$")
 
 
 @dataclass
@@ -56,6 +64,11 @@ def split_terms(text: str) -> list[str]:
     """The terms of a label value, which `;` separates."""
     terms = [normalize_space(part.strip(" .")) for part in text.split(";")]
     return [term for term in terms if term]
+
+
+def without_fill_dashes(headword: str) -> str:
+    """The headword with one space for fill dashes between words, none at the end."""
+    return _FILL_END_RE.sub("", _FILL_INSIDE_RE.sub(" ", headword))
 
 
 def domain_names(body: str) -> frozenset[str]:
@@ -158,6 +171,7 @@ def read_fields(text: str, domains: frozenset[str]) -> EntryFields:
     pairs = names(text[:head_end])
     if pairs:
         out.headword, out.pronunciation = pairs[0]
+        out.headword = without_fill_dashes(out.headword)
         if extra := [f"{n} ({p})" if p else n for n, p in pairs[1:]]:
             # A synonym without `HI:` gets the end of a synonym after `HI:`.
             synonyms.insert(0, "; ".join(extra) + ".")
