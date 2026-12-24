@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+- Ticket 20 is resolved and live since 17:31 (yes of the owner): the guide starts from seven jobs, and `/setup.md` guides a coding agent. A real agent followed it.
 - Ticket 20 is merged, not live yet: `/guide` starts from seven jobs for people who localise software, each with one line for a coding agent, and the site serves `/setup.md`, the text that the agent follows.
 - Ticket 19 is resolved: the owner chose version B of the guide prototype. A real agent followed `setup.md` in an example project. Ticket 20 writes the version with tests.
 - Ticket 18 is resolved and live since 00:06 (yes of the owner): 1,624 entries with the main terms of the book, and the search finds synonyms. A first search needs more CPU than before (33 to 81 ms on the preview); no request was stopped.

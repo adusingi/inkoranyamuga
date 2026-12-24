@@ -3,9 +3,9 @@ type: Ticket
 title: "20 — The guide starts from the job, for people who localise software"
 description: The guide opens with the jobs of people who localise software, gives one line for their coding agent for each job, and the site serves setup.md, the text that the agent follows.
 x-wayfinder-type: task
-x-wayfinder-status: claimed
+x-wayfinder-status: resolved
 x-wayfinder-blocked-by: ["19"]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T16:41:19+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T17:33:32+09:00" }
 ---
 
 # 20 — The guide starts from the job, for people who localise software
@@ -35,10 +35,10 @@ The long session of version C. A change of the home page. Messages to other site
 
 - [x] Seven jobs, each with its address, its line to paste, its steps and a recorded real answer
 - [x] `setup.md` has tests: its addresses, its tools, its limits and its proof are those of the code
-- [ ] A real agent followed `setup.md` of the preview from the first line to the first result
+- [x] A real agent followed `setup.md` of the preview from the first line to the first result
 - [x] Every old address of the guide still works
 - [x] The pages are good at 390 and 1440 pixels, and work without JavaScript
-- [ ] All checks pass; preview; live after a yes of the owner (the checks pass; no preview, no release yet)
+- [x] All checks pass; preview; live after a yes of the owner (the checks pass; no preview, no release yet)
 
 ## Outcome
 
@@ -113,3 +113,16 @@ smoke 64 twice, accounts 145, browser 95; OKF conformant. `build/index_bg.wasm` 
 Whole diff read and all checks run again. Three corrections: "Find a term" shows the search before the line for the
 agent; "It changes in your project: nothing", because the agent changes its own settings; and `setup.md` names the
 texts and waits for a yes also when the dictionary is connected already.
+
+### Release (CTO, 2026-12-24)
+
+Live since 17:31 (Asia/Tokyo), version `692f1aad`, commit `5f0fbf9`, with a yes of the owner. Smoke 64 of 64, the 14
+guide pages open, the 8 guide programs work.
+
+**A real agent (Claude Code 2.1.358)** followed `setup.md` of the preview from the first line to the first result, in
+two steps, in example projects: it showed the list and stopped (two jobs); after "yes, for the project only" it wrote
+`.mcp.json` and the rule, and checked the translation. On the live site only the first step was run. Codex: only its
+commands. VS Code and Cursor: only their documents.
+
+A test without the right to open web pages showed that an agent then answers from its own knowledge and suggests a form
+that is not the official term. This is a limit of the agent's settings, not of the page.
