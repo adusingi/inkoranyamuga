@@ -170,7 +170,7 @@ def page(origin, path, key, state):
     with urllib.request.urlopen(origin + path) as res:
         html = res.read().decode()
     parser.feed(html)
-    e2e_guide_jobs.job(origin, path, html, check)
+    e2e_guide_jobs.job(origin, key, path, html, check)
     check(f"{path}: has boxes", bool(parser.boxes))
     ids = [b["id"] for b in parser.boxes]
     check(f"{path}: every answer has its box", set(parser.answers) <= set(ids), str(parser.answers.keys()))

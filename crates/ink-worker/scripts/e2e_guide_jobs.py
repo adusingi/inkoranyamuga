@@ -2,7 +2,9 @@
 (ticket 20), against a local Worker.
 
 - A job page: each call of its real answer (`data-tool`, `data-args`) is
-  made again with MCP `tools/call`; every term and entry ID of its rows,
+  made again with MCP `tools/call`, with the test key (the same answer,
+  and the limit of a key: the calls of all the pages need more than 30 a
+  minute); every term and entry ID of its rows,
   and its quoted definition, must be in these answers.
 - /setup.md: text/markdown with the cache rule of llms.txt, for GET and
   HEAD; every address is of the origin; each `curl` command in it runs in
@@ -43,22 +45,23 @@ class Answer(HTMLParser):
             self.quote += data
 
 
-def call(origin, tool, args):
+def call(origin, key, tool, args):
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                        "params": {"name": tool, "arguments": args}}).encode()
-    req = urllib.request.Request(origin + "/mcp", data=body, headers=MCP_HEADERS, method="POST")
+    headers = dict(MCP_HEADERS, Authorization=f"Bearer {key}")
+    req = urllib.request.Request(origin + "/mcp", data=body, headers=headers, method="POST")
     with urllib.request.urlopen(req) as res:
         return json.loads(res.read().decode())["result"]["structuredContent"]
 
 
-def job(origin, path, html, check):
+def job(origin, key, path, html, check):
     """Checks the real answer of the job page `path`."""
     parser = Answer()
     parser.feed(html)
     if not parser.calls:
         return
     check(f"{path}: the answer has rows", bool(parser.rows))
-    answers = json.dumps([call(origin, t, a) for t, a in parser.calls], ensure_ascii=False)
+    answers = json.dumps([call(origin, key, t, a) for t, a in parser.calls], ensure_ascii=False)
     for entry_id, kin in parser.rows:
         check(f"{path}: {entry_id} is in the answer of the tools",
               f'"entry_id": "{entry_id}"' in answers and json.dumps(kin, ensure_ascii=False) in answers, kin)
