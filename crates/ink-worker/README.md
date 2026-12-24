@@ -44,6 +44,7 @@ SQL or data.
 | `migrations/0001_dictionary.sql` | Tables `domains`, `entries` (ids of production), `dictionary_chunks`, `dictionary_current`. |
 | `migrations/0002_api_tokens.sql` | Table `api_tokens` of `api-tokens` (only the SHA-256 digest of a key). |
 | `migrations/0003_passwordless_auth.sql` | The sign-in tables of `passwordless-auth`. |
+| `migrations/0007_dictionary_forms.sql` | Table `dictionary_forms`: the version of each stored form (form 3 since ticket 22). |
 | `tests/account_pages.rs`, `scripts/e2e-accounts.sh`, `tests/browser/account.test.mjs` | The account pages; the e2e test with a real Mailpit. |
 | `tests/pages.rs`, `tests/browser/` | The pages: headers, escaping, numbers (Rust); search, the entry column, keyboard, text size and CSP in Chromium (Node.js). |
 | `tests/surface_limits.rs`, `tests/surface_keys.rs`, `tests/surface_tools.rs`, `tests/surface_a2a.rs`, `tests/legacy.rs` | The agent surface (A2A too) and the legacy gate behind the limits and keys (shared host in `tests/surface_host/`, fakes in `tests/fakes/`). |
@@ -111,14 +112,18 @@ dictionary JSON routes work. `npm run dev` and the scripts pass a local value wi
 `cargo xtask seed` writes `target/seed/dictionary.sql` from
 `data/dictionary.json`: upserts of the domains and entries (19 and 1,624
 since ticket 18), then
-the stored index in pieces (11 since ticket 18) of at most 90,000 bytes per statement (D1
-accepts 100,000), named by a hash of the text, then the pointer row
-`dictionary_current`, then a delete of the pieces of other versions. Each
+the stored index in pieces of at most 90,000 bytes per statement (D1
+accepts 100,000), named by a hash of the text, then the pointer rows, then
+a delete of the pieces of other versions. Since ticket 22 it writes two
+forms of the same data: form 3 (9 pieces, row `form = 3` of
+`dictionary_forms`), which this Worker reads, and form 2 (11 pieces,
+`dictionary_current`), byte for byte as before, for a Worker before ticket
+22 and a rollback (`docs/RUNBOOK-CLOUDFLARE.md`, "Stored form 3"). Each
 upsert writes only a changed row, so a second run changes nothing. The
 order keeps a half-run seed safe, because the D1 documentation does not
 say that a file runs as one transaction.
 
-The Worker reads the pointer row and its pieces in ONE statement, so a seed
+The Worker reads the row of form 3 and its pieces in ONE statement, so a seed
 that runs at the same time cannot mix versions. It checks the number of
 pieces, their order and the length, that the joined bytes are UTF-8, and
 `Index::from_stored` checks the text.

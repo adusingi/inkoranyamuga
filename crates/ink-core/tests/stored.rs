@@ -29,7 +29,7 @@ fn the_stored_form_is_deterministic_and_reads_back() {
     assert_eq!(read.to_stored(), stored);
 }
 
-const GOOD: &str = "ink-index/2|BBBNBBAADBAABBABCCAAF|ICBhIGEgICBlIGUg|Isakazamakurux-1Aed";
+const GOOD: &str = "ink-index/3|BBBNBBAADBAABBABAAF|EigojBBABDBBBwlaBAB/fBBB|Isakazamakurux-1Aed";
 
 #[test]
 fn the_stored_form_has_this_layout() {
@@ -38,9 +38,12 @@ fn the_stored_form_has_this_layout() {
     let stored = Index::new(Dictionary::from_json(json).unwrap()).to_stored();
     // Numbers: 1 domain, 1 entry; domain 1, 13 bytes; entry 1, domain 1,
     // no page, no year, 3, 1, no pronunciation, no synonym, 1 English term
-    // of 1 byte, 0 French terms, definition 1; trigrams 2, 2, 0; headword
-    // order 0; term order: string 5 (after the domain and 4 entry strings).
-    // Trigrams "  a" " a " "  e" " e ": 0x202061 0x206120 0x202065 0x206520.
+    // of 1 byte, 0 French terms, definition 1, 0 synonyms; headword order
+    // 0; term order: string 5 (after the domain and 4 entry strings).
+    // Postings: 4 trigrams, each with 1 field, its first field and width
+    // 1 (no gaps follow): "  a" (0x202061, "igojB") in field 0 (the
+    // headword); "  e" (gap 3) in field 1 (English); " a " (0x206120, gap
+    // 16,570 "wla") in field 0; " e " (gap 1,023 "/f") in field 1.
     assert_eq!(stored, GOOD);
 }
 
@@ -55,7 +58,8 @@ fn error(text: String) -> String {
 fn a_wrong_stored_form_is_an_error() {
     assert!(Index::from_stored(GOOD.to_owned()).is_ok());
     let cases = [
-        ("ink-index/2|", "ink-index/1|", "unknown format"),
+        // A text of form 2: this crate reads only form 3.
+        ("ink-index/3|", "ink-index/2|", "unknown format"),
         ("|Isak", "Isak", "the text is cut"),
         ("|BBBN", "|BBCN", "domain ids are not 1, 2, 3 …"),
         ("NBBAAD", "NABAAD", "entry ids do not grow"),
@@ -66,8 +70,8 @@ fn a_wrong_stored_form_is_an_error() {
         ("x-1Aed", "x-1éd", "a string does not end inside the text"),
         // A definition of 0 bytes: one byte is left over.
         (
-            "ABCCAAF|",
-            "AACCAAF|",
+            "BABAAF|",
+            "BAAAAF|",
             "the strings do not end at the end of the text",
         ),
         (
@@ -75,39 +79,49 @@ fn a_wrong_stored_form_is_an_error() {
             "Aedx",
             "the strings do not end at the end of the text",
         ),
-        ("ABCCAAF|", "ABCCBAF|", "the trigram counts do not fit"),
-        ("ABCCAAF|", "ABCBAAF|", "the trigram counts do not fit"),
+        // One synonym, but no synonym text.
         (
-            "ICBhIGEg",
-            "IGEgICBh",
-            "a trigram set is not sorted and unique",
+            "BABAAF|",
+            "BABBAF|",
+            "an entry has more synonyms than its synonym text has bytes",
         ),
-        (
-            "IGUg|",
-            "IGU|",
-            "the trigram text is not groups of 4 digits",
-        ),
-        (
-            "IGUg|",
-            "IGU=|",
-            "the trigram text is not groups of 4 digits",
-        ),
-        ("CCAAF|", "CCAA|", "the numbers are cut or not varints"),
-        ("CCAAF|", "CC=AF|", "the numbers are cut or not varints"),
+        ("BAAF|", "BAA|", "the numbers are cut or not varints"),
+        ("BAAF|", "B=AF|", "the numbers are cut or not varints"),
         // A number with a leading zero group: "gB" is 1 in two digits.
         ("|BBBN", "|gBBBN", "the numbers are cut or not varints"),
         ("|BBBN", "|B//////////BBN", "a number does not fit"),
         (
-            "CCAAF|",
-            "CCABF|",
+            "BAAF|",
+            "BABF|",
             "the headword order is not each entry once",
         ),
         // String 4 is the synonym, not a term.
-        ("CCAAF|", "CCAAE|", "the term order is not each term once"),
+        ("BAAF|", "BAAE|", "the term order is not each term once"),
         (
-            "CCAAF|",
-            "CCAAFA|",
+            "BAAF|",
+            "BAAFA|",
             "the numbers do not end after the term order",
+        ),
+        ("|Eigoj", "|Figoj", "the postings are cut or not digits"),
+        ("|Eigoj", "|Ei=oj", "the postings are cut or not digits"),
+        // 2 to the power 25: above three bytes.
+        ("|EigojB", "|EhggggAB", "a trigram does not fit"),
+        (
+            "|EigojBBAB",
+            "|EigojAAAB",
+            "a trigram has no field or a wrong width",
+        ),
+        (
+            "|EigojBBAB",
+            "|EigojBBAH",
+            "a trigram has no field or a wrong width",
+        ),
+        // Field 3 of an index with 3 fields (headword, English, French).
+        ("/fBBB|", "/fBDB|", "a posting names an unknown field"),
+        (
+            "/fBBB|",
+            "/fBBBA|",
+            "the postings do not end after the last trigram",
         ),
     ];
     for (from, to, rule) in cases {
@@ -129,11 +143,11 @@ fn the_headword_order_is_checked() {
         {"entry_id":"x-2","headword_kin":"A","english_terms":[],
         "french_terms":[],"domain":"Isakazamakuru.","definition_kin":"d"}]"#;
     let stored = Index::new(Dictionary::from_json(json).unwrap()).to_stored();
-    let body = stored.strip_prefix("ink-index/2|").unwrap();
+    let body = stored.strip_prefix("ink-index/3|").unwrap();
     let (numbers, rest) = body.split_once('|').unwrap();
     // The order is the last two numbers: entry 2 ("A"), then entry 1.
     assert!(numbers.ends_with("BA"), "{numbers}");
-    let swapped = format!("ink-index/2|{}AB|{rest}", &numbers[..numbers.len() - 2]);
+    let swapped = format!("ink-index/3|{}AB|{rest}", &numbers[..numbers.len() - 2]);
     assert_eq!(
         error(swapped),
         "invalid stored dictionary: the headword order is not the order of the headwords"

@@ -1,6 +1,7 @@
 use super::write::optional_number;
 use super::*;
 use crate::dictionary::Dictionary;
+use crate::index::pos;
 
 const DICTIONARY: &str = include_str!("../../../../data/dictionary.json");
 
@@ -71,4 +72,51 @@ fn the_stored_term_order_is_used_and_a_wrong_one_is_built_again() {
         }
     }
     assert_eq!(wrong.term_order.get(), Some(&Some(parts.term_order)));
+}
+
+#[test]
+fn the_postings_are_the_trigram_sets_of_every_field() {
+    use crate::synonym::synonyms;
+    use crate::trigram::{shared_of, trigrams};
+    let dict = dictionary();
+    let index = Index::from_parts(read(write(&dict).text).unwrap_or_else(|e| panic!("{e}")));
+    // The sets of all fields, in field order: the three of each entry, then
+    // each synonym.
+    let mut sets = Vec::new();
+    for e in &dict.entries {
+        sets.push(trigrams(&e.headword_kin));
+        sets.push(trigrams(&e.english_terms.join(" ")));
+        sets.push(trigrams(&e.french_terms.join(" ")));
+    }
+    for (i, e) in dict.entries.iter().enumerate() {
+        let record = &index.parts.records[i];
+        let names: Vec<&str> = e
+            .synonym_kin
+            .as_deref()
+            .into_iter()
+            .flat_map(synonyms)
+            .collect();
+        assert_eq!(record.synonyms.len(), names.len(), "{}", e.entry_id);
+        assert_eq!(record.synonyms.start as usize, sets.len());
+        sets.extend(names.into_iter().map(trigrams));
+    }
+    let postings = &index.parts.postings;
+    assert_eq!(postings.lengths.len(), sets.len());
+    for q in [
+        "computer",
+        "imbonwa",
+        "amakuru",
+        "ordinateur",
+        "a",
+        "é’",
+        "ikoranabuhanga",
+        "x y z",
+    ] {
+        let q = trigrams(q);
+        let shared = postings.shared(&q);
+        for (f, set) in sets.iter().enumerate() {
+            assert_eq!(postings.len(pos(f)), set.len(), "length of field {f}");
+            assert_eq!(shared[f] as usize, shared_of(set, &q), "field {f}");
+        }
+    }
 }

@@ -4,10 +4,20 @@
 //! The file is the same for the same data, and running it a second time
 //! changes no row. It is safe when it stops halfway (the documentation of
 //! D1 does not say that a file runs as one transaction): the pieces of the
-//! new version are written before `dictionary_current` names it, and the
-//! pieces of other versions are deleted only after that.
+//! new version are written before a pointer names it, and the pieces of
+//! other versions are deleted only after that.
+//!
+//! It writes the index in two stored forms (ticket 22): form 3, which the
+//! Worker reads through the row of `dictionary_forms`, and form 2, which
+//! the Workers before ticket 22 read through `dictionary_current`. So such
+//! a Worker keeps working between the seed and the deploy, and after a
+//! rollback.
 
 use ink_core::{Dictionary, Index};
+
+/// The stored form that the Worker reads (`ink-index/3|`): its row of
+/// `dictionary_forms`.
+const FORM: u32 = 3;
 
 use crate::sql::{MAX_STATEMENT_BYTES, Value, push, upsert};
 
@@ -32,12 +42,57 @@ const ENTRY_COLUMNS: [&str; 11] = [
 
 /// The seed of one dictionary.
 pub struct Seed {
-    /// The hash of the stored form that names this data version.
+    /// The hash of the stored form (form 3) that names this data version.
     pub version: String,
     /// The pieces of the stored form, in order.
     pub chunks: Vec<String>,
+    /// The hash of the stored form 2 of the same data.
+    pub version_2: String,
+    /// The pieces of the stored form 2, in order.
+    pub chunks_2: Vec<String>,
     /// All SQL statements, one per line.
     pub statements: Vec<String>,
+}
+
+/// One stored text: its version, its pieces and the statements that write
+/// the pieces.
+struct Stored {
+    version: String,
+    chunks: Vec<String>,
+    bytes: u32,
+}
+
+impl Stored {
+    fn new(text: &str) -> Self {
+        let version = fnv1a(text);
+        // The fixed part of a piece statement, without the body literal.
+        let fixed = format!(
+            "INSERT INTO dictionary_chunks (version, seq, body) VALUES ('{version}', 999999, ) \
+             ON CONFLICT (version, seq) DO NOTHING;"
+        )
+        .len();
+        Self {
+            chunks: cut(text, MAX_CHUNK_STATEMENT_BYTES - fixed),
+            bytes: u32::try_from(text.len()).unwrap_or(u32::MAX),
+            version,
+        }
+    }
+
+    fn count(&self) -> u32 {
+        u32::try_from(self.chunks.len()).unwrap_or(u32::MAX)
+    }
+
+    fn push_pieces(&self, statements: &mut Vec<String>) {
+        let version = &self.version;
+        for (seq, body) in self.chunks.iter().enumerate() {
+            let mut sql = format!(
+                "INSERT INTO dictionary_chunks (version, seq, body) VALUES ('{version}', {seq}, "
+            );
+            push(&mut sql, &Value::Text(body));
+            sql.push_str(") ON CONFLICT (version, seq) DO NOTHING;");
+            statements.push(sql);
+        }
+    }
 }
 
 /// FNV-1a, 64 bits, as 16 hex digits: a name for one version of the
@@ -77,15 +132,8 @@ fn ids(values: impl Iterator<Item = u32>) -> String {
 
 /// The seed of `dict`: its rows, and the stored form of its index.
 pub fn seed(dict: &Dictionary) -> Seed {
-    let stored = Index::new(dict.clone()).to_stored();
-    let version = fnv1a(&stored);
-    // The fixed part of a piece statement, without the body literal.
-    let fixed = format!(
-        "INSERT INTO dictionary_chunks (version, seq, body) VALUES ('{version}', 999999, ) \
-         ON CONFLICT (version, seq) DO NOTHING;"
-    )
-    .len();
-    let chunks = cut(&stored, MAX_CHUNK_STATEMENT_BYTES - fixed);
+    let stored = Stored::new(&Index::new(dict.clone()).to_stored());
+    let stored_2 = Stored::new(&dict.to_stored_form_2());
 
     let mut statements = Vec::new();
     for d in &dict.domains {
@@ -122,32 +170,37 @@ pub fn seed(dict: &Dictionary) -> Seed {
         "DELETE FROM domains WHERE id NOT IN ({});",
         ids(dict.domains.iter().map(|d| d.id))
     ));
-    for (seq, body) in chunks.iter().enumerate() {
-        let mut sql = format!(
-            "INSERT INTO dictionary_chunks (version, seq, body) VALUES ('{version}', {seq}, "
-        );
-        push(&mut sql, &Value::Text(body));
-        sql.push_str(") ON CONFLICT (version, seq) DO NOTHING;");
-        statements.push(sql);
-    }
-    let count = u32::try_from(chunks.len()).unwrap_or(u32::MAX);
-    let bytes = u32::try_from(stored.len()).unwrap_or(u32::MAX);
+    stored_2.push_pieces(&mut statements);
+    stored.push_pieces(&mut statements);
     statements.push(upsert(
         "dictionary_current",
         &["id", "version", "chunks", "bytes"],
         &[
             1u32.into(),
-            version.as_str().into(),
-            count.into(),
-            bytes.into(),
+            stored_2.version.as_str().into(),
+            stored_2.count().into(),
+            stored_2.bytes.into(),
+        ],
+    ));
+    statements.push(upsert(
+        "dictionary_forms",
+        &["form", "version", "chunks", "bytes"],
+        &[
+            FORM.into(),
+            stored.version.as_str().into(),
+            stored.count().into(),
+            stored.bytes.into(),
         ],
     ));
     statements.push(format!(
-        "DELETE FROM dictionary_chunks WHERE version <> '{version}';"
+        "DELETE FROM dictionary_chunks WHERE version NOT IN ('{}', '{}');",
+        stored.version, stored_2.version
     ));
     Seed {
-        version,
-        chunks,
+        version: stored.version,
+        chunks: stored.chunks,
+        version_2: stored_2.version,
+        chunks_2: stored_2.chunks,
         statements,
     }
 }
@@ -157,9 +210,11 @@ impl Seed {
     pub fn sql(&self) -> String {
         let mut out = format!(
             "-- Written by `cargo xtask seed` from data/dictionary.json. Do not edit.\n\
-             -- Data version {}, {} pieces.\n",
+             -- Data version {}, {} pieces; form 2 version {}, {} pieces.\n",
             self.version,
-            self.chunks.len()
+            self.chunks.len(),
+            self.version_2,
+            self.chunks_2.len()
         );
         for statement in &self.statements {
             out.push_str(statement);
@@ -185,57 +240,4 @@ pub fn check(seed: &Seed) -> Result<(), String> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const DICTIONARY: &str = include_str!("../../data/dictionary.json");
-
-    fn literal_len(text: &str) -> usize {
-        let mut out = String::new();
-        push(&mut out, &Value::Text(text));
-        out.len()
-    }
-
-    fn dictionary() -> Dictionary {
-        match Dictionary::from_json(DICTIONARY) {
-            Ok(dict) => dict,
-            Err(e) => panic!("{e}"),
-        }
-    }
-
-    #[test]
-    fn the_pieces_join_to_the_stored_form_and_fit_d1() {
-        let dict = dictionary();
-        let seed = seed(&dict);
-        assert_eq!(seed.chunks.concat(), Index::new(dict).to_stored());
-        assert!(seed.chunks.len() > 1, "{}", seed.chunks.len());
-        assert!(seed.longest_statement() <= MAX_CHUNK_STATEMENT_BYTES);
-        assert!(check(&seed).is_ok());
-        for chunk in &seed.chunks {
-            assert!(!chunk.is_empty());
-            assert!(literal_len(chunk) < MAX_CHUNK_STATEMENT_BYTES);
-        }
-        // One statement per line: no statement has a line break.
-        assert_eq!(seed.sql().lines().count(), seed.statements.len() + 2);
-    }
-
-    #[test]
-    fn the_same_data_gives_the_same_file() {
-        let (a, b) = (seed(&dictionary()), seed(&dictionary()));
-        assert_eq!(a.sql(), b.sql());
-        assert_eq!(a.version.len(), 16);
-        // The domains, the entries, 2 deletes, the pieces, the pointer, 1 delete.
-        let dict = dictionary();
-        let rows = dict.domains.len() + dict.entries.len();
-        assert_eq!(a.statements.len(), rows + 2 + a.chunks.len() + 2);
-    }
-
-    #[test]
-    fn cut_keeps_characters_whole_and_counts_quotes() {
-        let pieces = cut("ab’c'd", 2 + 4);
-        assert_eq!(pieces.concat(), "ab’c'd");
-        assert!(pieces.iter().all(|p| literal_len(p) <= 6), "{pieces:?}");
-        assert_eq!(fnv1a(""), "cbf29ce484222325");
-        assert_eq!(fnv1a("a"), "af63dc4c8601ec8c");
-    }
-}
+mod tests;

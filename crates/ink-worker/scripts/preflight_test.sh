@@ -49,8 +49,12 @@ check "the copies hold the synthetic ids" "2 1" \
 version=$(grep -o 'data version [^,]*' "$WORK/seed.txt" | cut -d' ' -f3)
 pieces=$(grep -o '[0-9]* pieces' "$WORK/seed.txt" | cut -d' ' -f1)
 entries=$(grep -o '[0-9]* entries' "$WORK/seed.txt" | cut -d' ' -f1)
+version_2=$(grep -o 'form 2 version [^ ,]*' "$WORK/seed.txt" | cut -d' ' -f4)
+pieces_2=$(grep -o '[0-9]* chunks' "$WORK/seed.txt" | cut -d' ' -f1)
 all_migrations=$(python3 -I -c 'import json, os, sys; print(json.dumps([{"name": n} for n in sorted(os.listdir("migrations")) if n.endswith(".sql")]))')
-good_current="[{\"version\": \"$version\", \"chunks\": $pieces, \"stored\": $pieces, \"entries\": $entries}]"
+# row ENTRIES VERSION_3 CHUNKS_3: the row of the dictionary query.
+row() { echo "[{\"version\": \"$version_2\", \"chunks\": $pieces_2, \"stored\": $pieces_2, \"entries\": $1, \"version_3\": $2, \"chunks_3\": $3, \"stored_3\": $3}]"; }
+good_current=$(row "$entries" "\"$version\"" "$pieces")
 good_secrets='[{"name":"AUTH_MASTER_KEY","type":"secret_text"},{"name":"CONTACT_EMAIL","type":"secret_text"},{"name":"ZEPTOMAIL_SEND_MAIL_TOKEN","type":"secret_text"}]'
 
 run() { # $@ = preflight arguments; output in $WORK/out, status printed
@@ -72,9 +76,10 @@ check "a missing migration" 1 "$(FAKE_MIGRATIONS='[{"name":"0001_dictionary.sql"
 check "it is named with its command" yes "$(has 'MISSING migration 0003_passwordless_auth.sql is not applied: npx wrangler d1 migrations apply DB --env production --remote')"
 check "an old dictionary" 1 "$(FAKE_CURRENT='[{"version":"old","chunks":8,"stored":8,"entries":1356}]' run production)"
 check "it is named" yes "$(has 'MISSING the dictionary is not the current version')"
-short_current="[{\"version\": \"$version\", \"chunks\": $pieces, \"stored\": $pieces, \"entries\": $((entries - 1))}]"
-check "the current version without all its entries" 1 "$(FAKE_CURRENT="$short_current" run production)"
-check "it is named" yes "$(has "$entries entries; D1: $version $pieces $pieces $((entries - 1))")"
+check "the current version without all its entries" 1 "$(FAKE_CURRENT="$(row $((entries - 1)) "\"$version\"" "$pieces")" run production)"
+check "it is named" yes "$(has "D1: $version_2 $pieces_2 $pieces_2 $((entries - 1)) $version $pieces $pieces")"
+check "no row of form 3 (the seed before ticket 22)" 1 "$(FAKE_CURRENT="$(row "$entries" null 0)" run production)"
+check "it is named" yes "$(has "form 3 $version $pieces pieces; D1: $version_2 $pieces_2 $pieces_2 $entries None 0 0")"
 check "no dictionary row" 1 "$(FAKE_CURRENT='[]' run production)"
 check "it is named" yes "$(has 'D1: none')"
 check "missing secrets and a Mailpit secret" 1 "$(FAKE_SECRETS='[{"name":"AUTH_MASTER_KEY","type":"secret_text"},{"name":"MAILPIT_URL","type":"secret_text"}]' run production)"

@@ -8,20 +8,8 @@ use std::sync::OnceLock;
 
 use crate::dictionary::{Dictionary, Domain};
 use crate::pg_ctype::to_lower;
-use crate::synonym::SynonymSets;
 use crate::trigram::Trigram;
 use crate::view::{EntryView, Terms};
-
-/// The three searched fields of an entry, as ranges into [`Parts::trigrams`].
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Fields {
-    /// `headword_kin`.
-    pub(crate) headword: Range<u32>,
-    /// `english_text`: the English terms joined with one space.
-    pub(crate) english: Range<u32>,
-    /// `french_text`: the French terms joined with one space.
-    pub(crate) french: Range<u32>,
-}
 
 /// The strings of one entry, in this order, are strings `first`,
 /// `first + 1` … of [`Parts::bounds`].
@@ -51,7 +39,53 @@ pub(crate) struct Record {
     pub(crate) french: u32,
     pub(crate) has_pronunciation: bool,
     pub(crate) has_synonym: bool,
-    pub(crate) fields: Fields,
+    /// The field numbers of its synonyms in [`Postings`], one for each
+    /// synonym (see `synonym.rs`); empty for most entries.
+    pub(crate) synonyms: Range<u32>,
+}
+
+/// The trigram sets of the searched fields, as an inverted index: for each
+/// trigram, the fields that have it. Field `3 * i` is the headword of the
+/// entry at position `i`, `3 * i + 1` its English terms joined with one
+/// space, `3 * i + 2` its French terms; then one field for each synonym, in
+/// entry order ([`Record::synonyms`]). A search reads only the fields of
+/// the trigrams of its query, not every set.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(crate) struct Postings {
+    /// The different trigrams, sorted.
+    pub(crate) keys: Vec<Trigram>,
+    /// The fields of `keys[t]` are `fields[starts[t]..starts[t + 1]]`.
+    pub(crate) starts: Vec<u32>,
+    /// Field numbers; sorted and unique for each trigram.
+    pub(crate) fields: Vec<u32>,
+    /// The number of trigrams of each field.
+    pub(crate) lengths: Vec<u32>,
+}
+
+impl Postings {
+    /// For each field: how many trigrams of `q` (sorted and unique) it has.
+    pub(crate) fn shared(&self, q: &[Trigram]) -> Vec<u32> {
+        let mut shared = vec![0u32; self.lengths.len()];
+        for t in q {
+            let Ok(k) = self.keys.binary_search(t) else {
+                continue;
+            };
+            let (start, end) = (self.starts.get(k), self.starts.get(k + 1));
+            let range = start.zip(end).map(|(&a, &b)| a as usize..b as usize);
+            let fields = range.and_then(|r| self.fields.get(r)).unwrap_or_default();
+            for &f in fields {
+                if let Some(n) = shared.get_mut(f as usize) {
+                    *n += 1;
+                }
+            }
+        }
+        shared
+    }
+
+    /// The number of trigrams of field `f`.
+    pub(crate) fn len(&self, f: u32) -> usize {
+        self.lengths.get(f as usize).map_or(0, |&n| n as usize)
+    }
 }
 
 /// What an [`Index`] is made of; the writer and the reader of the stored
@@ -66,8 +100,8 @@ pub(crate) struct Parts {
     /// of `text`, and they do not go down.
     pub(crate) bounds: Vec<u32>,
     pub(crate) records: Vec<Record>,
-    /// The trigram sets of all fields of all entries, one after the other.
-    pub(crate) trigrams: Vec<Trigram>,
+    /// The trigrams of every searched field.
+    pub(crate) postings: Postings,
     /// Entry positions in headword order.
     pub(crate) by_headword: Vec<u32>,
     /// Every English and French term, as its string number, in the order of
@@ -116,9 +150,6 @@ pub struct Index {
     /// key of `translate` ("Pare- feu", "Tripod,"), sorted by that key; at
     /// the first `find_terms` or `suggest` (see `find.rs`).
     pub(crate) loose: OnceLock<Vec<(Vec<char>, u32)>>,
-    /// The trigram sets of the synonyms, at the first search (see
-    /// `synonym.rs`).
-    pub(crate) synonym_sets: OnceLock<SynonymSets>,
 }
 
 /// Index positions fit in `u32`: the dictionary has far fewer entries.
@@ -140,7 +171,6 @@ impl Index {
             first_lower: Vec::new(),
             term_order: OnceLock::new(),
             loose: OnceLock::new(),
-            synonym_sets: OnceLock::new(),
         };
         index.first_lower = index
             .entries()
@@ -222,11 +252,5 @@ impl Index {
             .records
             .get(i as usize)
             .map_or(0, |r| r.domain_id)
-    }
-
-    /// The trigram set of one field.
-    pub(crate) fn set(&self, range: &Range<u32>) -> &[Trigram] {
-        let range = range.start as usize..range.end as usize;
-        self.parts.trigrams.get(range).unwrap_or_default()
     }
 }

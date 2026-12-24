@@ -4,9 +4,11 @@
 # A release writes the seed to D1 first and deploys the new Worker some
 # minutes later; in that time the live Worker reads the new data. This
 # script writes the seed of this checkout (`cargo xtask seed`), takes the
-# stored text out of its pieces, and reads it with the ink-core of another
-# git ref (default origin/main, the code of the live Worker): every entry,
-# every Entry ID, and some searches must work.
+# stored text that `dictionary_current` names out of its pieces (the form
+# that the Workers before ticket 22 read; the seed also writes form 3 for
+# the newer ones), and reads it with the ink-core of another git ref
+# (default origin/main, the code of the live Worker): every entry, every
+# Entry ID, and some searches must work.
 #
 # Usage: bash scripts/live-reads-seed.sh [git ref]     (from the repository root)
 # It writes only under target/live-reader (git-ignored) and removes its
@@ -25,15 +27,18 @@ rm -rf "$WORK" && mkdir -p "$WORK"
 
 cargo xtask seed --out "$WORK/seed.sql"
 
-# The pieces in their order, with each '' of a SQL literal as one '.
+# The pieces of the version of `dictionary_current`, in their order, with
+# each '' of a SQL literal as one '.
 python3 -I - "$WORK/seed.sql" "$WORK/stored.txt" <<'PY'
 import re, sys
 sql = open(sys.argv[1], encoding="utf-8").read()
-piece = re.compile(r"^INSERT INTO dictionary_chunks \(version, seq, body\) VALUES \('[0-9a-f]+', (\d+), '((?:[^']|'')*)'\)", re.M)
-pieces = sorted((int(m.group(1)), m.group(2).replace("''", "'")) for m in piece.finditer(sql))
+current = re.search(r"^INSERT INTO dictionary_current \(id, version, chunks, bytes\) VALUES \(1, '([0-9a-f]+)'", sql, re.M)
+assert current, "the seed names no current version"
+piece = re.compile(r"^INSERT INTO dictionary_chunks \(version, seq, body\) VALUES \('([0-9a-f]+)', (\d+), '((?:[^']|'')*)'\)", re.M)
+pieces = sorted((int(m.group(2)), m.group(3).replace("''", "'")) for m in piece.finditer(sql) if m.group(1) == current.group(1))
 assert pieces and [n for n, _ in pieces] == list(range(len(pieces))), "the pieces are not 0, 1, 2 …"
 open(sys.argv[2], "w", encoding="utf-8").write("".join(body for _, body in pieces))
-print(f"{len(pieces)} pieces")
+print(f"version {current.group(1)}: {len(pieces)} pieces")
 PY
 
 ENTRIES=$(python3 -I -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' data/dictionary.json)

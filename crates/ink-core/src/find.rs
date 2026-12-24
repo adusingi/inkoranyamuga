@@ -110,8 +110,11 @@ impl Index {
                 .term_order()
                 .iter()
                 .filter_map(|&k| {
+                    // The key first: about 70 of 4,600 terms have one, and
+                    // the rank needs a search of the entry.
+                    let key = loose_key(self.string(k))?;
                     let rank = self.rank.get(self.entry_of(k) as usize).copied();
-                    loose_key(self.string(k)).map(|key| (key, rank.unwrap_or(u32::MAX), k))
+                    Some((key, rank.unwrap_or(u32::MAX), k))
                 })
                 .collect();
             out.sort_unstable();

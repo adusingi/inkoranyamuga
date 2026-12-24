@@ -1,8 +1,8 @@
 ---
 type: Runbook
 title: RUNBOOK — the Worker on Cloudflare (preview and production)
-description: The environments of the Rust Worker, and the steps in order to make the workers.dev preview and production from nothing, each with the command, the check and the way back; CPU time, the comparison of two deployments, the smoke test, a new D1 migration on a deployed Worker, and the way back of a whole environment.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T23:09:51+09:00" }
+description: The environments of the Rust Worker, and the steps in order to make the workers.dev preview and production from nothing, each with the command, the check and the way back; CPU time, the comparison of two deployments, the smoke test, a new D1 migration on a deployed Worker, new dictionary data, the release of stored form 3, and the way back of a whole environment.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-24T19:23:21+09:00" }
 ---
 
 # RUNBOOK — the Worker on Cloudflare
@@ -312,7 +312,7 @@ of this checkout with the `ink-core` of the live code (default
 the seed; if it fails, the stored form changed and the release needs
 another order.
 
-- **Check:** preflight names the dictionary row as current, with the
+- **Check:** preflight names the dictionary rows as current, with the
   number of entries of the data; the home page shows that number.
 - **In the minutes between:** the Worker of before shows the new entries
   and headwords; its search does not yet compare the synonyms by
@@ -321,6 +321,43 @@ another order.
   reads the new data). To bring back the old data, check out the old
   commit and seed again: the seed deletes the entries that are not in
   its file.
+
+## Stored form 3 (ticket 22, once for each environment)
+
+The Worker of ticket 22 reads the index in stored form 3
+(`ink-index/3|`), through the row `form = 3` of the new table
+`dictionary_forms` (`migrations/0007_dictionary_forms.sql`). The Workers
+before it read only form 2, through `dictionary_current`. Since ticket 22
+the seed writes **both forms of the same data**: the form 2 statements
+are the ones of before, byte for byte, so the live Worker keeps reading
+what it reads now. **Migrate, seed, then deploy**:
+
+```bash
+bash scripts/live-reads-seed.sh origin/main    # from the repository root; no Cloudflare call
+npx wrangler d1 migrations apply DB --env <env> --remote          # 0007: one new, empty table
+(cd ../.. && cargo xtask seed)
+npx wrangler d1 execute DB --env <env> --remote --file ../../target/seed/dictionary.sql
+bash scripts/preflight.sh <env>    # names both rows: form 2 and form 3
+npx wrangler deploy --env <env> --var "PUBLIC_ORIGIN:$PUBLIC_ORIGIN"   # production: without --var
+bash scripts/smoke.sh "$PUBLIC_ORIGIN"
+```
+
+- **Check:** preflight says "the dictionary rows are version … and its
+  form 2 …"; the seed report names both versions ("data version" is form
+  3, "form 2 version … in … chunks"). On data that D1 already has, the
+  seed writes about 10 rows: the pieces of form 3 and its row.
+- **Between the steps:** the migration only adds a table, and the seed
+  changes no row that the live Worker reads, so the site works the same
+  until the deploy.
+- **The wrong order:** a Worker of ticket 22 on a D1 without the row of
+  form 3 (no migration or no new seed) answers every dictionary request
+  with the generic error 500 (log: "no dictionary version is current").
+  Preflight stops the deploy before that. Fix: migrate and seed at once;
+  no new deploy is needed.
+- **Way back:** `npx wrangler rollback --env <env>` is safe at every step:
+  the Worker of before reads form 2, which the seed keeps.
+  A later ticket can stop writing form 2, when no rollback to a Worker
+  before ticket 22 is wanted any more.
 
 ## Way back of a whole environment
 

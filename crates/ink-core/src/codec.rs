@@ -4,7 +4,8 @@
 //! - a **varint**: 5 bits in each character, high bits first; the value
 //!   32 in a character means "more characters follow". 0 to 31 take one
 //!   character, below 1,024 two, below 32,768 three.
-//! - a **trigram**: 24 bits in exactly 4 characters, high bits first.
+//! - a **trigram**: 24 bits in exactly 4 characters, high bits first
+//!   (stored form 2 only; form 3 writes trigrams as varints).
 
 use crate::trigram::Trigram;
 
@@ -38,6 +39,20 @@ pub(crate) fn push_varint(out: &mut String, n: u64) {
         let more = if g > 0 { MORE } else { 0 };
         out.push(char::from(DIGITS[usize::from(group | more)]));
     }
+}
+
+/// Writes the low `6 * width` bits of `n` as `width` digits, high bits
+/// first.
+pub(crate) fn push_fixed(out: &mut String, n: u64, width: u32) {
+    for k in (0..width).rev() {
+        out.push(char::from(DIGITS[(n >> (6 * k) & 63) as usize]));
+    }
+}
+
+/// The value of one digit; above 63 for a byte that is not a digit.
+#[inline]
+pub(crate) fn digit(byte: u8) -> u8 {
+    VALUES[usize::from(byte)]
 }
 
 /// Writes `t` (24 bits) as 4 digits.
@@ -74,7 +89,21 @@ impl<'a> Varints<'a> {
     }
 
     /// The next number.
+    #[inline]
     pub(crate) fn next(&mut self) -> Result<u64, VarintError> {
+        // Most numbers have one digit: a digit without the flag.
+        if let Some(&byte) = self.bytes.get(self.at) {
+            let digit = VALUES[usize::from(byte)];
+            if digit < MORE {
+                self.at += 1;
+                return Ok(u64::from(digit));
+            }
+        }
+        self.next_long()
+    }
+
+    /// The next number, digit by digit.
+    fn next_long(&mut self) -> Result<u64, VarintError> {
         let mut n = 0u64;
         let mut first = true;
         loop {
@@ -97,28 +126,29 @@ impl<'a> Varints<'a> {
         }
     }
 
+    /// The next single digit (0 to 63), not a varint.
+    pub(crate) fn next_digit(&mut self) -> Option<u8> {
+        let value = VALUES[usize::from(*self.bytes.get(self.at)?)];
+        (value != NOT_A_DIGIT).then(|| {
+            self.at += 1;
+            value
+        })
+    }
+
+    /// The position of the next byte.
+    pub(crate) fn position(&self) -> usize {
+        self.at
+    }
+
+    /// Skips `n` bytes that the caller read.
+    pub(crate) fn skip(&mut self, n: usize) {
+        self.at = self.at.saturating_add(n).min(self.bytes.len());
+    }
+
     /// True when every number was read.
     pub(crate) fn is_done(&self) -> bool {
         self.at == self.bytes.len()
     }
-}
-
-/// The trigrams of a text of 4-digit groups; `None` when the length is not
-/// a multiple of 4 or a byte is not a digit.
-pub(crate) fn decode_trigrams(text: &str) -> Option<Vec<Trigram>> {
-    let (quads, rest) = text.as_bytes().as_chunks::<4>();
-    if !rest.is_empty() {
-        return None;
-    }
-    let mut out = Vec::with_capacity(quads.len());
-    let mut bad = 0u8;
-    for quad in quads {
-        let [a, b, c, d] = quad.map(|byte| VALUES[usize::from(byte)]);
-        bad |= a | b | c | d;
-        out.push(u32::from(a) << 18 | u32::from(b) << 12 | u32::from(c) << 6 | u32::from(d));
-    }
-    // A digit is below 64; `NOT_A_DIGIT` sets the two high bits.
-    (bad < 64).then_some(out)
 }
 
 #[cfg(test)]
@@ -177,17 +207,12 @@ mod tests {
     }
 
     #[test]
-    fn trigrams_round_trip() {
+    fn a_trigram_is_four_digits() {
         let mut text = String::new();
         for t in [0, 0x20_2061, 0xFF_FFFF] {
             push_trigram(&mut text, t);
         }
-        assert_eq!(&text[4..8], "ICBh");
-        assert_eq!(decode_trigrams(&text), Some(vec![0, 0x20_2061, 0xFF_FFFF]));
-        assert_eq!(decode_trigrams(""), Some(vec![]));
-        for wrong in ["AAA", "AAA=", "AAAAAAA", "AAAé"] {
-            assert_eq!(decode_trigrams(wrong), None, "{wrong}");
-        }
+        assert_eq!(text, "AAAAICBh////");
     }
 
     #[test]
