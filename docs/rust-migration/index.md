@@ -29,6 +29,7 @@ description: Map, tickets and log for the move of Inkoranyamuga to Rust on Cloud
 * [17 — Complete definitions](tickets/17-cut-definitions.md) - About 80 definitions that stop at a page end, or run into the next entry, become the full text of the book.
 * [18 — Every entry of the book, with its main term](tickets/18-complete-dictionary.md) - The entries that the old parser lost, and the main term of the book as the headword.
 * [19 — The guide lets the agent do the work](tickets/19-agent-does-it.md) - A prototype: one line to paste, the agent connects the dictionary, and example use cases.
+* [20 — The guide starts from the job, for people who localise software](tickets/20-guide-for-localisation.md) - Version B of the prototype, `setup.md` for the agent, and an address for each job.
 
 ## Reviews
 
