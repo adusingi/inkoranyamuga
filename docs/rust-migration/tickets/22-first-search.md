@@ -3,9 +3,9 @@ type: Ticket
 title: "22 — A faster first search"
 description: The first search of a new isolate needs 33 to 81 ms of CPU on Cloudflare since the dictionary has 1,624 entries; find where the time goes and make it less.
 x-wayfinder-type: task
-x-wayfinder-status: claimed
+x-wayfinder-status: resolved
 x-wayfinder-blocked-by: ["21"]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T20:24:05+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T21:22:04+09:00" }
 ---
 
 # 22 — A faster first search
@@ -26,7 +26,7 @@ in 6,328 requests until 2026-12-24). Ticket 09 made the first load faster and ha
 - [x] The parts of a first search with their time, before and after
 - [x] The CPU of a first search on the preview, at least five new isolates for each kind of request, before and after
 - [x] The same answers; the live Worker reads the new seed, or a safe order of the release
-- [ ] All checks pass; preview; live after a yes of the owner
+- [x] All checks pass; preview; live after a yes of the owner (2026-12-24 21:15, version 515d50af)
 
 ## Outcome
 

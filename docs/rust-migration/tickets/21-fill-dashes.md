@@ -3,9 +3,9 @@ type: Ticket
 title: "21 — Main terms without the fill dashes of the book"
 description: Five main terms have the fill dashes of the book; the dictionary shows the term without them, as the pronunciation of the book does.
 x-wayfinder-type: task
-x-wayfinder-status: claimed
+x-wayfinder-status: resolved
 x-wayfinder-blocked-by: ["18"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-24T18:10:32+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T21:22:04+09:00" }
 ---
 
 # 21 — Main terms without the fill dashes of the book
@@ -31,7 +31,7 @@ end.
 - [x] No other field and no Entry ID changes; a normal hyphen inside a word stays
 - [x] A search for the old text, copied with its dashes, still finds the entry
 - [x] The order of the letters and the sitemap are right; the live Worker reads the new seed
-- [ ] All checks pass; preview; live after a yes of the owner
+- [x] All checks pass; preview; live after a yes of the owner (2026-12-24 21:15, version 515d50af)
 
 ## Outcome
 
