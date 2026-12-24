@@ -4,7 +4,7 @@
 //! pages quote are on the account pages.
 
 use super::cut::shown_in;
-use super::{Guide, PAGES, guide_page};
+use super::{Guide, Part, guide_page, part};
 use crate::pages::answers::{self, As};
 use crate::pages::{PageRequest, test_shared};
 
@@ -103,7 +103,7 @@ fn real(command: &str) -> Option<String> {
 #[test]
 fn every_json_answer_is_the_answer_of_its_command() {
     let mut checked = 0;
-    for e in PAGES {
+    for e in part(Part::Own) {
         let html = body(e.page, e.href);
         let (commands, shown) = boxes(&html);
         assert!(!commands.is_empty() || !shown.is_empty(), "{}", e.href);
@@ -127,7 +127,7 @@ fn every_json_answer_is_the_answer_of_its_command() {
 
 #[test]
 fn every_page_has_its_title_its_menu_and_one_active_link() {
-    for (i, e) in PAGES.iter().enumerate() {
+    for (i, e) in part(Part::Own).enumerate() {
         let html = body(e.page, e.href);
         assert!(html.contains(&format!("<title>{} — Inkoranyamuga guide</title>", e.title)));
         assert!(html.contains(&format!("<h1 class=\"doc-title\">{}</h1>", e.title)));

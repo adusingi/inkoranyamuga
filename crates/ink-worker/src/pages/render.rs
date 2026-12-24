@@ -107,6 +107,9 @@ pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Rc<Index>>) -> 
     if let Page::Guide(guide) = page {
         return super::guide::guide_page(*guide, req);
     }
+    if *page == Page::Setup {
+        return super::guide::setup::reply(origin);
+    }
     let index = match (page.needs_index(), index) {
         (true, None) => return error_page(500, origin, req.path),
         (_, index) => index,
@@ -199,6 +202,7 @@ pub fn render(page: &Page, req: &PageRequest<'_>, index: Option<&Rc<Index>>) -> 
             )
         }
         Page::Guide(guide) => super::guide::guide_page(*guide, req),
+        Page::Setup => super::guide::setup::reply(origin),
         Page::Doc(doc) => doc_page(*doc, req, shared),
         Page::Sitemap => reply(
             200,

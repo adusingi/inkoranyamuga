@@ -8,7 +8,8 @@
 //! | `/entry/{id}` | one entry |
 //! | `/about` | a text page |
 //! | `/contact`, `/entry/{id}/suggest`, `/get-api-key` | forms of the account handler ([`crate::account`]) |
-//! | `/guide`, `/guide/{page}` | the guide ([`guide::PAGES`]) |
+//! | `/guide`, `/guide/{page}`, `/guide/jobs/{job}` | the guide ([`guide::PAGES`]) |
+//! | `/setup.md` | the text that a coding agent follows ([`guide::setup`]) |
 //! | `/api-docs`, `/api-docs/reference/{page}` | the API pages |
 //! | `/sitemap.xml`, `/robots.txt` | for search engines |
 //! | any other path outside `/api/` and the agent surface | the 404 page |
@@ -65,6 +66,8 @@ pub enum Page {
     About,
     /// A page of the guide.
     Guide(guide::Guide),
+    /// `/setup.md`.
+    Setup,
     /// An API page.
     Doc(docs::Doc),
     /// `/sitemap.xml`.
@@ -82,7 +85,7 @@ impl Page {
     pub fn needs_index(&self) -> bool {
         !matches!(
             self,
-            Self::Robots | Self::NotFound | Self::MethodNotAllowed | Self::Guide(_)
+            Self::Robots | Self::NotFound | Self::MethodNotAllowed | Self::Guide(_) | Self::Setup
         )
     }
 }
@@ -133,6 +136,7 @@ pub fn route(method: &str, path: &str, query: &str) -> Option<Page> {
         "/about" => Page::About,
         "/sitemap.xml" => Page::Sitemap,
         "/robots.txt" => Page::Robots,
+        guide::setup::PATH => Page::Setup,
         path => {
             if let Some(page) = guide::guide_of(path) {
                 Page::Guide(page)
@@ -253,8 +257,14 @@ mod tests {
         assert!(matches!(route("GET", "/api-docs", ""), Some(Page::Doc(_))));
         assert_eq!(
             route("GET", "/guide", ""),
+            Some(Page::Guide(guide::Guide::Translate))
+        );
+        assert_eq!(
+            route("GET", "/guide/start", ""),
             Some(Page::Guide(guide::Guide::Start))
         );
+        assert_eq!(route("HEAD", "/setup.md", ""), Some(Page::Setup));
+        assert!(!Page::Setup.needs_index());
         assert!(!Page::Robots.needs_index() && Page::About.needs_index());
     }
 }

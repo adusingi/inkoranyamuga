@@ -33,3 +33,10 @@
 <pre class="answer" data-answer="{{ shown.kind.attr() }}" data-for="{{ b.id }}" tabindex="0"><code>{% for (pad, line) in shown.lines() %}<span class="answer-line"><span class="answer-pad">{{ pad }}</span><span>{{ line }}</span></span>{% endfor %}</code></pre>
 {% endif -%}
 {% endmacro %}
+
+{# The jobs as links, the shown one marked. #}
+{% macro job_links(jobs) %}<ul class="job-list">
+{% for j in jobs -%}
+<li><a href="{{ j.href }}" class="job-link{% if j.active %} is-on{% endif %}"{% if j.active %} aria-current="page"{% endif %}>{{ j.title }}</a></li>
+{% endfor -%}
+</ul>{% endmacro %}

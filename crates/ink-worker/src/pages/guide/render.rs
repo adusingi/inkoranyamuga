@@ -7,6 +7,7 @@ use super::api_key::{ApiKey, api_key};
 use super::check::{Check, check};
 use super::connect::{Connect, connect};
 use super::explain::{Explain, explain};
+use super::job_page::{JobView, job_view};
 use super::rest_api::{RestApi, rest_api};
 use super::source::Source;
 use super::start::{Start, start};
@@ -29,6 +30,8 @@ pub struct GuideCtx {
     pub back: Option<&'static Entry>,
     /// The page after.
     pub next: Option<&'static Entry>,
+    /// The first job, where the jobs are.
+    pub jobs: &'static Entry,
 }
 
 macro_rules! guide_template {
@@ -52,6 +55,14 @@ guide_template!(CheckPage, "guide/check.html", Check);
 guide_template!(ExplainPage, "guide/explain.html", Explain);
 guide_template!(SuggestPage, "guide/suggest.html", Suggest);
 
+/// `templates/guide/job.html`: a job page.
+#[derive(Template)]
+#[template(path = "guide/job.html")]
+pub struct JobPage {
+    pub layout: Layout,
+    pub p: JobView,
+}
+
 /// The frame data of `page`.
 fn frame(page: Guide) -> GuideCtx {
     let menu = menu(page);
@@ -61,6 +72,7 @@ fn frame(page: Guide) -> GuideCtx {
         page: entry(page),
         back: back(page),
         next: next(page),
+        jobs: &super::PAGES[0],
     }
 }
 
@@ -75,16 +87,31 @@ pub(super) fn guide_page_with(page: Guide, req: &PageRequest<'_>, src: &Source<'
     let origin = req.origin;
     let e = entry(page);
     let layout = || {
-        Layout::new(
-            format!("{} — Inkoranyamuga guide", e.title),
-            e.lead,
-            origin,
-            e.href,
-        )
+        let title = match e.head {
+            Some(head) => format!("{head} — Inkoranyamuga"),
+            None => format!("{} — Inkoranyamuga guide", e.title),
+        };
+        Layout::new(title, e.lead, origin, e.href)
     };
+    if let Some(p) = job_view(page, origin, src) {
+        return page_html(
+            &JobPage {
+                layout: layout(),
+                p,
+            },
+            origin,
+        );
+    }
     let g = || frame(page);
     match page {
-        Guide::Start => page_html(
+        Guide::Start
+        | Guide::Translate
+        | Guide::CheckFile
+        | Guide::Find
+        | Guide::WordList
+        | Guide::Ci
+        | Guide::Field
+        | Guide::Class => page_html(
             &StartPage {
                 layout: layout(),
                 g: g(),

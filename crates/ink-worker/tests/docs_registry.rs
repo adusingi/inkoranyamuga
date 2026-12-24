@@ -141,7 +141,7 @@ fn every_api_page_names_only_paths_and_parameters_of_the_registry() {
         .filter(|path| path.starts_with("/api-docs") || path.starts_with("/guide"))
         .map(str::to_owned)
         .collect();
-    assert_eq!(paths.len(), 22, "{paths:?}");
+    assert_eq!(paths.len(), 29, "{paths:?}");
     paths.extend(["/", "/about", "/get-api-key"].map(str::to_owned));
     let found: Vec<String> = paths
         .iter()
