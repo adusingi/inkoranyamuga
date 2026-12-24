@@ -4,11 +4,12 @@
 # A release writes the seed to D1 first and deploys the new Worker some
 # minutes later; in that time the live Worker reads the new data. This
 # script writes the seed of this checkout (`cargo xtask seed`), takes the
-# stored text that `dictionary_current` names out of its pieces (the form
-# that the Workers before ticket 22 read; the seed also writes form 3 for
-# the newer ones), and reads it with the ink-core of another git ref
-# (default origin/main, the code of the live Worker): every entry, every
-# Entry ID, and some searches must work.
+# stored text out of its pieces, and reads it with the ink-core of another
+# git ref (default origin/main, the code of the live Worker): every entry,
+# every Entry ID, and some searches must work. The seed has two stored
+# forms (ticket 22); the script takes the one that the Worker of that ref
+# asks D1 for: its row of `dictionary_forms`, or `dictionary_current`
+# (form 2) for a Worker before ticket 22.
 #
 # Usage: bash scripts/live-reads-seed.sh [git ref]     (from the repository root)
 # It writes only under target/live-reader (git-ignored) and removes its
@@ -27,18 +28,23 @@ rm -rf "$WORK" && mkdir -p "$WORK"
 
 cargo xtask seed --out "$WORK/seed.sql"
 
-# The pieces of the version of `dictionary_current`, in their order, with
-# each '' of a SQL literal as one '.
-python3 -I - "$WORK/seed.sql" "$WORK/stored.txt" <<'PY'
+# The pieces of the version that the Worker of the ref reads, in their
+# order, with each '' of a SQL literal as one '.
+git show "$REF:crates/ink-worker/src/chunks.rs" > "$WORK/chunks.rs"
+python3 -I - "$WORK/seed.sql" "$WORK/stored.txt" "$WORK/chunks.rs" <<'PY'
 import re, sys
 sql = open(sys.argv[1], encoding="utf-8").read()
-current = re.search(r"^INSERT INTO dictionary_current \(id, version, chunks, bytes\) VALUES \(1, '([0-9a-f]+)'", sql, re.M)
-assert current, "the seed names no current version"
+reader = open(sys.argv[3], encoding="utf-8").read()
+form = re.search(r"WHERE f\.form = (\d+) ", reader)
+assert form or "FROM dictionary_current d JOIN" in reader, "the statement of the Worker of the ref is not known"
+table, key = ("dictionary_forms", form.group(1)) if form else ("dictionary_current", "1")
+current = re.search(rf"^INSERT INTO {table} \(\w+, version, chunks, bytes\) VALUES \({key}, '([0-9a-f]+)'", sql, re.M)
+assert current, f"the seed has no row {key} of {table}, which the Worker of the ref reads"
 piece = re.compile(r"^INSERT INTO dictionary_chunks \(version, seq, body\) VALUES \('([0-9a-f]+)', (\d+), '((?:[^']|'')*)'\)", re.M)
 pieces = sorted((int(m.group(2)), m.group(3).replace("''", "'")) for m in piece.finditer(sql) if m.group(1) == current.group(1))
 assert pieces and [n for n, _ in pieces] == list(range(len(pieces))), "the pieces are not 0, 1, 2 …"
 open(sys.argv[2], "w", encoding="utf-8").write("".join(body for _, body in pieces))
-print(f"version {current.group(1)}: {len(pieces)} pieces")
+print(f"{table}: version {current.group(1)}, {len(pieces)} pieces")
 PY
 
 ENTRIES=$(python3 -I -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' data/dictionary.json)
