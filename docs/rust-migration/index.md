@@ -30,6 +30,8 @@ description: Map, tickets and log for the move of Inkoranyamuga to Rust on Cloud
 * [18 — Every entry of the book, with its main term](tickets/18-complete-dictionary.md) - The entries that the old parser lost, and the main term of the book as the headword.
 * [19 — The guide lets the agent do the work](tickets/19-agent-does-it.md) - A prototype: one line to paste, the agent connects the dictionary, and example use cases.
 * [20 — The guide starts from the job, for people who localise software](tickets/20-guide-for-localisation.md) - Version B of the prototype, `setup.md` for the agent, and an address for each job.
+* [21 — Main terms without the fill dashes of the book](tickets/21-fill-dashes.md) - Five main terms have the fill dashes of the book; the dictionary shows the term without them, as the pronunciation of the book does.
+* [22 — A faster first search](tickets/22-first-search.md) - Where the CPU time of a first search goes, and less of it.
 
 ## Reviews
 
