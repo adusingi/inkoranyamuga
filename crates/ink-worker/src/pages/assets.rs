@@ -58,6 +58,7 @@ assets! {
     CSS_CODE = "assets/css/code.css";
     CSS_ACCOUNT = "assets/css/account.css";
     CSS_GUIDE = "assets/css/guide.css";
+    CSS_JOBS = "assets/css/jobs.css";
     JS_START = "assets/js/start.js";
     JS_UI = "assets/js/ui.js";
     JS_SEARCH = "assets/js/search.js";
@@ -69,7 +70,7 @@ assets! {
 }
 
 /// The style sheets of every page, in order.
-pub const STYLES: [Asset; 11] = [
+pub const STYLES: [Asset; 12] = [
     CSS_TOKENS,
     CSS_BASE,
     CSS_CHROME,
@@ -81,6 +82,7 @@ pub const STYLES: [Asset; 11] = [
     CSS_CODE,
     CSS_ACCOUNT,
     CSS_GUIDE,
+    CSS_JOBS,
 ];
 
 #[cfg(test)]
