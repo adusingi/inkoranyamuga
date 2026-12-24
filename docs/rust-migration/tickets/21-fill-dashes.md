@@ -5,7 +5,7 @@ description: Five main terms have the fill dashes of the book; the dictionary sh
 x-wayfinder-type: task
 x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["18"]
-generated: { by: "claude-code/claude-opus-5-5", at: "TIME" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-24T18:10:32+09:00" }
 ---
 
 # 21 — Main terms without the fill dashes of the book
@@ -84,7 +84,10 @@ of `rcha-it-001407` in the answer to "network". `crates/ink-core/tests/golden/di
 The note of ticket 18, `pipeline/README.md` and `crates/ink-core/README.md` name the rule.
 
 **Checks.** Pipeline tests: 62 OK. `check_entries.py` and `check_definitions.py`: 0 problems. The gate (ports
-8871/9371): RESULTS.
+8871/9371): every line 0 (size, fmt, clippy for the host and wasm32, audit, deny, actionlint, lint, config, scripts,
+336 tests, e2e 74 checks, agent 101 + 25 A2A + 121 guide checks, browser 145 + 95 checks, dry runs of both deploys).
+Wasm 1,997,847 B (gzip 690,520). The first run of the gate found one clippy fault in the new test; it is fixed.
+`bash scripts/live-reads-seed.sh origin/main`: OK.
 
 **Not sure.**
 
