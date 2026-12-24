@@ -2,7 +2,7 @@
 type: Spec
 title: PRD — Inkoranyamuga Online Dictionary
 description: Product requirements for the searchable Kinyarwanda IT terminology dictionary and its REST API.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-23T23:09:51+09:00" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-24T16:10:51+09:00" }
 ---
 
 # PRD.md — Inkoranyamuga Online Dictionary
@@ -122,7 +122,9 @@ A publicly accessible trilingual search interface backed by a REST API and agent
 - The older routes `/api/terms`, `/api/terms/[id]` and `/api/domains` stay and need a key
 
 ### Guide
-- Numbered pages under `/guide`, in simple English: Start, Get an API key, Use the REST API, Connect your agent, Check a translation, Explain a concept, Suggest terms while a person types
+- `/guide` starts from the job of a person who localises software into Kinyarwanda (ticket 20). Seven jobs, each at its own address (`/guide`, then `/guide/jobs/<name>`): translate the texts of an app, check a translation file, find a term, make a word list for a team, add a term check to CI, suggest terms in a text field, explain a concept to a class. Each job has one line to paste into a coding agent, what the agent does, sends and changes, and a real answer of the tools
+- `/setup.md` is the text that the agent follows (`text/markdown`): it shows a list and changes nothing before a yes, says which texts go to the site (the site does not save them), and proves the connection with "password"
+- "Do it yourself": numbered pages, in simple English: Start (`/guide/start`), Get an API key, Use the REST API, Connect your agent, Check a translation, Explain a concept, Suggest terms while a person types
 - Each step: what to do, a box with "Copy", and "You see:" with the real answer, made by the code of the tools; a test runs every command against a local Worker
 - Agent pages: sentences to give to the agent, then the tool call behind them
 - Page 7: a web page with a list of suggestions that a reader can run, without a key; a key stays on the reader's own server

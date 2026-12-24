@@ -9,12 +9,15 @@ import { BASE, launch, openPage } from './helpers.mjs';
 
 let browser;
 // Every page of the guide, from the sitemap: a new page is tested too.
+// OWN: the pages of "Do it yourself" (the jobs: guide-jobs.test.mjs).
 let PAGES = [];
+let OWN = [];
 before(async () => {
   browser = await launch();
   const context = await browser.newContext({ ignoreHTTPSErrors: true });
   const sitemap = await (await context.request.get(`${BASE}/sitemap.xml`)).text();
   PAGES = [...sitemap.matchAll(/<loc>[^<]*?(\/guide(?:\/[^<]*)?)<\/loc>/g)].map((m) => m[1]);
+  OWN = PAGES.filter((p) => p !== '/guide' && !p.startsWith('/guide/jobs/'));
   await context.close();
 });
 after(async () => { await browser.close(); });
@@ -36,7 +39,8 @@ test('the menu numbers the pages, marks the shown one, and Next and Back follow 
   const links = page.locator('.sidebar .guide-menu-link');
   assert.deepEqual(await links.allInnerTexts(), TITLES.map((t, i) => `${i + 1}\n${t}`));
   const hrefs = await links.evaluateAll((all) => all.map((a) => a.getAttribute('href')));
-  assert.deepEqual(hrefs, PAGES, 'the menu and the sitemap list the pages in one order');
+  assert.deepEqual(hrefs, OWN, 'the menu and the sitemap list the pages in one order');
+  assert.equal(await page.locator('.sidebar .guide-jobs-link').getAttribute('href'), '/guide');
   assert.equal(await page.locator('.sidebar [aria-current="page"]').innerText(), '3\nUse the REST API');
   const header = await page.locator('.header-nav .nav-link').allInnerTexts();
   assert.equal(header[0], 'Guide', 'Guide comes first in the header');
@@ -52,10 +56,11 @@ test('the menu numbers the pages, marks the shown one, and Next and Back follow 
 });
 
 test('the first page has no Back, the last has no Next', async () => {
-  assert.ok(PAGES.length >= 7, `the sitemap has ${PAGES.length} guide pages`);
-  const { page, context } = await open(PAGES[0]);
+  assert.ok(OWN.length >= 7, `the sitemap has ${OWN.length} pages to do it yourself`);
+  assert.equal(OWN[0], '/guide/start');
+  const { page, context } = await open(OWN[0]);
   assert.equal(await page.locator('.guide-pager .back-link').count(), 0);
-  await page.goto(`${BASE}${PAGES[PAGES.length - 1]}`);
+  await page.goto(`${BASE}${OWN[OWN.length - 1]}`);
   assert.equal(await page.locator('.next-card').count(), 0);
   await context.close();
 });
@@ -116,7 +121,7 @@ test('a line of text has fewer than 80 characters', async () => {
     const { page, context } = await open(path, { size: 'normal' });
     const longest = await page.evaluate(() => {
       let most = 0;
-      for (const p of document.querySelectorAll('.guide p, .guide li')) {
+      for (const p of document.querySelectorAll('.guide p, .guide li, .jobs-page p, .jobs-page li')) {
         const range = document.createRange();
         const lines = new Map();
         const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);

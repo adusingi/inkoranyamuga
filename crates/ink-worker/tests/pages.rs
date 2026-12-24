@@ -11,7 +11,7 @@ use ink_worker::pages::{CSP, terms_count};
 use page_host::{ORIGIN, get, get_with, header, index};
 
 /// Every page of the site, with one entry and one search.
-const PAGES: [&str; 31] = [
+const PAGES: [&str; 38] = [
     "/",
     "/?q=mudasobwa",
     "/?letter=K&page=2",
@@ -23,6 +23,13 @@ const PAGES: [&str; 31] = [
     "/entry/rcha-it-001190/suggest",
     "/get-api-key",
     "/guide",
+    "/guide/jobs/check-a-translation-file",
+    "/guide/jobs/find-a-term",
+    "/guide/jobs/make-a-word-list",
+    "/guide/jobs/check-terms-in-ci",
+    "/guide/jobs/suggest-terms-in-a-text-field",
+    "/guide/jobs/explain-a-concept-to-a-class",
+    "/guide/start",
     "/guide/api-key",
     "/guide/rest-api",
     "/guide/connect-an-agent",

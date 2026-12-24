@@ -1,0 +1,100 @@
+{# A job of the guide (src/pages/guide/job_page.rs): the jobs as links, the
+   chosen job beside its real answer, then the list of the agent and "Do it
+   yourself". A job is a link, so the page works without JavaScript. On a
+   narrow page the jobs are one fold, so that the chosen job is in view.
+   data-run, data-box, data-tool, data-args and data-id are read by
+   scripts/e2e_guide.py. #}
+{% extends "base.html" %}
+{% import "guide/macros.html" as k %}
+{% block main %}
+<div class="jobs-page">
+  <header class="jobs-head">
+    <h1 class="jobs-title">What do you want to do with Kinyarwanda IT terms?</h1>
+    <p class="jobs-lead">Localisation makes software ready for a language: you translate its texts, and you adapt its dates, numbers and plurals. This dictionary gives the official Kinyarwanda IT terms for that work.</p>
+    <p class="jobs-lead">Choose a job. You get one line for your coding agent. The agent connects the dictionary, then does the job with you.</p>
+  </header>
+
+  <nav class="jobs-nav" aria-label="Jobs">{% call k::job_links(p.jobs) %}{% endcall %}</nav>
+  <details class="jobs-fold">
+    <summary><span class="fold-label">Job</span><span class="fold-title">{{ p.page.title }}</span></summary>
+    <nav aria-label="Jobs (mobile)">{% call k::job_links(p.jobs) %}{% endcall %}</nav>
+  </details>
+
+  <section class="job-panel" aria-labelledby="job-title">
+    <div class="job-do">
+      <h2 class="job-h2" id="job-title">{{ p.page.title }}</h2>
+      <p class="job-who">{{ p.job.who }}</p>
+      {% if p.search -%}
+      <p class="job-step">Search the dictionary:</p>
+      <form action="/" method="get" role="search" class="job-search">
+        <label for="job-q" class="visually-hidden">A word in English, French or Kinyarwanda</label>
+        <input id="job-q" type="search" name="q" class="job-search-input" placeholder="password" autocomplete="off" spellcheck="false">
+        <button type="submit" class="job-search-button">Search</button>
+      </form>
+      {% endif -%}
+      <p class="job-step">{% if p.search %}Or paste this{% else %}Paste this{% endif %} line into Claude Code, Codex or another coding agent:</p>
+      <div class="job-line">
+        <p class="job-line-text" data-run="setup" data-box="line">{{ p.line }}</p>
+        <button type="button" class="job-copy code-copy" data-copy-text="{{ p.line }}" data-copy-done="Copied">Copy</button>
+      </div>
+      <p class="job-note">Nothing changes before you say yes. <a href="{{ p.setup_href }}" class="text-link">Read what your agent follows.</a></p>
+
+      <h3 class="job-h3">Your agent will</h3>
+      <ol class="job-does">
+        {% for d in p.does -%}
+        <li>{{ d }}</li>
+        {% endfor -%}
+      </ol>
+      <ul class="job-facts">
+        <li><strong class="strong">It calls:</strong> {% for t in p.job.tools %}<code class="inline-code">{{ t }}</code>{% if !loop.last %} and {% endif %}{% endfor %}{% if let Some(route) = p.route %} through the REST API, <code class="inline-code">{{ route }}</code>{% endif %}.</li>
+        <li><strong class="strong">It sends to the site:</strong> {{ p.job.sends }} The site answers, and saves none of it.</li>
+        <li><strong class="strong">It changes in your project:</strong> {{ p.job.changes }}</li>
+      </ul>
+      {% if p.job.draft -%}
+      <p class="job-note">The dictionary gives terms, not translated sentences. A person who speaks Kinyarwanda checks the sentences.</p>
+      {% endif -%}
+
+      <h3 class="job-h3">The same job, later</h3>
+      <p class="job-note">When the dictionary is connected, paste this request in a new session:</p>
+      <div class="ask-box"><p class="ask-text" data-run="ask" data-box="ask">{{ p.job.ask }}</p><button type="button" class="code-copy ask-copy" data-copy-text="{{ p.job.ask }}" data-copy-done="Copied">Copy</button></div>
+    </div>
+
+    <div class="job-result">
+      <h3 class="job-h3 job-result-title">A real answer</h3>
+      <ul class="job-calls">
+        {% for c in p.shown.calls -%}
+        <li><code data-tool="{{ c.tool }}" data-args="{{ c.args }}">{{ c.shown }}</code></li>
+        {% endfor -%}
+      </ul>
+      <ol class="job-rows">
+        {% for r in p.shown.rows -%}
+        <li class="job-row" data-id="{{ r.id }}" data-kin="{{ r.kin }}">
+          <span class="job-en">{{ r.en }}</span>
+          <span class="job-kin" lang="rw">{{ r.kin }}</span>
+          <span class="job-id"><a href="/entry/{{ r.id }}" class="text-link">{{ r.id }}</a>{% if !r.note.is_empty() %} · {{ r.note }}{% endif %}</span>
+        </li>
+        {% endfor -%}
+      </ol>
+      {% if !p.shown.quote.is_empty() -%}
+      <blockquote class="job-quote" lang="rw" data-quote>{{ p.shown.quote }}</blockquote>
+      {% endif -%}
+      <p class="job-after">{{ p.shown.after }}</p>
+    </div>
+  </section>
+
+  <section class="job-foot" aria-label="More">
+    <details class="job-fold">
+      <summary>The list that your agent shows before your yes</summary>
+      <pre class="job-list-example" tabindex="0"><code>{{ p.list }}</code></pre>
+    </details>
+    <nav class="job-own" aria-labelledby="own-title">
+      <h2 class="job-h3" id="own-title">Or do it yourself</h2>
+      <ol class="job-own-list">
+        {% for e in p.own -%}
+        <li><a href="{{ e.href }}" class="text-link">{{ e.title }}</a></li>
+        {% endfor -%}
+      </ol>
+    </nav>
+  </section>
+</div>
+{% endblock %}

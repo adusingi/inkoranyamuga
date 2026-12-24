@@ -13,6 +13,7 @@ impl std::fmt::Debug for Page {
             Self::Entry(id) => ("Entry", Some(id.len())),
             Self::About => ("About", None),
             Self::Guide(_) => ("Guide", None),
+            Self::Setup => ("Setup", None),
             Self::Doc(_) => ("Doc", None),
             Self::Sitemap => ("Sitemap", None),
             Self::Robots => ("Robots", None),

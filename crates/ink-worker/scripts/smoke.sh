@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Smoke test of a deployed Worker, after each deploy: pages and their
-# headers, a search, /api/v1, MCP initialize and one tool call, one A2A
-# tool call and one A2A text message, UTCP, the agent card (with /a2a),
-# llms.txt, OpenAPI, the 401 of the legacy routes, 404, static
-# files with their cache headers, and the origin in canonical links,
-# robots.txt and the sitemap. No key; at most 25 requests, in less than
-# one minute. It changes nothing on the site.
+# headers, a search, a job page of the guide, /setup.md, /api/v1, MCP
+# initialize and one tool call, one A2A tool call and one A2A text
+# message, UTCP, the agent card (with /a2a), llms.txt, OpenAPI, the 401
+# of the legacy routes, 404, static files with their cache headers, and
+# the origin in canonical links, robots.txt and the sitemap. No key; at
+# most 25 requests, in less than one minute. It changes nothing on the
+# site.
 #
 # Usage: bash scripts/smoke.sh <origin> [--noindex]
 #   <origin>   the PUBLIC_ORIGIN of the Worker, for example
@@ -82,6 +83,15 @@ robots "entry" yes
 check "the key page" 200 "$(req GET /get-api-key)"
 check "key page: no-store" no-store "$(header cache-control)"
 robots "key page" no
+check "a job page of the guide" 200 "$(req GET /guide/jobs/find-a-term)"
+check "job page: canonical link" yes "$(has "<link rel=\"canonical\" href=\"$ORIGIN/guide/jobs/find-a-term\">")"
+check "job page: the line names setup.md of the origin" yes "$(has "Read $ORIGIN/setup.md and follow it.")"
+robots "job page" yes
+check "/setup.md" 200 "$(req GET /setup.md)"
+check "/setup.md: markdown" "text/markdown; charset=utf-8" "$(header content-type)"
+check "/setup.md: the cache of llms.txt" "public, max-age=3600" "$(header cache-control)"
+check "/setup.md: the MCP address of the origin" yes "$(has "$ORIGIN/mcp")"
+robots "/setup.md" yes
 check "a missing page" 404 "$(req GET /no-such-page)"
 robots "404 page" no
 check "robots.txt names the sitemap of the origin" "200 yes" "$(req GET /robots.txt) $(has "Sitemap: $ORIGIN/sitemap.xml")"

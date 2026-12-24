@@ -37,7 +37,7 @@ pub struct Check {
 pub const TEXT: &str = "Enter your password to open the file.";
 
 /// A text with four terms, for a question.
-const LONGER: &str = "Save the file on the server before you restart the computer.";
+pub const LONGER: &str = "Save the file on the server before you restart the computer.";
 
 /// A translation that uses a synonym of the dictionary.
 const SYNONYM: (&str, &str) = ("Click the print button.", "Kanda kuri incapisho.");
@@ -45,7 +45,7 @@ const SYNONYM: (&str, &str) = ("Click the print button.", "Kanda kuri incapisho.
 const CHECK_PATH: &str = "/api/v1/check-translation";
 
 /// `source` and `translation` of the example of `check_translation`.
-fn example() -> (String, String) {
+pub fn example() -> (String, String) {
     let input = REGISTRY
         .tool("check_translation")
         .map(|t| t.example_input())

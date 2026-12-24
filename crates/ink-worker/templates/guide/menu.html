@@ -1,3 +1,5 @@
+<a href="{{ g.jobs.href }}" class="guide-jobs-link"><span aria-hidden="true">←</span> Start from your job</a>
+<p class="guide-menu-head">Do it yourself</p>
 <ol class="guide-menu">
   {% for item in g.menu -%}
   <li><a href="{{ item.href }}" class="guide-menu-link{% if item.active %} is-active{% endif %}"{% if item.active %} aria-current="page"{% endif %}><span class="guide-menu-number">{{ item.number }}</span><span>{{ item.title }}</span></a></li>

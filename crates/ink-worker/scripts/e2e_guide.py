@@ -8,12 +8,14 @@ without a change here. Each box is the exact text of the page:
 
 - sh: run by bash. The box that reads the key gets an active test key on
   its standard input; the boxes after it have the key in INK_API_KEY. A
-  box that starts with `claude` runs in one new home folder for the
-  page, in order, when Claude Code is installed; else it is skipped.
+  box that starts with `claude` runs in one new home and settings folder
+  for the page (HOME and CLAUDE_CONFIG_DIR), in order, when Claude Code is installed; else it is skipped.
 - js, py: saved as a file and run by node and python3, without a key and
   with one; both give the answer of the page.
 - plain: an address; it must start with the origin.
 - ask: a sentence for an agent; it must name the dictionary.
+- setup: the line to paste of a job; it must name /setup.md of the origin.
+  The real answer of a job page and /setup.md: scripts/e2e_guide_jobs.py.
 - html: a web page, saved as `<box id>.html`; it must call the origin.
   tests/browser/guide-suggest.test.mjs runs it in a browser.
 - server: a Node.js server, saved next to the web page, which gets the
@@ -38,6 +40,10 @@ import tempfile
 import time
 import urllib.request
 from html.parser import HTMLParser
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import e2e_guide_jobs  # noqa: E402
+from e2e_guide_compare import same  # noqa: E402
 
 KEY_VAR = "INK_API_KEY"
 PASSED = 0
@@ -93,59 +99,6 @@ def check(name, ok, detail=""):
         sys.exit(f"FAIL {name}: {detail[:600]}")
     PASSED += 1
     print(f"ok   {name}")
-
-
-def squeeze(text):
-    """JSON text without the white space outside strings."""
-    out, in_string, escaped = [], False, False
-    for c in text:
-        if in_string:
-            out.append(c)
-            if escaped:
-                escaped = False
-            elif c == "\\":
-                escaped = True
-            elif c == '"':
-                in_string = False
-        elif c == '"':
-            in_string = True
-            out.append(c)
-        elif not c.isspace():
-            out.append(c)
-    return "".join(out)
-
-
-def json_shown_in(lines, real):
-    """The rule of src/pages/guide/cut.rs (`shown_in`)."""
-    full = squeeze(real)
-    parts, part = [], []
-    for line in lines:
-        if line.strip() == "…":
-            parts.append(squeeze("\n".join(part)))
-            part = []
-        else:
-            part.append(line)
-    parts.append(squeeze("\n".join(part)))
-    if len(parts) == 1:
-        return parts[0] == full
-    if not (full.startswith(parts[0]) and full.endswith(parts[-1])):
-        return False
-    at = len(parts[0])
-    for p in parts[1:-1]:
-        found = full.find(p, at)
-        if found < 0:
-            return False
-        at = found + len(p)
-    return at <= len(full) - len(parts[-1])
-
-
-def same(answer, out):
-    lines = answer["lines"]
-    if answer["kind"] == "json":
-        return json_shown_in(lines, out)
-    if answer["kind"] == "line":
-        return lines[0] in out.splitlines()
-    return "\n".join(lines) == out.rstrip("\n")
 
 
 def run(args, env, cwd, stdin=""):
@@ -215,7 +168,9 @@ def serve(name, text, html, answer, env, work):
 def page(origin, path, key, state):
     parser = Boxes()
     with urllib.request.urlopen(origin + path) as res:
-        parser.feed(res.read().decode())
+        html = res.read().decode()
+    parser.feed(html)
+    e2e_guide_jobs.job(origin, key, path, html, check)
     check(f"{path}: has boxes", bool(parser.boxes))
     ids = [b["id"] for b in parser.boxes]
     check(f"{path}: every answer has its box", set(parser.answers) <= set(ids), str(parser.answers.keys()))
@@ -227,6 +182,9 @@ def page(origin, path, key, state):
             env = dict(base, **({KEY_VAR: key} if state["key"] else {}))
             if box["run"] == "ask":
                 check(name, "Inkoranyamuga" in text, text)
+                continue
+            if box["run"] == "setup":
+                check(name, text.startswith(f"Read {origin}/setup.md and follow it. Then "), text)
                 continue
             if box["run"] == "plain":
                 check(name, text.startswith(origin), text)
@@ -254,9 +212,10 @@ def page(origin, path, key, state):
                 # in order, as a reader runs them; after each `add`, the list
                 # must say connected.
                 home = state.setdefault("claude", tempfile.mkdtemp(prefix="claude-", dir=work))
-                out = run(["bash", "-c", text], dict(env, HOME=home), home)
+                alone = dict(env, HOME=home, CLAUDE_CONFIG_DIR=home)
+                out = run(["bash", "-c", text], alone, home)
                 if text.startswith("claude mcp add"):
-                    out = run(["bash", "-c", "claude mcp list"], dict(env, HOME=home), home)
+                    out = run(["bash", "-c", "claude mcp list"], alone, home)
                     check(name + ": the server is connected", f"{origin}/mcp (HTTP) - ✔ Connected" in out, out)
                 elif answer is not None:
                     check(name, same(answer, out), out)
@@ -289,6 +248,7 @@ def main():
     state = {"key": False}
     for path in paths:
         page(origin, path, keys["guide"], state)
+    e2e_guide_jobs.setup_md(origin, check)
     note = f", {len(SKIPPED)} skipped" if SKIPPED else ""
     print(f"Guide: all {PASSED} checks passed{note}.")
 
