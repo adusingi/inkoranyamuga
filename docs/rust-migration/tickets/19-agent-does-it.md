@@ -5,7 +5,7 @@ description: A prototype of the guide in which the reader pastes one line and th
 x-wayfinder-type: prototype
 x-wayfinder-status: resolved
 x-wayfinder-blocked-by: ["15", "18"]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T15:49:34+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T01:26:22+09:00" }
 ---
 
 # 19 — The guide lets the agent do the work
@@ -45,8 +45,8 @@ at the reader's wish a short rule in the project ("use the official terms"). So 
 ## Outcome
 
 The owner chose **B, "Start from your job"** on 2026-12-24, for people who localise software and look for terms in
-Kinyarwanda. The three versions are on the local branch `prototype/agent-guide` (commit `293dbb0`,
-`bash crates/ink-worker/scripts/prototype.sh`); it is not merged. Ticket 20 writes B with tests.
+Kinyarwanda. The three versions were on the local branch `prototype/agent-guide` (commit `293dbb0`), which was never
+merged and was deleted on 2026-12-25 (yes of the owner). Ticket 20 wrote B with tests.
 
 **The test of `setup.md` with a real agent** (Claude Code 2.1.358, an example project with `locales/en.json` and
 `locales/rw.json`):

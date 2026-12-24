@@ -5,7 +5,7 @@ description: Make the production Worker, move the domain to it with a route, che
 x-wayfinder-type: task
 x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["06"]
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T14:16:28+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T01:26:22+09:00" }
 ---
 
 # 07 — Cutover
@@ -118,6 +118,7 @@ From the analytics of Cloudflare. "Stopped" is every request with a status other
 | 2026-12-23, 00:09 to 09:48 | 842 | 1.06 ms | 58.71 ms | 0 |
 | 2026-12-23, 00:09 to 11:50 | 945 | 1.14 ms | 61.98 ms | 0 |
 | 2026-12-23, 00:09 to 2026-12-24, 14:16 | 6,328 | 1.06 ms | 55.22 ms | 0 |
+| 2026-12-23, 00:09 to 2026-12-25, 01:26 | 9,724 | 1.02 ms | 50.53 ms | 0 |
 
 Most requests of these periods are the checks of the CTO session. The 99th percentile is above
 the limit of 10 ms, as the preview showed (first request of an isolate); Cloudflare stopped none.
