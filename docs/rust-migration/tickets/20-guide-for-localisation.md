@@ -38,7 +38,7 @@ The long session of version C. A change of the home page. Messages to other site
 - [x] A real agent followed `setup.md` of the preview from the first line to the first result
 - [x] Every old address of the guide still works
 - [x] The pages are good at 390 and 1440 pixels, and work without JavaScript
-- [x] All checks pass; preview; live after a yes of the owner (the checks pass; no preview, no release yet)
+- [x] All checks pass; preview; live after a yes of the owner
 
 ## Outcome
 
