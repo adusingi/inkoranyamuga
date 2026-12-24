@@ -7,15 +7,12 @@
 //! the entry is the best of its headword and its synonyms. An entry without
 //! a synonym keeps its score, so the order of the other results stays.
 //!
-//! The sets are not in the stored form: the form stays the one that the
-//! Worker before ticket 18 reads. They are made at the first search of an
-//! index, from about 310 synonym texts.
+//! The seed makes the sets: they are fields of the inverted index of the
+//! stored form (`Postings` in `index.rs`, stored form 3 since ticket 22), so
+//! a first search does not make them.
 
-use std::ops::Range;
-
-use crate::index::{Index, SYNONYM, pos};
+use crate::index::{Index, SYNONYM};
 use crate::translate::has_key;
-use crate::trigram::{Trigram, extract};
 
 /// The Kinyarwanda synonyms of a `synonym_kin` text, each without its
 /// pronunciation in brackets: "Pake (paâke)" gives "Pake". The book ends a
@@ -85,52 +82,7 @@ fn skip_group(text: &str) -> &str {
     ""
 }
 
-/// The trigram sets of all synonyms.
-#[derive(Debug, Default)]
-pub(crate) struct SynonymSets {
-    /// All sets, one after the other.
-    trigrams: Vec<Trigram>,
-    /// The range in `trigrams` of each synonym.
-    sets: Vec<Range<u32>>,
-    /// For each entry position: its range in `sets` (empty for most).
-    of_entry: Vec<Range<u32>>,
-}
-
-impl SynonymSets {
-    /// The trigram sets of the synonyms of the entry at position `i`.
-    pub(crate) fn of(&self, i: u32) -> impl Iterator<Item = &[Trigram]> + '_ {
-        let range = self.of_entry.get(i as usize).cloned().unwrap_or_default();
-        let sets = self.sets.get(range.start as usize..range.end as usize);
-        sets.unwrap_or_default().iter().map(|r| {
-            self.trigrams
-                .get(r.start as usize..r.end as usize)
-                .unwrap_or_default()
-        })
-    }
-}
-
 impl Index {
-    /// The synonym sets, made at the first call.
-    pub(crate) fn synonym_sets(&self) -> &SynonymSets {
-        self.synonym_sets.get_or_init(|| {
-            let mut out = SynonymSets::default();
-            let mut scratch = Vec::new();
-            for r in &self.parts.records {
-                let start = pos(out.sets.len());
-                if r.has_synonym {
-                    for synonym in synonyms(self.string(r.first + SYNONYM)) {
-                        extract(synonym, &mut scratch);
-                        let first = pos(out.trigrams.len());
-                        out.trigrams.extend_from_slice(&scratch);
-                        out.sets.push(first..pos(out.trigrams.len()));
-                    }
-                }
-                out.of_entry.push(start..pos(out.sets.len()));
-            }
-            out
-        })
-    }
-
     /// True when a synonym of the entry at position `i` has the key `key`.
     pub(crate) fn has_synonym_key(&self, i: u32, key: &str) -> bool {
         self.parts.records.get(i as usize).is_some_and(|r| {

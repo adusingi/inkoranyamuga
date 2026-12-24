@@ -1,19 +1,20 @@
 //! The reader of the stored text (layout in `mod.rs`). It checks every
 //! rule once, so that the index never reads a position that is wrong.
 //!
-//! Cost: one pass over the numbers (about 60 KB) and the trigrams; each
-//! string bound costs one range and one character-boundary check, and the
-//! headword order one comparison of two headwords for each entry. The
-//! string area is not read, except the headwords for that comparison.
+//! Cost: one pass over the numbers (about 50 KB) and the postings (about
+//! 232 KB); each string bound costs one range and one character-boundary
+//! check, and the headword order one comparison of two headwords for each
+//! entry. The string area is not read, except the headwords for that
+//! comparison.
 
 use std::ops::Range;
 
 use super::order::{headword_order, term_order};
+use super::postings::read_postings;
 use super::{END, HEAD};
-use crate::codec::{Varints, decode_trigrams};
+use crate::codec::Varints;
 use crate::dictionary::{Domain, LoadError, LoadProblem};
-use crate::index::{Fields, Parts, Record, pos};
-use crate::trigram::Trigram;
+use crate::index::{Parts, Record, SYNONYM, pos};
 
 pub(super) fn invalid(rule: &'static str) -> LoadError {
     LoadError(LoadProblem::Stored(rule))
@@ -83,31 +84,6 @@ impl Reader<'_> {
     }
 }
 
-/// The trigram ranges, one after the other, each a sorted and unique set.
-struct Sets<'a> {
-    trigrams: &'a [Trigram],
-    next: u32,
-}
-
-impl Sets<'_> {
-    fn field(&mut self, count: u32) -> Result<Range<u32>, LoadError> {
-        let start = self.next;
-        let end = start
-            .checked_add(count)
-            .filter(|&end| end as usize <= self.trigrams.len())
-            .ok_or_else(|| invalid("the trigram counts do not fit"))?;
-        let set = self
-            .trigrams
-            .get(start as usize..end as usize)
-            .unwrap_or_default();
-        if !set.windows(2).all(|w| w[0] < w[1]) {
-            return Err(invalid("a trigram set is not sorted and unique"));
-        }
-        self.next = end;
-        Ok(start..end)
-    }
-}
-
 /// Reads and checks a stored text.
 pub(crate) fn read(text: String) -> Result<Parts, LoadError> {
     // Positions are `u32`.
@@ -120,11 +96,9 @@ pub(crate) fn read(text: String) -> Result<Parts, LoadError> {
     let (numbers, rest) = rest
         .split_once(END)
         .ok_or_else(|| invalid("the text is cut"))?;
-    let (trigram_text, strings) = rest
+    let (posting_text, strings) = rest
         .split_once(END)
         .ok_or_else(|| invalid("the text is cut"))?;
-    let trigrams = decode_trigrams(trigram_text)
-        .ok_or_else(|| invalid("the trigram text is not groups of 4 digits"))?;
     let start = pos(text.len() - strings.len());
 
     let mut r = Reader {
@@ -150,10 +124,10 @@ pub(crate) fn read(text: String) -> Result<Parts, LoadError> {
         });
     }
 
-    let mut sets = Sets {
-        trigrams: &trigrams,
-        next: 0,
-    };
+    // The synonym fields follow the three fields of every entry.
+    let mut field = entry_count
+        .checked_mul(3)
+        .ok_or_else(|| invalid("a number does not fit"))?;
     let mut records = Vec::with_capacity(numbers.len().min(entry_count as usize));
     let mut last_id = 0;
     for _ in 0..entry_count {
@@ -176,12 +150,20 @@ pub(crate) fn read(text: String) -> Result<Parts, LoadError> {
         let english = r.terms()?;
         let french = r.terms()?;
         r.sized()?;
-        let (h, e, f) = (r.small()?, r.small()?, r.small()?);
-        let fields = Fields {
-            headword: sets.field(h)?,
-            english: sets.field(e)?,
-            french: sets.field(f)?,
-        };
+        // At most one synonym for each byte of the synonym text, so the
+        // number of fields stays below the length of the text.
+        let count = r.small()?;
+        let synonym = bounds_of(&r.bounds, first + SYNONYM);
+        if count as usize > synonym.len() {
+            return Err(invalid(
+                "an entry has more synonyms than its synonym text has bytes",
+            ));
+        }
+        let end = field
+            .checked_add(count)
+            .ok_or_else(|| invalid("a number does not fit"))?;
+        let synonyms = field..end;
+        field = end;
         records.push(Record {
             id,
             domain_id,
@@ -192,11 +174,8 @@ pub(crate) fn read(text: String) -> Result<Parts, LoadError> {
             french,
             has_pronunciation,
             has_synonym,
-            fields,
+            synonyms,
         });
-    }
-    if sets.next as usize != trigrams.len() {
-        return Err(invalid("the trigram counts do not fit"));
     }
     if r.bounds.last().map(|&end| end as usize) != Some(text.len()) {
         return Err(invalid("the strings do not end at the end of the text"));
@@ -206,13 +185,14 @@ pub(crate) fn read(text: String) -> Result<Parts, LoadError> {
     if !r.numbers.is_done() {
         return Err(invalid("the numbers do not end after the term order"));
     }
+    let postings = read_postings(posting_text, field)?;
     let bounds = r.bounds;
     Ok(Parts {
         text,
         domains,
         bounds,
         records,
-        trigrams,
+        postings,
         by_headword,
         term_order,
     })

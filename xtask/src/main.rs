@@ -41,12 +41,15 @@ fn run(args: &[String]) -> Result<String, String> {
         std::fs::write(&out, &sql).map_err(|e| format!("{}: {e}", out.display()))?;
     }
     Ok(format!(
-        "{}: data version {}, {} entries, {} domains, {} pieces, {} statements, longest {} bytes",
+        "{}: data version {}, {} entries, {} domains, {} pieces, form 2 version {} \
+         in {} chunks, {} statements, longest {} bytes",
         out.display(),
         seed.version,
         dict.entries.len(),
         dict.domains.len(),
         seed.chunks.len(),
+        seed.version_2,
+        seed.chunks_2.len(),
         seed.statements.len(),
         seed.longest_statement()
     ))

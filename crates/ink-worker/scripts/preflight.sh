@@ -11,7 +11,8 @@
 #   … --before-first-deploy   the Worker does not exist yet, so its secrets
 #                             cannot be listed; that check is skipped
 # Checks: the D1 id is a real id; every migration is applied; the
-# dictionary row is there and is the version of data/dictionary.json;
+# dictionary rows (form 3, and form 2 for the Workers before ticket 22)
+# are there and are the version of data/dictionary.json;
 # the secrets exist by name; PUBLIC_ORIGIN is valid; APP_DEPLOYMENT and
 # MAILPIT_* are absent. WRANGLER replaces `npx wrangler` and
 # WRANGLER_CONFIG the configuration file (scripts/preflight_test.sh).
@@ -56,12 +57,16 @@ if [ "$(field database_id_real)" = True ]; then
   want=$(grep -o 'data version [^,]*' "$WORK/seed.txt" | cut -d' ' -f3)
   pieces=$(grep -o '[0-9]* pieces' "$WORK/seed.txt" | cut -d' ' -f1)
   entries=$(grep -o '[0-9]* entries' "$WORK/seed.txt" | cut -d' ' -f1)
-  if row=$(remote "SELECT c.version, c.chunks, (SELECT count(*) FROM dictionary_chunks k WHERE k.version = c.version) AS stored, (SELECT count(*) FROM entries) AS entries FROM dictionary_current c"); then
+  want_2=$(grep -o 'form 2 version [^ ,]*' "$WORK/seed.txt" | cut -d' ' -f4)
+  pieces_2=$(grep -o '[0-9]* chunks' "$WORK/seed.txt" | cut -d' ' -f1)
+  # Form 2 (dictionary_current) for the Workers before ticket 22, form 3
+  # (dictionary_forms) for this one: the seed writes both.
+  if row=$(remote "SELECT c.version, c.chunks, (SELECT count(*) FROM dictionary_chunks k WHERE k.version = c.version) AS stored, (SELECT count(*) FROM entries) AS entries, f.version AS version_3, f.chunks AS chunks_3, (SELECT count(*) FROM dictionary_chunks k WHERE k.version = f.version) AS stored_3 FROM dictionary_current c LEFT JOIN dictionary_forms f ON f.form = 3"); then
     got=$(python3 -I -c 'import json, sys; r = json.loads(sys.argv[1]); print(" ".join(str(v) for v in r[0].values()) if r else "none")' "$row")
-    if [ "$got" = "$want $pieces $pieces $entries" ]; then
-      ok "the dictionary row is version $want ($pieces pieces, $entries entries)"
+    if [ "$got" = "$want_2 $pieces_2 $pieces_2 $entries $want $pieces $pieces" ]; then
+      ok "the dictionary rows are version $want ($pieces pieces, $entries entries) and its form 2 $want_2 ($pieces_2 pieces)"
     else
-      missing "the dictionary is not the current version (want: $want $pieces pieces, $entries entries; D1: $got): seed it (docs/RUNBOOK-CLOUDFLARE.md)"
+      missing "the dictionary is not the current version (want: $want_2 $pieces_2 pieces, $entries entries, form 3 $want $pieces pieces; D1: $got): seed it (docs/RUNBOOK-CLOUDFLARE.md)"
     fi
   else
     missing "the dictionary tables cannot be read: apply the migrations, then seed"

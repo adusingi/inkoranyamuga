@@ -17,7 +17,8 @@ TypeScript files that this crate names (`src/lib/search.ts`,
 and builds for `wasm32-unknown-unknown`.
 
 ```rust
-let index = ink_core::Index::new(ink_core::Dictionary::from_json(json)?);
+let dictionary = ink_core::Dictionary::from_json(json)?;
+let index = ink_core::Index::new(dictionary.clone());
 // The caller names the order: Order::Similarity is that of PostgreSQL,
 // Order::ExactFirst puts the entries with exactly the query as a term first.
 let options = ink_core::SearchOptions::new(ink_core::Order::ExactFirst);
@@ -27,6 +28,8 @@ let entries = index.translate("computer"); // Vec<EntryView>
 // The form that the seed writes to D1 and the Worker reads back.
 let stored: String = index.to_stored();
 let same = ink_core::Index::from_stored(stored)?;
+// Form 2, for the Workers before ticket 22 (the seed writes both).
+let old_form: String = dictionary.to_stored_form_2();
 ```
 
 ## Rules that the port keeps
@@ -36,7 +39,7 @@ let same = ink_core::Index::from_stored(stored)?;
 | Domain map, quote rule, ids 1 to 19 in JavaScript sort order; entry id = position in the file | `src/dictionary.rs`, `src/domains.rs` |
 | Trigrams of pg_trgm: word split, lower case, padding `"  word "`, legacy CRC-32 for multibyte trigrams, unique set | `src/trigram.rs` |
 | Word characters and lower case of musl `iswalnum` / `towlower`, read from the server for every code point | `src/pg_ctype.rs`, `src/pg_ctype_tables.rs` (generated) |
-| A synonym (ticket 18, not in the old app): each name of `synonym_kin` has its own trigram set, made at the first search; the headword similarity is the best of the headword and the synonyms | `src/synonym.rs`, `src/search.rs` |
+| A synonym (ticket 18, not in the old app): each name of `synonym_kin` has its own trigram set, which the seed writes (a field of the stored index since ticket 22); the headword similarity is the best of the headword and the synonyms | `src/synonym.rs`, `src/search.rs` |
 | `similarity > 0.05` in `real` (32-bit): a similarity of exactly 1/20 does not pass | `src/search.rs` |
 | Score `(h * 2 + en + fr) / 4` in `double precision` | `src/search.rs` |
 | Order: score, then headword in code point order, then entry id | `src/search.rs`, `src/stored/write.rs` |
@@ -78,36 +81,51 @@ The index is one text and tables of positions into it. `Index::to_stored`
 gives that text; `Index::from_stored` keeps it and reads its strings in
 place, so a load allocates one table for each kind of position and no
 string for a term or an entry. The text (layout in `src/stored/mod.rs`) is
-a head `ink-index/2|`, then varints (lengths, counts, ids, the headword
-order and the term order of `translate`), then the trigram sets of every
-field (4 base64 characters for each 24-bit trigram), then all strings one
-after the other. It is 913,633 bytes for the 1,624 entries of ticket 18
-(728,944 bytes for 1,356 entries before). The synonym sets are not in it,
-so the text of ticket 18 has the same form as before.
+a head `ink-index/3|`, then varints (lengths, counts, ids, the number of
+synonyms of each entry, the headword order and the term order of
+`translate`), then the trigram postings, then all strings one after the
+other. It is 735,061 bytes for the 1,624 entries of ticket 18.
+
+The postings (`src/stored/postings.rs`, ticket 22) are an inverted index:
+for each of the 4,112 different trigrams, the fields that have it (109,097
+postings). A field is the headword, the English terms or the French terms
+of an entry, or one synonym. A search reads only the fields of the
+trigrams of its query (about 2,700 for "computer") and counts them, where
+form 2 merged the query with every set (about 190,000 steps). The answers
+are the same: the counts are the sizes of the same intersections. The
+synonym sets are made by the seed, not at the first search.
+
+Form 2 (`ink-index/2|`, tickets 09 to 21: every set in field order, 4
+base64 characters for each trigram, 913,608 bytes, no synonym sets) is
+what the Workers before ticket 22 read. `Dictionary::to_stored_form_2`
+writes it, byte for byte as before, and the seed stores it beside form 3
+(`docs/RUNBOOK-CLOUDFLARE.md`, "Stored form 3"); this crate does not read
+it.
 
 The reader checks every rule once, so that later reads cannot fail: each
 string ends inside the text on a character boundary and the strings end
-at its end; ids grow; domains exist; each trigram set is sorted and
-unique and the counts fit; the headword order holds each entry once in
-the order of the headwords; the term order holds each term once. The
-first `translate` checks the order of the terms (one comparison for each
-term, no allocation) and builds it again if it is wrong.
+at its end; ids grow; domains exist; an entry has at most one synonym
+for each byte of its synonym text; the trigrams grow, each has at least
+one field, its fields grow and exist; the headword order holds each entry
+once in the order of the headwords; the term order holds each term once.
+The length of each field is counted from the postings. The first
+`translate` checks the order of the terms (one comparison for each term,
+no allocation) and builds it again if it is wrong.
 
 Entries are `EntryView` values: the field names of `Entry`, with `&str`
 for each string and `Terms` (an iterator, `len`, `get`, JSON as an array)
 for the term lists. `EntryView::to_entry` gives an owned `Entry`.
 
 Not checked: that a string has the letters that the seed wrote, and that
-the trigram sets are the trigrams of the strings. A check of the text
-hash (FNV-1a, the data version) would cost 0.8 ms as Wasm; computing the
+the postings are the trigrams of the strings. A check of the text hash
+(FNV-1a, the data version) would cost 0.8 ms as Wasm; computing the
 trigrams again 2.4–2.9 ms. The Worker checks the pieces, their version
 and the length of the text.
 
 `tests/damaged.rs` reads randomly damaged texts (cut, changed, put in,
 taken out, repeated, moved): an error or an index whose every read works,
-never a panic. A run of 60 s in release mode (`INK_FUZZ_SECONDS=60`) read
-3,752,418 damaged small texts and 3,029 damaged whole texts.
-The golden test runs every case on an index read from this form too.
+never a panic. The golden test runs every case on an index read from
+this form too.
 
 ## Benchmark
 
@@ -117,9 +135,10 @@ cargo build --release -p ink-core --example bench --target wasm32-wasip1
 node scripts/bench-wasm.mjs
 ```
 
-Medians on an Apple M5 laptop (2026-12-22, stored form 2). Other work
-ran on the laptop, so the numbers vary from run to run; the table gives
-the range of five runs.
+Medians on an Apple M5 laptop (2026-12-22, stored form 2, 1,356 entries;
+ticket 22 has the numbers of form 3 in a new isolate). Other work ran on
+the laptop, so the numbers vary from run to run; the table gives the
+range of five runs.
 
 | Step | Native | Wasm (Node.js 26, V8) |
 | --- | --- | --- |

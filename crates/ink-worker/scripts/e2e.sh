@@ -64,10 +64,11 @@ check "no data yet: the body names no detail" '{"error":"Search failed"}' "$(bod
 cp "$WORK/seed.sql" "$WORK/seed-first.sql"
 (cd ../.. && cargo xtask seed --out "crates/ink-worker/$WORK/seed.sql") > /dev/null
 check "xtask seed writes the same file twice" yes "$(cmp -s "$WORK/seed.sql" "$WORK/seed-first.sql" && echo yes || echo no)"
-# snapshot FILE: every row of the four tables, in key order (`d1 export` has no --persist-to)
+# snapshot FILE: every row of the five tables, in key order (`d1 export` has no --persist-to)
 snapshot() {
   for query in "SELECT * FROM domains ORDER BY id" "SELECT * FROM entries ORDER BY id" \
-    "SELECT * FROM dictionary_chunks ORDER BY version, seq" "SELECT * FROM dictionary_current"; do
+    "SELECT * FROM dictionary_chunks ORDER BY version, seq" "SELECT * FROM dictionary_current" \
+    "SELECT * FROM dictionary_forms ORDER BY form"; do
     d1 execute DB --json --command "$query" 2>/dev/null | python3 -I -c 'import json,sys; print(json.dumps(json.load(sys.stdin)[0]["results"], ensure_ascii=False))'
   done > "$1"
 }
@@ -75,11 +76,13 @@ d1 execute DB --file "$WORK/seed.sql" > "$WORK/seed-1.log" 2>&1
 snapshot "$WORK/rows-1.json"
 d1 execute DB --file "$WORK/seed.sql" > "$WORK/seed-2.log" 2>&1
 snapshot "$WORK/rows-2.json"
-check "the snapshot has every table" 4 "$(grep -c '^\[{' "$WORK/rows-1.json")"
+check "the snapshot has every table" 5 "$(grep -c '^\[{' "$WORK/rows-1.json")"
 check "a second seed changes no row" yes "$(cmp -s "$WORK/rows-1.json" "$WORK/rows-2.json" && echo yes || echo no)"
 counts=$(d1 execute DB --json --command "SELECT (SELECT count(*) FROM entries) AS e, (SELECT count(*) FROM domains) AS d, (SELECT count(*) FROM dictionary_chunks) AS c" 2>/dev/null \
   | python3 -I -c 'import json,sys; r=json.load(sys.stdin)[0]["results"][0]; print(r["e"], r["d"], r["c"])')
-check "rows: entries, domains, pieces" "$(grep -o '[0-9]* entries' "$WORK/seed-report.txt" | cut -d' ' -f1) 19 $(grep -o '[0-9]* pieces' "$WORK/seed-report.txt" | cut -d' ' -f1)" "$counts"
+# The pieces of both stored forms: form 3 for this Worker, form 2 for the Workers before ticket 22.
+pieces=$(( $(grep -o '[0-9]* pieces' "$WORK/seed-report.txt" | cut -d' ' -f1) + $(grep -o '[0-9]* chunks' "$WORK/seed-report.txt" | cut -d' ' -f1) ))
+check "rows: entries, domains, pieces" "$(grep -o '[0-9]* entries' "$WORK/seed-report.txt" | cut -d' ' -f1) 19 $pieces" "$counts"
 
 # --- 3. the failed load was not kept: the same isolate now answers ------------------
 check "after the seed, the same Worker answers" "200" "$(status /api/internal/domains)"

@@ -1,13 +1,29 @@
-//! The writer of the stored text (layout in `mod.rs`).
+//! The writer of the stored text (layout in `mod.rs`), in form 3 and in
+//! the form 2 of the Workers before ticket 22. Both forms have the same
+//! strings, orders and numbers, except the trigram numbers of each entry
+//! and the trigram area.
 
 use std::ops::Range;
 
-use super::{END, HEAD};
+use super::postings::{invert, push_postings};
+use super::{END, HEAD, HEAD_2};
 use crate::codec::{push_trigram, push_varint};
 use crate::dictionary::{Dictionary, Domain};
-use crate::index::{Fields, Parts, Record, pos, ranks};
+use crate::index::{Parts, Record, pos, ranks};
+use crate::synonym::synonyms;
 use crate::translate::sort_terms;
 use crate::trigram::{Trigram, extract};
+
+/// Which stored form to write.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Form {
+    /// `ink-index/2|`: the trigram counts of the three fields of each
+    /// entry, and every set in the trigram area.
+    Two,
+    /// `ink-index/3|`: the number of synonyms of each entry, and the
+    /// inverted index of all fields in the trigram area.
+    Three,
+}
 
 /// The number code of an optional source number: 0 for none, else the
 /// zigzag code + 1 (`0 → 1`, `-1 → 2`, `1 → 3` …).
@@ -51,8 +67,11 @@ impl Writer {
 }
 
 /// The trigram sets of all fields, one after the other.
+#[derive(Default)]
 struct Sets {
     trigrams: Vec<Trigram>,
+    /// The range in `trigrams` of each field, in field order.
+    fields: Vec<Range<u32>>,
     scratch: Vec<Trigram>,
     joined: String,
 }
@@ -62,7 +81,16 @@ impl Sets {
         extract(text, &mut self.scratch);
         let start = pos(self.trigrams.len());
         self.trigrams.extend_from_slice(&self.scratch);
-        start..pos(self.trigrams.len())
+        let range = start..pos(self.trigrams.len());
+        self.fields.push(range.clone());
+        range
+    }
+
+    /// The trigram set of each field.
+    fn sets(&self) -> impl Iterator<Item = &[Trigram]> + '_ {
+        let all = &self.trigrams;
+        let set = |r: &Range<u32>| all.get(r.start as usize..r.end as usize);
+        self.fields.iter().map(move |r| set(r).unwrap_or_default())
     }
 
     /// The field of `terms.join(" ")`.
@@ -81,21 +109,30 @@ impl Sets {
     }
 }
 
-/// The stored text of `dict` and the parts of its index.
+/// The stored text (form 3) of `dict` and the parts of its index.
 ///
 /// Positions are `u32`: a text above 4 GiB gives wrong positions, which
 /// [`read`](super::read()) refuses.
 pub(crate) fn write(dict: &Dictionary) -> Parts {
+    write_form(dict, Form::Three)
+}
+
+/// The stored text in form 2, which the Workers before ticket 22 read.
+pub(crate) fn write_form_2(dict: &Dictionary) -> String {
+    write_form(dict, Form::Two).text
+}
+
+fn write_form(dict: &Dictionary, form: Form) -> Parts {
     let mut w = Writer {
         numbers: String::new(),
         strings: String::new(),
         ends: Vec::new(),
     };
-    let mut sets = Sets {
-        trigrams: Vec::new(),
-        scratch: Vec::new(),
-        joined: String::new(),
-    };
+    // The headword, English and French field of each entry, then the
+    // synonyms of all entries (form 3).
+    let mut sets = Sets::default();
+    let mut synonym_sets = Sets::default();
+    let synonym_base = pos(dict.entries.len().saturating_mul(3));
     w.number(pos(dict.domains.len()));
     w.number(pos(dict.entries.len()));
     for d in &dict.domains {
@@ -116,13 +153,19 @@ pub(crate) fn write(dict: &Dictionary) -> Parts {
         w.terms(&e.english_terms);
         w.terms(&e.french_terms);
         w.string(&e.definition_kin);
-        let fields = Fields {
-            headword: sets.field(&e.headword_kin),
-            english: sets.terms(&e.english_terms),
-            french: sets.terms(&e.french_terms),
-        };
-        for r in [&fields.headword, &fields.english, &fields.french] {
-            w.number(r.end - r.start);
+        let fields = [
+            sets.field(&e.headword_kin),
+            sets.terms(&e.english_terms),
+            sets.terms(&e.french_terms),
+        ];
+        let first_synonym = synonym_base + pos(synonym_sets.fields.len());
+        for synonym in e.synonym_kin.as_deref().into_iter().flat_map(synonyms) {
+            synonym_sets.field(synonym);
+        }
+        let synonym_fields = first_synonym..synonym_base + pos(synonym_sets.fields.len());
+        match form {
+            Form::Two => fields.iter().for_each(|r| w.number(r.end - r.start)),
+            Form::Three => w.number(synonym_fields.end - synonym_fields.start),
         }
         records.push(Record {
             id: e.id,
@@ -134,7 +177,7 @@ pub(crate) fn write(dict: &Dictionary) -> Parts {
             french: pos(e.french_terms.len()),
             has_pronunciation: e.pronunciation.is_some(),
             has_synonym: e.synonym_kin.is_some(),
-            fields,
+            synonyms: synonym_fields,
         });
     }
     // PostgreSQL sorts the headwords with the database collation; on the
@@ -158,11 +201,16 @@ pub(crate) fn write(dict: &Dictionary) -> Parts {
         w.number(k);
     }
 
-    let mut text = String::from(HEAD);
+    let postings = invert(sets.sets().chain(synonym_sets.sets()));
+    let mut text = String::from(if form == Form::Two { HEAD_2 } else { HEAD });
     text.push_str(&w.numbers);
     text.push(END);
-    for &t in &sets.trigrams {
-        push_trigram(&mut text, t);
+    match form {
+        Form::Two => sets
+            .trigrams
+            .iter()
+            .for_each(|&t| push_trigram(&mut text, t)),
+        Form::Three => push_postings(&mut text, &postings),
     }
     text.push(END);
     let start = text.len();
@@ -184,7 +232,7 @@ pub(crate) fn write(dict: &Dictionary) -> Parts {
         domains,
         bounds,
         records,
-        trigrams: sets.trigrams,
+        postings,
         by_headword,
         term_order,
     }

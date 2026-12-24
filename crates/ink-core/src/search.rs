@@ -3,10 +3,9 @@
 
 use crate::exact::Candidates;
 use crate::index::Index;
-use crate::synonym::SynonymSets;
 use crate::text::{browse_letter, js_trim};
 use crate::translate::term_key;
-use crate::trigram::{ratio, shared_of, trigrams};
+use crate::trigram::{ratio, trigrams};
 use crate::view::EntryView;
 
 /// `MIN_SIMILARITY` of `search.ts`. PostgreSQL compares `similarity()`
@@ -194,7 +193,14 @@ impl Index {
             Order::Similarity if q.is_empty() => return (Vec::new(), 0),
             Order::Similarity => None,
         };
-        let synonym_sets = self.synonym_sets();
+        let postings = &self.parts.postings;
+        let shared = postings.shared(&q);
+        // A field's similarity from its number of trigrams and the number
+        // that it shares with the query.
+        let field = |f: u32| {
+            let n = shared.get(f as usize).map_or(0, |&n| n as usize);
+            (n, ratio(postings.len(f), q.len(), n))
+        };
         // (exact, score, entry): the exact entries sort first.
         let mut scored: Vec<(bool, f64, u32)> = Vec::new();
         for (i, record) in self.parts.records.iter().enumerate() {
@@ -202,15 +208,17 @@ impl Index {
             if !domain.keeps(record.domain_id) {
                 continue;
             }
-            let fields = &record.fields;
-            let (hs, es, fs) = (
-                self.set(&fields.headword),
-                self.set(&fields.english),
-                self.set(&fields.french),
-            );
-            let (hn, en, fn_) = (shared_of(hs, &q), shared_of(es, &q), shared_of(fs, &q));
-            let (h, e, f) = (ratio(hs, &q, hn), ratio(es, &q, en), ratio(fs, &q, fn_));
-            let (s, synonym_full) = best_synonym(synonym_sets, i, &q);
+            let base = i.saturating_mul(3);
+            let ((hn, h), (en, e), (fn_, f)) = (field(base), field(base + 1), field(base + 2));
+            // The best synonym, and whether one has every trigram.
+            let (s, synonym_full) =
+                record
+                    .synonyms
+                    .clone()
+                    .fold((0.0_f32, false), |(best, full), f| {
+                        let (n, similarity) = field(f);
+                        (best.max(similarity), full || n == q.len())
+                    });
             // A synonym counts like the headword.
             let h = h.max(s);
             let exact = key.as_deref().is_some_and(|key| {
@@ -249,14 +257,4 @@ impl Index {
             .collect();
         (hits, total)
     }
-}
-
-/// The best similarity of the synonyms of the entry at position `i` with the
-/// query trigrams `q`, and whether one synonym has all of them (0 and false
-/// for an entry without a synonym).
-fn best_synonym(sets: &SynonymSets, i: u32, q: &[crate::trigram::Trigram]) -> (f32, bool) {
-    sets.of(i).fold((0.0, false), |(best, full), set| {
-        let shared = shared_of(set, q);
-        (best.max(ratio(set, q, shared)), full || shared == q.len())
-    })
 }

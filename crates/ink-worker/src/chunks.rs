@@ -1,16 +1,19 @@
-//! The stored index from its D1 pieces (`migrations/0001_dictionary.sql`).
+//! The stored index from its D1 pieces (`migrations/0001_dictionary.sql`,
+//! `migrations/0007_dictionary_forms.sql`).
 
 use std::fmt;
 
 use ink_core::Index;
 
-/// The one statement that reads the current version: the pointer row and
-/// its pieces together, so a seed that runs at the same time cannot mix
-/// two versions.
+/// The one statement that reads the current version of stored form 3
+/// (`ink-index/3|`, ticket 22): the pointer row of the form and its pieces
+/// together, so a seed that runs at the same time cannot mix two versions.
+/// `dictionary_current` names the form 2 of the same data, for the Workers
+/// before ticket 22.
 pub const SELECT_CURRENT: &str = "SELECT c.version AS version, c.seq AS seq, c.body AS body, \
-     d.chunks AS chunks, d.bytes AS bytes \
-     FROM dictionary_current d JOIN dictionary_chunks c ON c.version = d.version \
-     WHERE d.id = 1 ORDER BY c.seq";
+     f.chunks AS chunks, f.bytes AS bytes \
+     FROM dictionary_forms f JOIN dictionary_chunks c ON c.version = f.version \
+     WHERE f.form = 3 ORDER BY c.seq";
 
 /// One row of [`SELECT_CURRENT`].
 #[derive(Debug, Clone)]
