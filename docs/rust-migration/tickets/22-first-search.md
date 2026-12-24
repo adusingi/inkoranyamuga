@@ -3,9 +3,9 @@ type: Ticket
 title: "22 — A faster first search"
 description: The first search of a new isolate needs 33 to 81 ms of CPU on Cloudflare since the dictionary has 1,624 entries; find where the time goes and make it less.
 x-wayfinder-type: task
-x-wayfinder-status: open
+x-wayfinder-status: claimed
 x-wayfinder-blocked-by: ["21"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-24T19:42:00+09:00" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T20:24:05+09:00" }
 ---
 
 # 22 — A faster first search
@@ -24,14 +24,13 @@ in 6,328 requests until 2026-12-24). Ticket 09 made the first load faster and ha
 ## Done when
 
 - [x] The parts of a first search with their time, before and after
-- [ ] The CPU of a first search on the preview, at least five new isolates for each kind of request, before and after
+- [x] The CPU of a first search on the preview, at least five new isolates for each kind of request, before and after
 - [x] The same answers; the live Worker reads the new seed, or a safe order of the release
 - [ ] All checks pass; preview; live after a yes of the owner
 
 ## Outcome
 
-Branch `perf/first-search`. The CPU on the preview and the release are for the CTO; the boxes of those are not
-ticked. All numbers are local: Apple M5 laptop, `wrangler dev` (workerd), a new isolate for each first request.
+Branch `perf/first-search`. The numbers of Cloudflare are in "On the preview". All other numbers are local: Apple M5 laptop, `wrangler dev` (workerd), a new isolate for each first request.
 Cloudflare is about 5 times slower, so look at the shares, not at the milliseconds.
 
 ### Where the time of a first search went (before)
@@ -85,6 +84,22 @@ warm.
 | `/api/v1/suggest?prefix=pass` | 10.99 ms | 11.00 ms | 0 % | |
 | `POST /api/v1/check-translation` | 10.37 ms | 10.30 ms | −1 % | |
 
+### On the preview (CTO, 2026-12-24, 19:50 to 20:23)
+
+The old (16eb38a) and the new Worker in turn on the same D1, 12 deploys each, `scripts/cpu-remote.mjs`; each first
+request came from a new isolate. Cloudflare gives whole milliseconds.
+
+| Request | Before: median (lowest–highest) | After | Count |
+| --- | --- | --- | --- |
+| First `/api/v1/terms?q=computer` | 59.5 (28–84) ms | 53 (27–57) ms | 6 + 6 |
+| First `/?q=computer` | 49 (33–96) ms | 39.5 (35–65) ms | 6 + 6 |
+| Both kinds of first request | 57 ms, mean 58.2 | 45.5 ms, mean 45.4 | 12 + 12 |
+| Warm `/api/internal/terms?q=computer` | 3 ms | 1 ms | 12 + 12 |
+
+The numbers of a first request vary a lot: with 12 against 12, a random order gives such a gain in 5 % of the cases.
+The direction agrees with the local numbers, which vary less. The gain of the warm search is clear. No request was
+stopped. A first request still needs four to five times the 10 ms of the Free plan; the rest is outside the search.
+
 ### Tried and refused
 
 - Varint gaps in the postings: shorter, but slower to read (above).
@@ -113,6 +128,13 @@ and the deploy, and a rollback reads form 2. Seed: 1,668 statements, longest 89,
 pieces. Proof: `scripts/live-reads-seed.sh origin/main` passes (1,624 entries), `scripts/preflight_test.sh` has a
 case for a D1 without the row of form 3, and `scripts/e2e.sh` passes.
 
+### Review by the CTO
+
+One fault, corrected with this ticket: `scripts/live-reads-seed.sh` always tested form 2, so after this release it
+would refuse every later seed (the live Worker then reads form 3). It now takes the form that the Worker of the ref
+asks D1 for; tested with `origin/main` (form 2) and with this branch (form 3). The old Worker answered on the
+preview from the new seed.
+
 ### Checks
 
 The gate (`gate.sh`, ports of this worker): every line ends with 0. `cargo test --workspace`, clippy (host and
@@ -120,6 +142,5 @@ wasm32), the e2e test (74 of 74) and the preflight tests pass. 340 tests pass, 0
 
 ### Not sure
 
-- The shares on Cloudflare can differ from the local shares; the CTO measures on the preview.
 - The first request of suggest and check stays at about 11 ms locally; most of it is the surface of the kit and
   the loose list.
